@@ -19,6 +19,24 @@
   } from "../lib/app.svelte";
   import { NOTE_NAMES } from "../lib/api";
   import KeyPicker from "./KeyPicker.svelte";
+  import { controllers, clearLayout, layoutFile, takeLayout } from "../lib/controllers/index.svelte";
+
+  function saveLayout(name: string) {
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([layoutFile(name)], { type: "application/json" }));
+    a.download = `${name.replace(/[^\w-]+/g, "_")}.controller.json`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  }
+  async function openLayout(name: string) {
+    const text = await engine.pickText(".json,application/json");
+    if (!text) return;
+    try {
+      takeLayout(text, name);
+    } catch (e) {
+      app.note = (e as Error).message;
+    }
+  }
   let keyOpen = $state(false);
 
   const p = $derived(app.project);
@@ -163,6 +181,23 @@
         <span><span class="label">{tx("output")}</span> {Math.round(engine.sampleRate() / 100) / 10} kHz · {engine.latencyMs()} ms</span>
         <span><span class="label">midi</span> {app.midi.length ? app.midi.join(", ").toLowerCase() : tx("no controller")}</span>
       </div>
+    </section>
+
+    <section data-mjolnir="controllers">
+      <div class="group">{tx("controllers")}</div>
+      <p class="label">{tx("right click or hold a knob, a pad or play, choose learn, then move a knob or press a key")}</p>
+      {#each [...new Set([...controllers.connected, ...Object.keys(controllers.layouts)])] as name}
+        {@const l = controllers.layouts[name]}
+        <div class="line wrap" data-mjolnir="controller">
+          <span class="cname">{name.toLowerCase()}</span>
+          <span class="label">{controllers.connected.includes(name) ? tx("connected") : tx("not connected")} · {l?.bindings.length ?? 0} {tx("learned")}</span>
+          <button disabled={!l} onclick={() => clearLayout(name)}>{tx("clear")}</button>
+          <button disabled={!l} onclick={() => saveLayout(name)}>{tx("export")}</button>
+          <button onclick={() => openLayout(name)}>{tx("import")}</button>
+        </div>
+      {:else}
+        <p class="label">{tx("no controller")}</p>
+      {/each}
     </section>
   </div>
 {/if}

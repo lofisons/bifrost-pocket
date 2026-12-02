@@ -4,6 +4,7 @@
 import type { Action, Info, Measure, PadInfo, Pattern, Project, Status, Track } from "./api";
 import { bandCss, trackHue } from "./bands";
 import { pushLevels } from "./meters";
+import { connected as connectedMidi, heard as heardMidi, loadLayouts } from "./controllers/index.svelte";
 import { TICKS_PER_STEP, barTicks } from "./api";
 import * as engine from "./engine";
 import * as library from "./library";
@@ -280,6 +281,7 @@ export async function removeSet(id: string): Promise<void> {
 
 /** MIDI controllers play the selected track. */
 async function listenMidi(): Promise<void> {
+  loadLayouts();
   const nav = navigator as Navigator & { requestMIDIAccess?: () => Promise<MIDIAccess> };
   if (!nav.requestMIDIAccess) return;
   try {
@@ -287,12 +289,16 @@ async function listenMidi(): Promise<void> {
     const wire = () => {
       const names: string[] = [];
       access.inputs.forEach((input) => {
-        names.push(input.name ?? "controller");
+        const name = input.name ?? "controller";
+        names.push(name);
         input.onmidimessage = (e) => {
-          if (e.data && e.data.length >= 2) live({ type: "midi", bytes: Array.from(e.data) });
+          if (!e.data || e.data.length < 2) return;
+          // learned here, or bound to a part: else the engine's default layout plays it
+          if (!heardMidi(name, e.data)) live({ type: "midi", bytes: Array.from(e.data) });
         };
       });
       app.midi = names;
+      connectedMidi(names);
     };
     wire();
     access.onstatechange = wire;

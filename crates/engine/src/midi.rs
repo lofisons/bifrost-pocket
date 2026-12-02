@@ -1,6 +1,9 @@
 //! MIDI input: parse raw messages and route them to the project.
 //!
-//! Routing is deliberately simple (no MIDI learn, no settings):
+//! This is the default layout: what a controller does when nothing is learned
+//! on it. Bindings learned by hand live in the interface
+//! (`ui/src/lib/controllers/`), which takes the messages they bind and hands
+//! every other one here:
 //! - keys play the selected track (chromatic, with velocity);
 //! - notes on channel 10 (the usual pad/drum channel) or on a drum track play
 //!   drum pads: note 36 is pad 1, 37 pad 2… (any note wraps onto the 16 pads);

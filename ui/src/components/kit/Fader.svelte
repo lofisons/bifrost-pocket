@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { learnable } from "../../lib/controllers/index.svelte";
   // A level: audio-ui's fader lying down, with the meter of what it sets
   // under it. The meter paints itself from a live source, so it moves without
   // re-rendering anything. One gesture is one step of undo.
@@ -44,7 +45,7 @@
   }
 </script>
 
-<div class="fader" data-mjolnir={name ?? `fader-${label}`} data-value={value.toFixed(3)}>
+<div class="fader" use:learnable data-mjolnir={name ?? `fader-${label}`} data-value={value.toFixed(3)}>
   <AuiFader
     orientation="horizontal"
     size="sm"

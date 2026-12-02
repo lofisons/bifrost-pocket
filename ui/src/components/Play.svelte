@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { learnable } from "../lib/controllers/index.svelte";
   import { tx } from "../lib/i18n.svelte";
   // The play face: sixteen step keys for the selected pad, and sixteen pads.
   // The whole beat shows at once: one lane of sixteen steps for every pad the
@@ -296,6 +297,9 @@
       {#each app.pads as pad, i}
         <button
           class="pad"
+          data-mjolnir="pad"
+          aria-label="pad {i + 1}"
+          use:learnable
           class:hit={held[i] || sounding.has(pad.pitches[0])}
           class:sel={app.pad === i}
           class:root={pad.root}

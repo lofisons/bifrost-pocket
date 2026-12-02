@@ -20,6 +20,16 @@ const ES: Record<string, string> = {
   "listening…": "escuchando…",
   aiming: "se busca",
   "nothing to fix": "nada que arreglar",
+  // controllers
+  controllers: "controladores",
+  "right click or hold a knob, a pad or play, choose learn, then move a knob or press a key": "clic derecho o mantén una perilla, un pad o play, elige aprender y mueve una perilla o pulsa una tecla",
+  connected: "conectado",
+  "not connected": "no conectado",
+  learned: "aprendidos",
+  import: "importar",
+  learn: "aprender",
+  forget: "olvidar",
+  "move a knob or press a key": "mueve una perilla o pulsa una tecla",
   // the tuner
   tuner: "afinador",
   instrument: "instrumento",

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { learnable } from "../../lib/controllers/index.svelte";
   // Mjolnir's knob is audio/ui's, on a 0..1 scale: dragged up and down
   // (shift for fine), the wheel, the arrows and Page keys, a double click on
   // the dial or the word resets it, a double click or Enter on the readout
@@ -70,7 +71,7 @@
   }
 </script>
 
-<div class="knob" data-mjolnir={name ?? `knob-${label}`} data-value={value.toFixed(3)}>
+<div class="knob" use:learnable data-mjolnir={name ?? `knob-${label}`} data-value={value.toFixed(3)}>
   <AuiKnob
     value={toUnit(value)}
     min={lo}

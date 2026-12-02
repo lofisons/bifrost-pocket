@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { learnable } from "../lib/controllers/index.svelte";
   // The punch strip: eight effects over the whole mix, each one sounding
   // only while its key is held (a finger, or the number keys).
   import { app, punch } from "../lib/app.svelte";
@@ -54,6 +55,8 @@
   {#each keys as k, i}
     <button
       class="key"
+      data-mjolnir="punch-key"
+      use:learnable
       class:held={held[k]}
       aria-label="{NAMES[k] ?? k}: hold"
       onpointerdown={(e) => down(e, k)}

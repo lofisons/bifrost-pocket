@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { controllers, learnable } from "./lib/controllers/index.svelte";
   import { tx } from "./lib/i18n.svelte";
   import { onMount } from "svelte";
   import Screen from "./components/Screen.svelte";
@@ -99,6 +100,8 @@
   // one sentence: what is wrong, else what is happening
   const sentence = $derived.by(() => {
     if (app.note) return tx(app.note);
+    if (controllers.learning) return `${tx("learn")} ${controllers.learning.part} · ${tx("move a knob or press a key")}`;
+    if (controllers.said) return controllers.said;
     if (app.busy) return tx(app.busy);
     if (!app.awake) return tx("touch to wake the sound");
     const s = app.status;
@@ -196,7 +199,7 @@
       <button class="lit" aria-pressed={app.project?.record.notes ?? false} onclick={toggleRecord}>
         <span class="led" class:rd={app.project?.record.notes} class:blink={recording}></span>rec
       </button>
-      <button class="primary lit" aria-pressed={playing()} onclick={togglePlay}>
+      <button class="primary lit" data-mjolnir="transport-play" aria-label="play" use:learnable aria-pressed={playing()} onclick={togglePlay}>
         <span class="led" class:gr={playing()}></span>{playing() ? "stop" : "play"}
       </button>
     </footer>
