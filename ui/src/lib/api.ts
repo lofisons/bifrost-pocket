@@ -289,7 +289,8 @@ export type Action =
   | { type: "midi"; bytes: number[] }
   | { type: "measure" }
   | { type: "tuner"; on: boolean; instrument?: number; string?: number | null; a4?: number; tone?: boolean; level?: number }
-  | { type: "tunings" };
+  | { type: "tunings" }
+  | { type: "write_loop"; track: number; slot: number; bars: number; notes: Note[] };
 
 /** Every action's name: the one door, as `window.mjolnir.actions` lists it. A missing or stale name fails the types. */
 const ACTION_SET: Record<Action["type"], true> = {
@@ -380,6 +381,7 @@ const ACTION_SET: Record<Action["type"], true> = {
   measure: true,
   tuner: true,
   tunings: true,
+  write_loop: true,
 };
 export const ACTIONS = Object.keys(ACTION_SET) as Action["type"][];
 

@@ -256,6 +256,9 @@
           {/if}
         </div>
       {:else}
+        <div class="line" role="group" aria-label={tx("start from a loop")}>
+          <button class="opt" data-mjolnir="start-from-loop" onclick={() => ((app.shelf = { track: app.track, slot: app.section }), (sheet = null))}>{tx("start from a loop")}</button>
+        </div>
         <div class="line" role="group" aria-label={tx("a beat to start from")}>
           <span class="label">{tx("a beat to start from")}</span>
           {#each grooves.filter((g) => g.kind !== "hats") as g}

@@ -303,6 +303,14 @@ pub enum Action {
         start: u32,
         pitch: u8,
     },
+    /// Write a ready-made loop (notes already placed in the song's key and
+    /// meter) into a cell, making the loop if there is none. One step to undo.
+    WriteLoop {
+        track: usize,
+        slot: usize,
+        bars: u32,
+        notes: Vec<Note>,
+    },
     SetBars {
         track: usize,
         slot: usize,
@@ -822,6 +830,7 @@ impl App {
             } => {
                 c.remove_note(track, slot, start, pitch)?;
             }
+            Action::WriteLoop { track, slot, bars, notes } => c.write_loop(track, slot, bars, notes)?,
             Action::SetBars { track, slot, bars } => c.set_pattern_bars(track, slot, bars)?,
             Action::Quantize { track, slot } => c.quantize_pattern(track, slot)?,
             Action::SetNotes { track, slot, notes } => c.set_pattern_notes(track, slot, notes)?,

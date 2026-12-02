@@ -507,3 +507,29 @@ test("the tuner hears an A string from the microphone, and gives it back", async
   await page.locator('[data-mjolnir="tuner-close"]').click();
   await expect(page.locator('[data-mjolnir="tuner"]')).toHaveCount(0);
 });
+
+test("a ready-made loop is heard without changing the song, then kept as ordinary notes in one step", async ({ page }) => {
+  const project = () => page.evaluate(() => (window as unknown as { mjolnir: { project: () => { tracks: { slots: ({ notes: unknown[] } | null)[] }[]; history: { undo: boolean } } } }).mjolnir.project());
+  await page.evaluate(() => (window as unknown as { mjolnir: { run: (n: string, a?: unknown) => Promise<unknown> } }).mjolnir.run("new_project"));
+  // the keys track of a new set, its first loop empty
+  const keys = (await project()).tracks.findIndex((t, i) => i > 0);
+  const cell = page.locator(".cell").nth(keys);
+  await cell.click({ button: "right" });
+  await page.getByRole("menuitem", { name: "start from a loop" }).click();
+  const shelf = page.locator('[data-mjolnir="loop-shelf"]');
+  await expect(shelf).toBeVisible();
+  await page.locator('[data-mjolnir="loop-role"]', { hasText: "chords" }).click();
+  await page.locator('[data-mjolnir="loop-search"]').fill("axis");
+  const before = JSON.stringify(await project());
+  await page.locator('[data-mjolnir="loop-item"]').first().click();
+  await expect(shelf.locator("footer .said")).toContainText("Am");
+  await page.waitForTimeout(600);
+  expect(JSON.stringify(await project()), "hearing changes nothing").toBe(before);
+  await page.locator('[data-mjolnir="loop-keep"]').click();
+  await expect(shelf).toHaveCount(0);
+  const kept = (await project()).tracks[keys].slots[0];
+  expect(kept?.notes.length).toBeGreaterThan(4);
+  // one step of undo takes it all back
+  await page.getByRole("button", { name: "undo" }).click();
+  await expect.poll(async () => (await project()).tracks[keys].slots[0]).toBeNull();
+});

@@ -1099,6 +1099,18 @@ impl Controller {
         self.edit_pattern(track, slot, |p| p.quantize(TICKS_PER_STEP, 1.0, bar))
     }
 
+    /// Write a ready-made loop into a cell: the loop is made, or its length
+    /// set, and its notes replaced. One step to undo.
+    pub fn write_loop(&mut self, track: usize, slot: usize, bars: u32, notes: Vec<Note>) -> Result<(), String> {
+        self.slot_ok(track, slot)?;
+        if self.project.tracks[track].slots[slot].is_none() {
+            self.create_pattern(track, slot, bars)?;
+        } else {
+            self.set_pattern_bars(track, slot, bars)?;
+        }
+        self.set_pattern_notes(track, slot, notes)
+    }
+
     /// Replace every note of a loop at once: one step to undo, however many notes changed.
     pub fn set_pattern_notes(
         &mut self,

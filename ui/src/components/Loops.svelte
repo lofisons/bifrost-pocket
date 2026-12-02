@@ -61,6 +61,7 @@
       title: `${tracks[t]?.name.toLowerCase() ?? ""} · ${(scenes[s]?.name ?? "").toLowerCase()}`,
       items: [
         { label: tx("open"), pick: () => void openCell(t, s) },
+        { label: tx("start from a loop"), pick: () => (app.shelf = { track: t, slot: s }) },
         { label: tx("copy"), disabled: !filled, pick: () => (app.clip = { track: t, slot: s }) },
         { label: tx("paste"), disabled: !c || here || !pattern(c.track, c.slot), pick: () => void choose(t, s).then(pasteLoop) },
         {

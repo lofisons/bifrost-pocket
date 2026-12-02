@@ -205,6 +205,9 @@
                 <button class="opt" disabled={!pat?.notes.length} onclick={() => harmonise(iv)}>{tx(iv.name)}</button>
               {/each}
             </div>
+            <div class="line" role="group" aria-label={tx("start from a loop")}>
+              <button class="opt" data-mjolnir="start-from-loop" onclick={() => ((app.shelf = { track: app.track, slot: app.section }), (sheet = null))}>{tx("start from a loop")}</button>
+            </div>
             <div class="line" role="group" aria-label="loop">
               <span class="label">loop</span>
               <button class="opt" disabled={!pat} aria-pressed={copied} onclick={() => (app.clip = { track: app.track, slot: app.section })}>

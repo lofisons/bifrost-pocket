@@ -52,6 +52,10 @@ export const app = $state({
   /** The punch strip is out. */
   punch: false,
   help: false,
+  /** The shelf of ready-made loops is open for this cell. */
+  shelf: null as { track: number; slot: number } | null,
+  /** What each section plays under it, once a loop of chords was kept there: the shelf lists what agrees first. */
+  chords: {} as Record<number, string[]>,
   /** The tuner is open over the face. */
   tuning: false,
   /** The first time: a choice between a blank set and a finished piece. */

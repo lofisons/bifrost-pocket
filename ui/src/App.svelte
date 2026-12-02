@@ -14,6 +14,7 @@
   import Welcome from "./components/Welcome.svelte";
   import Export from "./components/Export.svelte";
   import Tuner from "./components/Tuner.svelte";
+  import LoopShelf from "./components/LoopShelf.svelte";
   import {
     app,
     act,
@@ -179,6 +180,7 @@
       <Screen />
       <main class="face">
         {#if app.tuning}<Tuner />{/if}
+        {#if app.shelf}<LoopShelf />{/if}
         {#if app.face === "loops" && app.open}<Track {wide} />
         {:else if app.face === "loops"}<div class="from-left fill"><Loops /></div>
         {:else if app.face === "song"}<div class="from-right fill"><Song /></div>
