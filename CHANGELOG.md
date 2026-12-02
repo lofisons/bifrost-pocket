@@ -2,6 +2,12 @@
 
 ## Unreleased (0.5.0)
 
+- **Start a beat** asks for a style (lo-fi, boom bap, trap, drill, house, techno, drum and bass, reggaeton, pop, rock, funk) and plays its beat at once; *empty* is the set it made before. Adding a track then offers the style's bass and keys first.
+- **A shelf of 226 ready-made loops** (beats, bass lines, chords, arps, leads, in thirty genres), placed in the song's key and time: touch one to hear it on the track while the song plays, *keep* writes it as ordinary notes, *next* tries another. From a cell's menu, or *edit* inside a track.
+- **How loud the song is**: under the master, its loudness (LUFS) and peak while it plays; *notes* listens to the song and each track and says what to fix, in English and Spanish.
+- **A tuner**, behind the tuning fork on the top bar: thirteen tunings for guitar, bass and ukulele, A4 from 430 to 450 Hz, and a reference tone. It takes the microphone only while it is open.
+- **Any MIDI controller can be learned**: right click or hold a knob, a fader, a pad, a punch key or play, choose *learn*, move a knob or press a key. A learned knob takes over without jumping. Layouts are kept per controller and can be exported and imported from the set face. A controller with nothing learned plays as before.
+- **The lofisons look**: Geist, light or dark as the system is, square corners, the knobs, faders, meters and menus of audio/ui, every control at least 40 high under a finger, and track colours taken from the new icon: a hammer in crayon, cut to the same squircle on every system.
 - Mjolnir is only an instrument: the agent door (the Model Context Protocol server, the desktop app's Agent menu and its local port) and the VST 3 build are gone. Making music with an assistant is what Bifrost is for, and Bifrost plays Mjolnir's sounds; each door was a server, a menu and a protocol to keep up on three platforms for a use the sibling serves better.
 - A synth sound can be renamed.
 
