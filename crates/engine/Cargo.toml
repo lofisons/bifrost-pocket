@@ -15,6 +15,10 @@ midi-io = ["dep:midir"]
 mjolnir-sounds = { path = "../sounds" }
 freya-engine = { path = "../vendor/freya-engine" }
 heimdall = { path = "../vendor/heimdall" }
+lazy-core = { path = "../vendor/lazy-core" }
+loki = { path = "../vendor/loki" }
+draupnir = { path = "../vendor/draupnir" }
+sindri = { path = "../vendor/sindri" }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 rtrb = "0.4"

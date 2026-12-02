@@ -11,6 +11,7 @@ use std::sync::Arc;
 
 use rtrb::{Consumer, Producer};
 
+use crate::effects::{Compensation, EffectChain, EffectUnit, FxTarget};
 use crate::fx::{FxChain, MasterBus};
 use crate::instruments::Instrument;
 use crate::model::{
@@ -19,7 +20,7 @@ use crate::model::{
 };
 
 /// Events are scheduled with this granularity (samples). ~0.33 ms at 48 kHz.
-const CHUNK: usize = 16;
+pub const CHUNK: usize = 16;
 /// Most strikes a repeated note makes inside a sixteenth.
 const MAX_REPEAT: u8 = 4;
 const MAX_PENDING_OFFS: usize = 128;
@@ -144,6 +145,31 @@ pub enum Command {
     },
     /// Metronome click on every beat while playing (never in exports).
     SetMetronome(bool),
+    /// A track's or the master's whole chain of effects (a set opened, undo).
+    SetEffects {
+        target: FxTarget,
+        chain: Box<EffectChain>,
+    },
+    InsertEffect {
+        target: FxTarget,
+        index: usize,
+        unit: Box<EffectUnit>,
+    },
+    RemoveEffect {
+        target: FxTarget,
+        index: usize,
+    },
+    MoveEffect {
+        target: FxTarget,
+        from: usize,
+        to: usize,
+    },
+    /// New values for an effect already in place (and on or bypassed).
+    SetEffect {
+        target: FxTarget,
+        index: usize,
+        effect: crate::effects::Effect,
+    },
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -310,6 +336,11 @@ pub struct TrackRuntime {
     right: Vec<f32>,
     to_reverb: Vec<f32>,
     to_echo: Vec<f32>,
+    dry: Vec<f32>,
+    /// The track's own effects, and the delay that keeps it in time with a
+    /// track whose effects take longer.
+    pub effects: EffectChain,
+    comp: Compensation,
     level: f32,
 }
 
@@ -350,6 +381,9 @@ impl TrackRuntime {
             right: vec![0.0; CHUNK],
             to_reverb: vec![0.0; CHUNK],
             to_echo: vec![0.0; CHUNK],
+            dry: vec![0.0; CHUNK],
+            effects: EffectChain::default(),
+            comp: Compensation::new(crate::effects::MAX_EFFECTS * 4096),
             level: 0.0,
         }
     }
@@ -422,6 +456,10 @@ pub struct Engine {
     loudness: crate::loudness::LiveLoudness,
     tuner: Box<crate::tuner::TunerPath>,
     space: crate::space::Space,
+    /// The master's own effects, before its lo-fi and limiter.
+    master_fx: EffectChain,
+    /// The shared echo's values, kept for when the dub punch lets go.
+    echo: crate::effects::Effect,
     pump: crate::space::Pump,
     pump_amount: f32,
     punch: crate::space::Punch,
@@ -536,6 +574,8 @@ impl Engine {
             loudness: crate::loudness::LiveLoudness::new(sample_rate),
             tuner: Box::new(crate::tuner::TunerPath::new(sample_rate)),
             space: crate::space::Space::new(sample_rate),
+            master_fx: EffectChain::default(),
+            echo: crate::model::Echo::default().effect(),
             pump: crate::space::Pump::new(sample_rate),
             pump_amount: 0.0,
             punch: crate::space::Punch::new(sample_rate),
@@ -773,13 +813,15 @@ impl Engine {
                 self.master.set(m);
                 self.space.set_size(m.space);
                 self.pump_amount = m.pump;
+                self.echo = m.echo.effect();
+                self.set_echo();
             }
             Command::Punch { kind, on } => {
                 use crate::space::PunchKind;
                 self.punch.set(kind, on);
                 match kind {
                     PunchKind::Freeze => self.space.plate.freeze(on),
-                    PunchKind::Dub => self.space.echo.feedback = if on { 0.9 } else { 0.45 },
+                    PunchKind::Dub => self.set_echo(),
                     _ => {}
                 }
             }
@@ -855,9 +897,10 @@ impl Engine {
                 };
                 self.trash(old);
             }
-            Command::InsertTrack { index, track } => {
+            Command::InsertTrack { index, mut track } => {
                 if self.tracks.len() < MAX_TRACKS {
                     let index = index.min(self.tracks.len());
+                    track.effects.settle(self.bpm);
                     self.tracks.insert(index, track);
                 } else {
                     self.trash(track);
@@ -869,7 +912,60 @@ impl Engine {
                     self.trash(t);
                 }
             }
+            Command::SetEffects { target, mut chain } => {
+                chain.settle(self.bpm);
+                match self.chain(target) {
+                    Some(c) => {
+                        std::mem::swap(c, &mut *chain);
+                        self.trash(chain);
+                    }
+                    None => self.trash(chain),
+                }
+            }
+            Command::InsertEffect { target, index, mut unit } => {
+                unit.settle(self.bpm);
+                let back = match self.chain(target) {
+                    Some(c) => c.insert(index, unit),
+                    None => Some(unit),
+                };
+                if let Some(u) = back {
+                    self.trash(u);
+                }
+            }
+            Command::RemoveEffect { target, index } => {
+                if let Some(u) = self.chain(target).and_then(|c| c.remove(index)) {
+                    self.trash(u);
+                }
+            }
+            Command::MoveEffect { target, from, to } => {
+                if let Some(c) = self.chain(target) {
+                    c.shift(from, to);
+                }
+            }
+            Command::SetEffect { target, index, effect } => {
+                if let Some(u) = self.chain(target).and_then(|c| c.get_mut(index)) {
+                    if u.kind() == effect.kind {
+                        u.set(&effect);
+                    }
+                }
+            }
         }
+    }
+
+    fn chain(&mut self, target: FxTarget) -> Option<&mut EffectChain> {
+        match target {
+            FxTarget::Master => Some(&mut self.master_fx),
+            FxTarget::Track(i) => self.tracks.get_mut(i).map(|t| &mut t.effects),
+        }
+    }
+
+    /// The shared echo's values, with the dub punch's feedback while it is held.
+    fn set_echo(&mut self) {
+        let mut e = self.echo;
+        if self.punch.held(crate::space::PunchKind::Dub) {
+            e.values[draupnir::FEEDBACK as usize] = 0.9;
+        }
+        self.space.echo.set(&e);
     }
 
     /// Apply one command at once, from the audio thread itself: for a host
@@ -920,8 +1016,15 @@ impl Engine {
             let mut drums = [0.0f32; CHUNK];
             let beat_samples = 60.0 / self.bpm * self.sr;
             let any_solo = self.tracks.iter().any(|t| t.solo);
-            // every track through its own chain; the drums are heard first,
-            // because the rest makes room for them
+            let transport = lazy_core::plug::Transport {
+                playing: self.playing,
+                bpm: self.bpm as f64,
+            };
+            // the slowest chain sets how far behind every other track waits
+            let sr = self.sr;
+            let slowest = self.tracks.iter().map(|t| t.effects.latency(sr)).max().unwrap_or(0);
+            // every track through its own chain and effects; the drums are
+            // heard first, because the rest makes room for them
             for t in self.tracks.iter_mut() {
                 t.mono[..n].fill(0.0);
                 t.instrument.render(&mut t.mono[..n]);
@@ -932,7 +1035,10 @@ impl Engine {
                     right,
                     to_reverb,
                     to_echo,
+                    dry,
                     effective,
+                    effects,
+                    comp,
                     ..
                 } = &mut **t;
                 fx.process(
@@ -941,8 +1047,20 @@ impl Engine {
                     &mut right[..n],
                     &mut to_reverb[..n],
                     &mut to_echo[..n],
+                    &mut dry[..n],
                     effective,
                 );
+                effects.process(&mut left[..n], &mut right[..n], transport);
+                comp.delay = (slowest - effects.latency(sr)) as usize;
+                comp.process(&mut left[..n], &mut right[..n]);
+                // the sends from what the effects gave, then the dry level
+                for i in 0..n {
+                    let m = (left[i] + right[i]) * 0.5;
+                    to_reverb[i] *= m;
+                    to_echo[i] *= m;
+                    left[i] *= dry[i];
+                    right[i] *= dry[i];
+                }
                 let mut tp = 0.0f32;
                 for i in 0..n {
                     tp = tp.max(t.left[i].abs()).max(t.right[i].abs());
@@ -983,20 +1101,21 @@ impl Engine {
                 let (l, r) = self.punch.process(chunk_l[i], chunk_r[i], beat_samples);
                 chunk_l[i] = l;
                 chunk_r[i] = r;
-                let mut echo_in = send_echo[i];
                 if dub {
-                    echo_in += (chunk_l[i] + chunk_r[i]) * 0.5;
+                    send_echo[i] += (chunk_l[i] + chunk_r[i]) * 0.5;
                 }
-                let (wl, wr) = self
-                    .space
-                    .process(send_reverb[i], echo_in, beat_samples * 0.75);
-                chunk_l[i] += wl;
-                chunk_r[i] += wr;
             }
+            self.space.process(&send_reverb[..n], &send_echo[..n], &mut chunk_l[..n], &mut chunk_r[..n], transport);
             self.tuner.tone(&mut chunk_l[..n], &mut chunk_r[..n]);
             for i in 0..n {
                 let g = fade_from + (fade_to - fade_from) * (i as f32 / n as f32);
-                let (l, r) = self.master.process(chunk_l[i] * g, chunk_r[i] * g);
+                chunk_l[i] *= g;
+                chunk_r[i] *= g;
+            }
+            self.master_fx.process(&mut chunk_l[..n], &mut chunk_r[..n], transport);
+            self.master.colour(&mut chunk_l[..n], &mut chunk_r[..n]);
+            for i in 0..n {
+                let (l, r) = self.master.end(chunk_l[i], chunk_r[i]);
                 if self.playing {
                     self.loudness.push(l, r);
                 }

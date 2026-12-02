@@ -23,17 +23,17 @@ fn main() {
     let chunks = n / 16;
 
     let mut fx = FxChain::new(sr, &Macros::default());
-    let (mut l, mut r, mut a, mut b) = ([0.0f32; 16], [0.0f32; 16], [0.0f32; 16], [0.0f32; 16]);
+    let (mut l, mut r, mut a, mut b, mut d) = ([0.0f32; 16], [0.0f32; 16], [0.0f32; 16], [0.0f32; 16], [0.0f32; 16]);
     let mut m = Macros::default();
     time("track chain, everything open", n, || {
         for _ in 0..chunks {
-            fx.process(&buf, &mut l, &mut r, &mut a, &mut b, &m);
+            fx.process(&buf, &mut l, &mut r, &mut a, &mut b, &mut d, &m);
         }
     });
     m.0 = [0.6, 0.3, 0.3, 0.3, 0.4, 0.3, 0.8];
     time("track chain, every knob up", n, || {
         for _ in 0..chunks {
-            fx.process(&buf, &mut l, &mut r, &mut a, &mut b, &m);
+            fx.process(&buf, &mut l, &mut r, &mut a, &mut b, &mut d, &m);
         }
     });
     let mut master = MasterBus::new(sr);
@@ -44,18 +44,46 @@ fn main() {
         warmth: 0.5,
         space: 0.6,
         pump: 0.3,
+        ..Default::default()
     });
     time("master bus", n, || {
-        for i in 0..n {
-            std::hint::black_box(master.process((i as f32 * 0.01).sin() * 0.3, 0.1));
+        for k in 0..chunks {
+            let (mut l, mut r) = ([0.0f32; 16], [0.1f32; 16]);
+            for i in 0..16 {
+                l[i] = ((k * 16 + i) as f32 * 0.01).sin() * 0.3;
+            }
+            master.colour(&mut l, &mut r);
+            for i in 0..16 {
+                std::hint::black_box(master.end(l[i], r[i]));
+            }
         }
     });
     let mut space = Space::new(sr);
+    let t = lazy_core::plug::Transport { playing: true, bpm: 90.0 };
     time("room and echo", n, || {
-        for i in 0..n {
-            std::hint::black_box(space.process((i as f32 * 0.01).sin() * 0.1, 0.05, 20000.0));
+        for k in 0..chunks {
+            let (mut l, mut r, mut send) = ([0.0f32; 16], [0.0f32; 16], [0.05f32; 16]);
+            for i in 0..16 {
+                send[i] = ((k * 16 + i) as f32 * 0.01).sin() * 0.1;
+            }
+            space.process(&send, &[0.05; 16], &mut l, &mut r, t);
+            std::hint::black_box((l, r));
         }
     });
+    for kind in mjolnir_engine::effects::EffectKind::ALL {
+        let mut u = mjolnir_engine::effects::EffectUnit::new(&mjolnir_engine::effects::Effect::new(kind), sr, 16, 90.0);
+        time(&format!("effect: {}", kind.id()), n, || {
+            for k in 0..chunks {
+                let (mut l, mut r) = ([0.0f32; 16], [0.0f32; 16]);
+                for i in 0..16 {
+                    l[i] = ((k * 16 + i) as f32 * 0.01).sin() * 0.3;
+                    r[i] = l[i];
+                }
+                u.process(&mut l, &mut r, t);
+                std::hint::black_box((l, r));
+            }
+        });
+    }
     let mut plate = Plate::new(sr);
     time("  of which the plate", n, || {
         for i in 0..n {

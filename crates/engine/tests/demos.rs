@@ -1,15 +1,15 @@
 //! The three demos render the same, sample for sample, as they did when this
 //! test was written (before the sound makers moved to their own crate). A
 //! change that means to change the sound updates the hashes and says why.
+//!
+//! Changed for ticket 13: the shared echo is the vendored tape echo and the
+//! master's tape, warmth and vinyl the vendored lo-fi unit; `effects.rs`
+//! holds them within half a decibel of how they sounded before.
 
-use base64::Engine as _;
-use mjolnir_engine::controller::ProjectFile;
-use mjolnir_engine::export::render;
-use mjolnir_engine::sampling::from_wav_bytes;
-use std::collections::HashMap;
-use std::sync::Arc;
+mod common;
+use common::render_demo;
 
-const DEMOS: [(&str, u64); 3] = [("shadow-walk", 0x5b4688a978e61144), ("fog", 0x9fcdf4deca08615b), ("signal", 0xbb8a35c9ca74a0f9)];
+const DEMOS: [(&str, u64); 3] = [("shadow-walk", 0xc88c3e0d9d91d318), ("fog", 0x43b24baf2122a553), ("signal", 0xc1a479af47d4ed26)];
 
 fn hash(samples: &[f32]) -> u64 {
     // FNV-1a over the bits of every sample
@@ -21,20 +21,6 @@ fn hash(samples: &[f32]) -> u64 {
         }
     }
     h
-}
-
-pub fn render_demo(name: &str) -> Vec<f32> {
-    let path = format!("{}/../../ui/public/demos/{name}.mjolnir", env!("CARGO_MANIFEST_DIR"));
-    let text = std::fs::read_to_string(&path).expect("the demo");
-    let file: ProjectFile = serde_json::from_str(&text).expect("a project");
-    let mut samples = HashMap::new();
-    for (id, data) in file.samples {
-        let bytes = base64::engine::general_purpose::STANDARD.decode(data).unwrap();
-        samples.insert(id, Arc::new(from_wav_bytes(&bytes).unwrap()));
-    }
-    let mut project = file.project;
-    project.normalize();
-    render(&project, &samples, 22050, None, 0.5)
 }
 
 #[test]

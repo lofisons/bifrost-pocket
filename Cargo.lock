@@ -522,15 +522,19 @@ version = "0.8.0"
 dependencies = [
  "base64",
  "cpal",
+ "draupnir",
  "freya-engine",
  "heimdall",
  "hound",
+ "lazy-core",
+ "loki",
  "midir",
  "mjolnir-sounds",
  "mp3lame-encoder",
  "rtrb",
  "serde",
  "serde_json",
+ "sindri",
 ]
 
 [[package]]

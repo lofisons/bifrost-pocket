@@ -5,6 +5,7 @@
 pub mod audio_io;
 pub mod capture;
 pub mod controller;
+pub mod effects;
 pub mod engine;
 pub mod export;
 pub mod fx;

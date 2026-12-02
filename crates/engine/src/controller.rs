@@ -9,6 +9,7 @@ use base64::Engine as _;
 use rtrb::{Consumer, Producer};
 use serde::{Deserialize, Serialize};
 
+use crate::effects::{EffectChain, EffectUnit, FxTarget};
 use crate::capture::{CaptureBuffer, LiveEvent};
 use crate::engine::{
     Command, EngineEndpoints, EngineEvent, Garbage, SharedStatus, TrackRuntime, SLOT_STOP,
@@ -169,6 +170,7 @@ pub fn track_runtime(
     rt.set_mix(track.solo, track.pan);
     rt.set_humanize(track.humanize);
     rt.set_parts(track.part_gains());
+    rt.effects = EffectChain::new(&track.effects, sr, crate::engine::CHUNK, 120.0);
     rt
 }
 
@@ -312,6 +314,7 @@ impl Controller {
         self.sync_song();
         let master = self.project.master;
         self.send(Command::SetMaster(master));
+        self.sync_effects(FxTarget::Master);
     }
 
     // ------------------------------------------------------------ undo/redo
@@ -393,6 +396,7 @@ impl Controller {
                 let instrument = (a.instrument != b.instrument)
                     .then(|| build_instrument(&b.instrument, &self.samples, self.sr));
                 let (macros, slots_changed) = (b.macros, a.slots != b.slots);
+                let effects_changed = a.effects != b.effects;
                 if let Some(inst) = instrument {
                     self.send(Command::SetInstrument {
                         track: i,
@@ -407,11 +411,17 @@ impl Controller {
                 if slots_changed {
                     self.sync_track_patterns(i);
                 }
+                if effects_changed {
+                    self.sync_effects(FxTarget::Track(i));
+                }
             }
             self.sync_tempo();
             self.sync_song();
             let master = self.project.master;
             self.send(Command::SetMaster(master));
+            if before.master_effects != self.project.master_effects {
+                self.sync_effects(FxTarget::Master);
+            }
         } else {
             for _ in 0..before.tracks.len() {
                 self.send(Command::RemoveTrack { index: 0 });
@@ -599,9 +609,103 @@ impl Controller {
             warmth: clamp(master.warmth),
             space: clamp(master.space),
             pump: clamp(master.pump),
+            crush: clamp(master.crush),
+            age: clamp(master.age),
+            width: clamp(master.width),
+            echo: master.echo.clamped(),
         };
         let m = self.project.master;
         self.send(Command::SetMaster(m));
+    }
+
+    // ------------------------------------------------------------ effects
+
+    fn effects(&self, target: FxTarget) -> Result<&Vec<Effect>, String> {
+        match target {
+            FxTarget::Master => Ok(&self.project.master_effects),
+            FxTarget::Track(i) => {
+                self.check_track(i)?;
+                Ok(&self.project.tracks[i].effects)
+            }
+        }
+    }
+
+    fn effects_mut(&mut self, target: FxTarget) -> Result<&mut Vec<Effect>, String> {
+        match target {
+            FxTarget::Master => Ok(&mut self.project.master_effects),
+            FxTarget::Track(i) => {
+                self.check_track(i)?;
+                Ok(&mut self.project.tracks[i].effects)
+            }
+        }
+    }
+
+    /// The engine's chain rebuilt from the model (a set opened, undo).
+    fn sync_effects(&mut self, target: FxTarget) {
+        let Ok(list) = self.effects(target) else { return };
+        let chain = EffectChain::new(list, self.sr, crate::engine::CHUNK, self.project.bpm);
+        self.send(Command::SetEffects {
+            target,
+            chain: Box::new(chain),
+        });
+    }
+
+    /// Add an effect at the end of a track's or the master's chain.
+    pub fn add_effect(&mut self, target: FxTarget, kind: EffectKind) -> Result<usize, String> {
+        let bpm = self.project.bpm;
+        let list = self.effects_mut(target)?;
+        if list.len() >= MAX_EFFECTS {
+            return Err(format!("{MAX_EFFECTS} effects at most"));
+        }
+        let effect = Effect::new(kind);
+        list.push(effect);
+        let index = list.len() - 1;
+        let unit = EffectUnit::new(&effect, self.sr, crate::engine::CHUNK, bpm);
+        self.send(Command::InsertEffect {
+            target,
+            index,
+            unit: Box::new(unit),
+        });
+        Ok(index)
+    }
+
+    /// Change one value of an effect (by the index of its parameter), or
+    /// turn it on or bypass it.
+    pub fn set_effect(&mut self, target: FxTarget, index: usize, value: Option<(usize, f32)>, on: Option<bool>) -> Result<(), String> {
+        let list = self.effects_mut(target)?;
+        let effect = list.get_mut(index).ok_or("no such effect")?;
+        if let Some((at, v)) = value {
+            if !effect.set(at, v) {
+                return Err("no such value".into());
+            }
+        }
+        if let Some(on) = on {
+            effect.on = on;
+        }
+        let effect = *effect;
+        self.send(Command::SetEffect { target, index, effect });
+        Ok(())
+    }
+
+    pub fn move_effect(&mut self, target: FxTarget, from: usize, to: usize) -> Result<(), String> {
+        let list = self.effects_mut(target)?;
+        if from >= list.len() || to >= list.len() {
+            return Err("no such effect".into());
+        }
+        let e = list.remove(from);
+        list.insert(to, e);
+        self.send(Command::MoveEffect { target, from, to });
+        Ok(())
+    }
+
+    pub fn remove_effect(&mut self, target: FxTarget, index: usize) -> Result<(), String> {
+        let list = self.effects_mut(target)?;
+        if index >= list.len() {
+            return Err("no such effect".into());
+        }
+        list.remove(index);
+        self.send(Command::RemoveEffect { target, index });
+        Ok(())
     }
 
     /// "Swap": change the sound source keeping every note.

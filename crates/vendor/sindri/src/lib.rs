@@ -38,6 +38,9 @@ pub struct Sindri {
     hold: f32,
     width: Smoother,
     mix: Smoother,
+    /// End in the unit's own volume and limiter (a host that has its own,
+    /// after it, turns this off).
+    pub limit: bool,
 }
 
 impl Piece for Sindri {
@@ -61,6 +64,7 @@ impl Piece for Sindri {
             hold: 1.0,
             width: Smoother::new(v.getf(WIDTH), 0.02, sample_rate),
             mix: Smoother::new(v.getf(MIX), 0.02, sample_rate),
+            limit: true,
         }
     }
 
@@ -99,7 +103,7 @@ impl Piece for Sindri {
                 l = (l * levels).round() / levels;
                 r = (r * levels).round() / levels;
             }
-            let (l, r) = self.master.process(l, r);
+            let (l, r) = if self.limit { self.master.process(l, r) } else { self.master.colour(l, r) };
             // 0 is mono, half is as it came, 1 doubles the sides
             let width = self.width.next(width_to) * 2.0;
             let (mid, side) = ((l + r) * 0.5, (l - r) * 0.5 * width);

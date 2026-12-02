@@ -92,6 +92,13 @@ impl MasterBus {
 
     pub fn process(&mut self, l: f32, r: f32) -> (f32, f32) {
         let volume = self.smooth[0].next(self.settings.volume);
+        let (l, r) = self.colour(l, r);
+        self.end(l, r, volume)
+    }
+
+    /// Only the colour (tape, warmth, vinyl): for a host that ends the bus
+    /// in its own volume and limiter.
+    pub fn colour(&mut self, l: f32, r: f32) -> (f32, f32) {
         let vinyl = self.smooth[1].next(self.settings.vinyl);
         let tape = self.smooth[2].next(self.settings.tape);
         let warmth = self.smooth[3].next(self.settings.warmth);
@@ -151,10 +158,12 @@ impl MasterBus {
             l += pop + hiss;
             r += pop * 0.8 + hiss;
         }
+        (l, r)
+    }
 
+    fn end(&mut self, l: f32, r: f32, volume: f32) -> (f32, f32) {
         let gain = volume * volume * 1.5;
-        l *= gain;
-        r *= gain;
+        let (l, r) = (l * gain, r * gain);
         let peak = l.abs().max(r.abs());
         self.env = if peak > self.env {
             peak

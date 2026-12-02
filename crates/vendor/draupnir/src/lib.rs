@@ -83,6 +83,12 @@ pub struct Draupnir {
 }
 
 impl Draupnir {
+    /// Put the tape at its speed for `bpm` at once (a song that starts at
+    /// another tempo than the one the echo was made at does not glide).
+    pub fn settle(&mut self, shared: &Shared, bpm: f64) {
+        self.delay.value = self.target_delay(shared, bpm);
+    }
+
     fn target_delay(&self, shared: &Shared, bpm: f64) -> f32 {
         let v = shared.values();
         let beats = BEATS[v.index(SYNC).min(BEATS.len() - 1)];

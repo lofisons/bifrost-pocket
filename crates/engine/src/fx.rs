@@ -2,7 +2,9 @@
 //! filter (cutoff + resonance) -> distortion -> saturation -> volume, with
 //! two sends: to the echo and to the reverb the whole mix shares.
 
-use crate::dsp::{soft, Noise, Smoother, Svf, Turn};
+use crate::dsp::{soft, Smoother, Svf};
+use crate::effects::EffectUnit;
+use lazy_core::plug::Transport;
 use crate::model::{MacroParam, Macros, Master};
 
 pub struct FxChain {
@@ -32,8 +34,11 @@ impl FxChain {
         }
     }
 
-    /// Process mono `input` into stereo `left`/`right` and into what the
-    /// track sends to the shared reverb and echo (all overwritten).
+    /// Process mono `input` into stereo `left`/`right`, and say for each
+    /// sample how much of it is sent to the shared reverb and echo and how
+    /// much of it is heard dry (all overwritten). The track's effects come
+    /// between: the sends are taken from what they give.
+    #[allow(clippy::too_many_arguments)]
     pub fn process(
         &mut self,
         input: &[f32],
@@ -41,6 +46,7 @@ impl FxChain {
         right: &mut [f32],
         to_reverb: &mut [f32],
         to_echo: &mut [f32],
+        dry: &mut [f32],
         macros: &Macros,
     ) {
         for i in 0..input.len() {
@@ -83,147 +89,55 @@ impl FxChain {
             let y = x * gain;
             let rmix = m[MacroParam::Reverb.index()];
             let dmix = m[MacroParam::Delay.index()];
+            left[i] = y;
+            right[i] = y;
             // a sound deep in the room steps back a little
-            let dry = y * (1.0 - 0.3 * rmix);
-            left[i] = dry;
-            right[i] = dry;
-            to_reverb[i] = y * rmix * rmix * 1.6;
-            to_echo[i] = y * dmix * 0.9;
+            dry[i] = 1.0 - 0.3 * rmix;
+            to_reverb[i] = rmix * rmix * 1.6;
+            to_echo[i] = dmix * 0.9;
         }
     }
 }
 
-/// Master bus: lo-fi character (tape wow & flutter, warmth, vinyl) then
-/// volume and a gentle limiter / soft clipper.
+/// Master bus: the lo-fi unit (tape wow & flutter, warmth, vinyl, crush,
+/// age, width: the vendored `sindri`, without its limiter), then volume and
+/// a gentle limiter / soft clipper, last.
 pub struct MasterBus {
-    sr: f32,
     env: f32,
     release: f32,
+    volume: Smoother,
     settings: Master,
-    smooth: [Smoother; 4],
-    // tape: modulated delay line
-    tape_l: Vec<f32>,
-    tape_r: Vec<f32>,
-    tape_idx: usize,
-    wow: Turn,
-    flutter: Turn,
-    // warmth: what the knob works out to, kept until the knob moves
-    warm_at: f32,
-    warm_a: f32,
-    warm_g: f32,
-    warm_norm: f32,
-    // warmth: one-pole low-pass per channel
-    lp_l: f32,
-    lp_r: f32,
-    // vinyl
-    noise: Noise,
-    crackle: f32,
-    hiss_lp: f32,
+    lofi: EffectUnit,
 }
-
-const TAPE_BUF: usize = 4096;
 
 impl MasterBus {
     pub fn new(sr: f32) -> Self {
         let m = Master::default();
         MasterBus {
-            sr,
             env: 0.0,
             release: (-1.0 / (0.15 * sr)).exp(),
+            volume: Smoother::new(m.volume, 0.03, sr),
             settings: m,
-            smooth: [
-                Smoother::new(m.volume, 0.03, sr),
-                Smoother::new(m.vinyl, 0.03, sr),
-                Smoother::new(m.tape, 0.03, sr),
-                Smoother::new(m.warmth, 0.03, sr),
-            ],
-            tape_l: vec![0.0; TAPE_BUF],
-            tape_r: vec![0.0; TAPE_BUF],
-            tape_idx: 0,
-            wow: Turn::new(0.55, sr),
-            flutter: Turn::new(6.3, sr),
-            warm_at: -1.0,
-            warm_a: 1.0,
-            warm_g: 1.0,
-            warm_norm: 1.0,
-            lp_l: 0.0,
-            lp_r: 0.0,
-            noise: Noise::new(4242),
-            crackle: 0.0,
-            hiss_lp: 0.0,
+            lofi: EffectUnit::new(&m.lofi(), sr, crate::engine::CHUNK, 120.0).without_limiter(),
         }
     }
 
     pub fn set(&mut self, settings: Master) {
         self.settings = settings;
+        self.lofi.set(&settings.lofi());
     }
 
+    /// The lo-fi colour over a block, in place.
+    pub fn colour(&mut self, l: &mut [f32], r: &mut [f32]) {
+        self.lofi.process(l, r, Transport::default());
+    }
+
+    /// Volume and the limiter, one frame at a time.
     #[inline]
-    pub fn process(&mut self, l: f32, r: f32) -> (f32, f32) {
-        let volume = self.smooth[0].next(self.settings.volume);
-        let vinyl = self.smooth[1].next(self.settings.vinyl);
-        let tape = self.smooth[2].next(self.settings.tape);
-        let warmth = self.smooth[3].next(self.settings.warmth);
-        let (mut l, mut r) = (l, r);
-
-        // Tape: read a short delay line whose length drifts slowly (wow) and
-        // quickly (flutter). Always written so turning it up is seamless.
-        self.tape_l[self.tape_idx] = l;
-        self.tape_r[self.tape_idx] = r;
-        if tape > 0.001 {
-            self.wow.next();
-            self.flutter.next();
-            let ms = 6.0 + tape * (2.2 * self.wow.sin + 0.25 * self.flutter.sin);
-            let d = (ms * 0.001 * self.sr).clamp(1.0, (TAPE_BUF - 2) as f32);
-            let pos = self.tape_idx as f32 + TAPE_BUF as f32 - d;
-            let i = pos as usize;
-            let frac = pos - i as f32;
-            let read = |buf: &[f32]| {
-                let a = buf[i % TAPE_BUF];
-                let b = buf[(i + 1) % TAPE_BUF];
-                a + (b - a) * frac
-            };
-            let (tl, tr) = (read(&self.tape_l), read(&self.tape_r));
-            l = l + (tl - l) * tape.min(1.0);
-            r = r + (tr - r) * tape.min(1.0);
-        }
-        self.tape_idx = (self.tape_idx + 1) % TAPE_BUF;
-
-        // Warmth: low-pass sweeping from ~18 kHz down to ~2.2 kHz plus soft drive.
-        if warmth > 0.001 {
-            if (warmth - self.warm_at).abs() > 0.0005 {
-                self.warm_at = warmth;
-                let cutoff = 18000.0 * (2200.0f32 / 18000.0).powf(warmth);
-                self.warm_a = 1.0 - (-std::f32::consts::TAU * cutoff / self.sr).exp();
-                self.warm_g = 1.0 + warmth * 1.5;
-                self.warm_norm = 1.0 / soft(self.warm_g);
-            }
-            self.lp_l += self.warm_a * (l - self.lp_l);
-            self.lp_r += self.warm_a * (r - self.lp_r);
-            l = soft(self.lp_l * self.warm_g) * self.warm_norm;
-            r = soft(self.lp_r * self.warm_g) * self.warm_norm;
-        } else {
-            self.lp_l = l;
-            self.lp_r = r;
-        }
-
-        // Vinyl: random pops that decay fast, over band-limited hiss.
-        if vinyl > 0.001 {
-            let n = self.noise.next();
-            if (n * 0.5 + 0.5) < vinyl * 0.0004 {
-                self.crackle = self.noise.next() * (0.2 + 0.4 * vinyl);
-            }
-            let pop = self.crackle;
-            self.crackle *= 0.86;
-            self.hiss_lp += 0.15 * (self.noise.next() - self.hiss_lp);
-            let hiss = self.hiss_lp * 0.012 * vinyl;
-            l += pop + hiss;
-            r += pop * 0.8 + hiss;
-        }
-
+    pub fn end(&mut self, l: f32, r: f32) -> (f32, f32) {
+        let volume = self.volume.next(self.settings.volume);
         let gain = volume * volume * 1.5;
-        l *= gain;
-        r *= gain;
+        let (l, r) = (l * gain, r * gain);
         let peak = l.abs().max(r.abs());
         self.env = if peak > self.env {
             peak

@@ -4,6 +4,7 @@
 use serde::{Deserialize, Serialize};
 
 use crate::theory::{ChordKind, Scale};
+pub use crate::effects::{Effect, EffectKind, MAX_EFFECTS};
 // The sounds' own types live with the sound makers; a project names them from here.
 pub use mjolnir_sounds::model::*;
 
@@ -505,6 +506,10 @@ pub struct Track {
     /// nearest its old colour.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub hue: Option<f32>,
+    /// Pitch shift, tape echo and lo-fi, in the order they are heard (at
+    /// most `MAX_EFFECTS`).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub effects: Vec<Effect>,
 }
 
 fn default_humanize() -> f32 {
@@ -549,6 +554,7 @@ impl Track {
             humanize: default_humanize(),
             parts: Vec::new(),
             hue: None,
+            effects: Vec::new(),
         }
     }
 
@@ -696,6 +702,98 @@ pub struct Master {
     /// How much everything else makes room for the kick.
     #[serde(default)]
     pub pump: f32,
+    /// Fewer bits (16 down to 4), fewer samples (age) and the stereo width
+    /// (half is as it came): the rest of the lo-fi unit the master ends in.
+    #[serde(default)]
+    pub crush: f32,
+    #[serde(default)]
+    pub age: f32,
+    #[serde(default = "half")]
+    pub width: f32,
+    /// The tape echo every track sends to.
+    #[serde(default)]
+    pub echo: Echo,
+}
+
+fn half() -> f32 {
+    0.5
+}
+
+/// The tape echo the whole mix shares (the vendored `draupnir`, in its own
+/// units): a time in ms or a note value at the tempo, how much comes back,
+/// how dark, how wobbly, how driven, and whether repeats cross sides.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Echo {
+    pub time: f32,
+    /// Index into `draupnir::SYNCS`: 0 is free (`time`), 4 is 1/8.
+    pub sync: u8,
+    pub feedback: f32,
+    pub tone: f32,
+    pub wobble: f32,
+    pub drive: f32,
+    pub ping: bool,
+}
+
+impl Default for Echo {
+    /// As the echo sounded before it was the vendored one: a dotted eighth,
+    /// crossing sides.
+    fn default() -> Self {
+        Echo {
+            time: 380.0,
+            sync: 4,
+            feedback: 0.45,
+            tone: 0.5,
+            wobble: 0.25,
+            drive: 0.2,
+            ping: true,
+        }
+    }
+}
+
+impl Echo {
+    pub fn clamped(self) -> Echo {
+        let u = |v: f32| v.clamp(0.0, 1.0);
+        Echo {
+            time: self.time.clamp(30.0, 2000.0),
+            sync: self.sync.min(draupnir::SYNCS.len() as u8 - 1),
+            feedback: u(self.feedback),
+            tone: u(self.tone),
+            wobble: u(self.wobble),
+            drive: u(self.drive),
+            ping: self.ping,
+        }
+    }
+
+    /// As the effect's values, mix all wet (it is a send).
+    pub fn effect(self) -> Effect {
+        let mut e = Effect::new(EffectKind::TapeEcho);
+        e.values[draupnir::TIME as usize] = self.time;
+        e.values[draupnir::SYNC as usize] = self.sync as f32;
+        e.values[draupnir::FEEDBACK as usize] = self.feedback;
+        e.values[draupnir::TONE as usize] = self.tone;
+        e.values[draupnir::WOBBLE as usize] = self.wobble;
+        e.values[draupnir::DRIVE as usize] = self.drive;
+        e.values[draupnir::PING as usize] = if self.ping { 1.0 } else { 0.0 };
+        e.values[draupnir::MIX as usize] = 1.0;
+        e
+    }
+}
+
+impl Master {
+    /// The lo-fi unit's values for these knobs (its own volume at unity and
+    /// all wet: the master's volume and limiter come after it).
+    pub fn lofi(&self) -> Effect {
+        let mut e = Effect::new(EffectKind::LoFi);
+        e.values[sindri::TAPE as usize] = self.tape;
+        e.values[sindri::WARMTH as usize] = self.warmth;
+        e.values[sindri::VINYL as usize] = self.vinyl;
+        e.values[sindri::CRUSH as usize] = self.crush;
+        e.values[sindri::AGE as usize] = self.age;
+        e.values[sindri::WIDTH as usize] = self.width;
+        e.values[sindri::MIX as usize] = 1.0;
+        e
+    }
 }
 
 fn default_space() -> f32 {
@@ -711,6 +809,10 @@ impl Default for Master {
             warmth: 0.0,
             space: default_space(),
             pump: 0.0,
+            crush: 0.0,
+            age: 0.0,
+            width: 0.5,
+            echo: Echo::default(),
         }
     }
 }
@@ -728,6 +830,9 @@ pub struct Project {
     pub song: Song,
     #[serde(default)]
     pub master: Master,
+    /// The master's own effects, heard before its lo-fi and limiter.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub master_effects: Vec<Effect>,
     pub next_track_id: u32,
     /// Time signature; older projects (without it) are 4/4.
     #[serde(default, skip_serializing_if = "Meter::is_default")]
@@ -749,6 +854,7 @@ impl Default for Project {
             scenes: Vec::new(),
             song: Song::default(),
             master: Master::default(),
+            master_effects: Vec::new(),
             next_track_id: 1,
             meter: Meter::default(),
             mix_genre: None,

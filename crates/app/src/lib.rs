@@ -5,6 +5,7 @@
 
 use mjolnir_engine::controller::Controller;
 use mjolnir_engine::engine::EngineEndpoints;
+use mjolnir_engine::effects::{EffectKind, FxTarget};
 use mjolnir_engine::grooves::GrooveId;
 use mjolnir_engine::model::{
     AutoPoint, DrumKitId, InstrumentSpec, MacroParam, Master, Note, SynthPreset, TextureKind,
@@ -146,6 +147,37 @@ pub enum Action {
     },
     SetMaster {
         master: Master,
+    },
+    /// Add pitch shift, tape echo or lo-fi at the end of a track's chain
+    /// (no track: the master's).
+    AddEffect {
+        #[serde(default)]
+        track: Option<usize>,
+        kind: EffectKind,
+    },
+    /// One value of an effect (`param` is its index, `value` in the unit's
+    /// own units), live like a knob; or `on` to bypass it, a step of undo.
+    SetEffect {
+        #[serde(default)]
+        track: Option<usize>,
+        index: usize,
+        #[serde(default)]
+        param: Option<usize>,
+        #[serde(default)]
+        value: Option<f32>,
+        #[serde(default)]
+        on: Option<bool>,
+    },
+    MoveEffect {
+        #[serde(default)]
+        track: Option<usize>,
+        from: usize,
+        to: usize,
+    },
+    RemoveEffect {
+        #[serde(default)]
+        track: Option<usize>,
+        index: usize,
     },
 
     SetSongMode {
@@ -494,6 +526,7 @@ impl Action {
                 | Action::Parts { .. }
                 | Action::SetPart { .. }
                 | Action::SetMaster { .. }
+                | Action::SetEffect { on: None, .. }
                 | Action::SetSoundParam { .. }
                 | Action::SoundFile { .. }
                 | Action::SetSongMode { .. }
@@ -532,6 +565,10 @@ fn project(c: &Controller, session: &Session) -> Result<Value, String> {
     Ok(v)
 }
 
+fn target(track: Option<usize>) -> FxTarget {
+    track.map_or(FxTarget::Master, FxTarget::Track)
+}
+
 fn catalog() -> Value {
     json!({
         "scales": ScaleKind::ALL.iter().map(|k| json!({ "id": k, "label": k.label() })).collect::<Vec<_>>(),
@@ -548,6 +585,8 @@ fn catalog() -> Value {
         "punch": mjolnir_engine::space::PunchKind::ALL.iter().map(|k| k.id()).collect::<Vec<_>>(),
         "synth_params": mjolnir_engine::sound::SYNTH_PARAMS,
         "drum_params": mjolnir_engine::sound::DRUM_PARAMS,
+        "effects": EffectKind::ALL.iter().map(|k| k.describe()).collect::<Vec<_>>(),
+        "max_effects": mjolnir_engine::effects::MAX_EFFECTS,
     })
 }
 
@@ -685,6 +724,24 @@ impl App {
                 c.set_master(master);
                 return Ok(Value::Null);
             }
+            Action::SetEffect {
+                track,
+                index,
+                param,
+                value,
+                on,
+            } => {
+                let value = param.zip(value);
+                c.set_effect(target(track), index, value, on)?;
+                if on.is_none() {
+                    return Ok(Value::Null);
+                }
+            }
+            Action::AddEffect { track, kind } => {
+                c.add_effect(target(track), kind)?;
+            }
+            Action::MoveEffect { track, from, to } => c.move_effect(target(track), from, to)?,
+            Action::RemoveEffect { track, index } => c.remove_effect(target(track), index)?,
 
             // ---- everything else mutates the project and returns it
             Action::GetProject => {}

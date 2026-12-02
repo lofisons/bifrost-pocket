@@ -175,66 +175,22 @@ impl Plate {
     }
 }
 
-/// A tape echo: two heads that answer each other left and right, each
-/// repeat a little duller and softer, and a time that glides when it changes.
-pub struct Echo {
-    lines: [Line; 2],
-    time: f32,
-    lp: [f32; 2],
-    hp: [f32; 2],
-    wobble: Turn,
-    pub feedback: f32,
-}
-
-impl Echo {
-    pub fn new(sr: f32) -> Self {
-        Echo {
-            lines: [
-                Line::new((2.5 * sr) as usize),
-                Line::new((2.5 * sr) as usize),
-            ],
-            time: 0.3 * sr,
-            lp: [0.0; 2],
-            hp: [0.0; 2],
-            wobble: Turn::new(0.43, sr),
-            feedback: 0.45,
-        }
-    }
-
-    /// `input` goes to the left head; `samples` is the time between repeats.
-    #[inline]
-    pub fn process(&mut self, input: f32, samples: f32) -> (f32, f32) {
-        // the motor takes a moment to reach a new speed, so the pitch slides
-        self.time += (samples - self.time) * 0.00012;
-        self.wobble.next();
-        let d = (self.time * (1.0 + 0.0014 * self.wobble.sin)).max(1.0);
-        let mut out = [0.0f32; 2];
-        for h in 0..2 {
-            let y = self.lines[h].tap_frac(d);
-            // every pass through the tape loses top and bottom
-            self.lp[h] += 0.32 * (y - self.lp[h]);
-            self.hp[h] += 0.02 * (self.lp[h] - self.hp[h]);
-            out[h] = self.lp[h] - self.hp[h];
-        }
-        let fb = self.feedback;
-        let soft = |x: f32| x / (1.0 + x.abs());
-        self.lines[0].write(soft(input + out[1] * fb));
-        self.lines[1].write(soft(out[0] * fb));
-        (out[0], out[1])
-    }
-}
-
 /// The room every track sends to.
 pub struct Space {
     pub plate: Plate,
-    pub echo: Echo,
+    /// The vendored tape echo, all wet.
+    pub echo: crate::effects::EffectUnit,
+    echo_l: [f32; crate::engine::CHUNK],
+    echo_r: [f32; crate::engine::CHUNK],
 }
 
 impl Space {
     pub fn new(sr: f32) -> Self {
         Space {
             plate: Plate::new(sr),
-            echo: Echo::new(sr),
+            echo: crate::effects::EffectUnit::new(&crate::model::Echo::default().effect(), sr, crate::engine::CHUNK, 120.0),
+            echo_l: [0.0; crate::engine::CHUNK],
+            echo_r: [0.0; crate::engine::CHUNK],
         }
     }
 
@@ -245,13 +201,20 @@ impl Space {
         self.plate.damping = 0.62 - 0.3 * s;
     }
 
-    /// The wet signal for what was sent to the reverb and to the echo.
-    #[inline]
-    pub fn process(&mut self, to_reverb: f32, to_echo: f32, echo_samples: f32) -> (f32, f32) {
-        let (el, er) = self.echo.process(to_echo, echo_samples);
-        // the echoes also sound in the room, a little
-        let (rl, rr) = self.plate.process(to_reverb + (el + er) * 0.12);
-        (el + rl, er + rr)
+    /// The wet signal for a block of what was sent to the reverb and to
+    /// the echo, added to `l` and `r`.
+    pub fn process(&mut self, to_reverb: &[f32], to_echo: &[f32], l: &mut [f32], r: &mut [f32], transport: lazy_core::plug::Transport) {
+        let n = to_echo.len().min(crate::engine::CHUNK);
+        self.echo_l[..n].copy_from_slice(&to_echo[..n]);
+        self.echo_r[..n].copy_from_slice(&to_echo[..n]);
+        self.echo.process(&mut self.echo_l[..n], &mut self.echo_r[..n], transport);
+        for i in 0..n {
+            let (el, er) = (self.echo_l[i], self.echo_r[i]);
+            // the echoes also sound in the room, a little
+            let (rl, rr) = self.plate.process(to_reverb[i] + (el + er) * 0.12);
+            l[i] += el + rl;
+            r[i] += er + rr;
+        }
     }
 }
 
@@ -579,17 +542,33 @@ mod tests {
     }
 
     #[test]
-    fn echo_repeats_and_fades() {
-        let mut e = Echo::new(48000.0);
-        e.time = 4800.0;
-        let mut energy = [0.0f32; 6];
-        for i in 0..4800 * 6 {
-            let x = if i < 200 { 1.0 } else { 0.0 };
-            let (l, r) = e.process(x, 4800.0);
-            energy[i / 4800] += l * l + r * r;
+    fn echo_repeats_a_dotted_eighth_later_and_fades() {
+        let sr = 48000.0;
+        let mut sp = Space::new(sr);
+        let mut e = crate::model::Echo::default();
+        e.wobble = 0.0;
+        sp.echo.set(&e.effect());
+        sp.echo.settle(120.0);
+        let t = lazy_core::plug::Transport { playing: true, bpm: 120.0 };
+        let n = 16;
+        let mut out = vec![0.0f32; 48000 * 3];
+        let silent = [0.0f32; 16];
+        for (k, block) in out.chunks_mut(n).enumerate() {
+            let mut send = [0.0f32; 16];
+            if k == 0 {
+                send[0] = 1.0;
+            }
+            let (mut l, mut r) = ([0.0f32; 16], [0.0f32; 16]);
+            sp.process(&silent, &send, &mut l, &mut r, t);
+            for i in 0..n {
+                block[i] = l[i].abs() + r[i].abs();
+            }
         }
-        assert!(energy[1] > 0.001, "no first repeat");
-        assert!(energy[4] < energy[1], "repeats do not fade");
+        // the first repeat lands at 3/16 of a bar: 375 ms
+        let first = out.iter().position(|v| *v > 0.01).unwrap();
+        assert!((first as i64 - 18000).abs() < 60, "first repeat at {first}");
+        let energy = |a: usize| out[a..a + 4000].iter().map(|v| v * v).sum::<f32>();
+        assert!(energy(36000 + 17000) < energy(17000), "repeats do not fade");
     }
 
     #[test]

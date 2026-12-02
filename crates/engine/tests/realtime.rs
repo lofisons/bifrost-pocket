@@ -189,3 +189,42 @@ fn listening_with_the_tuner_and_its_tone_never_allocates() {
     }
     assert_eq!(allocs() - before, 0, "the tuner allocated on the audio path");
 }
+
+#[test]
+fn effects_added_moved_bypassed_and_removed_while_playing_never_allocate() {
+    use mjolnir_engine::effects::{EffectKind, FxTarget};
+    let (mut engine, ep) = Engine::new(48000.0);
+    let mut c = Controller::new(ep, 48000.0);
+    c.open_demo();
+    let mut buf = vec![0.0f32; 256];
+    c.play();
+    audio(&mut engine, &mut buf, 20);
+    let before = allocs();
+    for kind in EffectKind::ALL {
+        c.add_effect(FxTarget::Track(1), kind).unwrap();
+        audio(&mut engine, &mut buf, 30);
+    }
+    c.add_effect(FxTarget::Master, EffectKind::TapeEcho).unwrap();
+    c.add_effect(FxTarget::Master, EffectKind::LoFi).unwrap();
+    audio(&mut engine, &mut buf, 30);
+    c.set_effect(FxTarget::Track(1), 0, Some((2, 0.0)), None).unwrap(); // smooth
+    c.set_effect(FxTarget::Track(1), 0, Some((0, 7.0)), None).unwrap();
+    c.set_effect(FxTarget::Track(1), 1, Some((1, 5.0)), Some(false)).unwrap();
+    audio(&mut engine, &mut buf, 30);
+    c.set_bpm(70.0);
+    audio(&mut engine, &mut buf, 30);
+    c.move_effect(FxTarget::Track(1), 2, 0).unwrap();
+    c.move_effect(FxTarget::Master, 0, 1).unwrap();
+    audio(&mut engine, &mut buf, 30);
+    c.remove_effect(FxTarget::Track(1), 1).unwrap();
+    c.remove_effect(FxTarget::Master, 0).unwrap();
+    audio(&mut engine, &mut buf, 30);
+    // a whole chain replaced (undo)
+    c.checkpoint();
+    c.add_effect(FxTarget::Track(2), EffectKind::PitchShift).unwrap();
+    audio(&mut engine, &mut buf, 30);
+    c.undo().unwrap();
+    audio(&mut engine, &mut buf, 30);
+    c.poll();
+    assert_eq!(allocs() - before, 0, "an effect allocated or freed on the audio path");
+}

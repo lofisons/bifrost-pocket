@@ -220,6 +220,16 @@ pub fn render(
             swing: project.swing,
         },
     );
+    if solo.is_none() && !project.master_effects.is_empty() {
+        let chain = crate::effects::EffectChain::new(&project.master_effects, sr, crate::engine::CHUNK, project.bpm);
+        send(
+            &mut engine,
+            Command::SetEffects {
+                target: crate::effects::FxTarget::Master,
+                chain: Box::new(chain),
+            },
+        );
+    }
     send(
         &mut engine,
         Command::SetMeter {
