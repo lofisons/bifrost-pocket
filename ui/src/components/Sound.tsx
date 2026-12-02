@@ -243,7 +243,7 @@ export default function Sound() {
           <Knob
             key={i}
             value={macroValue(i)}
-            label={macroLabel(m)}
+            name="sound-macro" label={macroLabel(m)}
             reset={m === "cutoff" ? 1 : m === "volume" ? 0.8 : m === "resonance" ? 0.1 : 0}
             onstart={() => live({ type: "touch", track: app.track, param: m, touching: true })}
             onchange={(v) => {
@@ -275,7 +275,7 @@ export default function Sound() {
         <Knob
           size={28}
           value={t.humanize}
-          label="loose"
+          name="sound-loose" label="loose"
           reset={0.3}
           onchange={(v) => {
             t.humanize = v;
@@ -312,7 +312,7 @@ export default function Sound() {
                       value={norm(p, v)}
                       label={p.label.toLowerCase()}
                       format={(n) => words(p, denorm(p, n))}
-                      name={`sound-param-${p.key}`}
+                      name="sound-param"
                       onstart={() => void act({ type: "checkpoint", name: p.label.toLowerCase() })}
                       onchange={(n) => turn(p, n)}
                     />

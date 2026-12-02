@@ -584,7 +584,7 @@ test("from a fresh install to a playing beat is two touches", async ({ page }) =
 
 test("a small turn of a knob is a turn: each is one step of undo", async ({ page }) => {
   await tab(page, "mix");
-  const knob = page.locator('[data-mjolnir="knob-pump"]');
+  const knob = page.locator('[data-mjolnir="master-pump"]');
   const control = knob.locator('[data-slot="knob-control"]');
   const value = async () => Number(await knob.getAttribute("data-value"));
   const turn = async () => {

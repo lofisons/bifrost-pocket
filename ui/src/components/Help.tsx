@@ -2,6 +2,7 @@
 import { app } from "../lib/app";
 import { tx, lang } from "../lib/i18n";
 import Sheet from "./ui/Sheet";
+import { WORDS } from "../lib/hints";
 import "./Help.css";
 
 type Parts = [string, [string, string][]][];
@@ -104,6 +105,7 @@ const ES: Parts = [
 
 export default function Help() {
   const PARTS = lang.code === "es" ? ES : EN;
+  const code = lang.code === "es" ? "es" : "en";
   return (
     <Sheet name="help" label={tx("how to play")} part="Help" onClose={() => (app.help = false)}>
         <div className="top">
@@ -121,6 +123,15 @@ export default function Help() {
             ))}
           </section>
         ))}
+        <section data-mjolnir="help-words">
+          <div className="group">{tx("words")}</div>
+          {WORDS.map((w, i) => (
+            <div key={i} className="row" data-mjolnir="help-word" data-word={w.word.en}>
+              <span className="what">{w.word[code]}</span>
+              <span className="does">{w.says[code]}</span>
+            </div>
+          ))}
+        </section>
     </Sheet>
   );
 }

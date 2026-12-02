@@ -18,6 +18,9 @@ const ES: Record<string, string> = {
   "loading the engine": "cargando el motor",
   undo: "deshacer",
   undid: "deshecho",
+  hints: "pistas",
+  "hints: touch a part to see what it does": "pistas: toca una parte para ver qué hace",
+  words: "palabras",
   redid: "rehecho",
   // the mix's notes
   "listening…": "escuchando…",

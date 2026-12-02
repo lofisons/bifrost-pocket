@@ -31,7 +31,7 @@ function Knob({ value, label, name, size = 44, reset, bipolar = false, showValue
   const fromUnit = (u: number) => Math.min(1, Math.max(0, (u - lo) / (hi - lo)));
   const learn = useAction(learnable, undefined);
   return (
-    <div className="knob" data-s="kit-Knob" ref={learn} data-mjolnir={name ?? `knob-${label}`} data-value={value.toFixed(3)} data-label={label}>
+    <div className="knob" data-s="kit-Knob" ref={learn} data-mjolnir={name ?? `knob-${label.replace(/\s+/g, "-")}`} data-value={value.toFixed(3)} data-label={label}>
       <LofiKnob
         value={toUnit(value)}
         min={lo}

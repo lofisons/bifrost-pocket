@@ -23,6 +23,8 @@ import { cx } from "./lib/dom";
 import "./App.css";
 import Toggle from "./components/ui/Toggle";
 import { useAppKeys } from "./components/ui/keys";
+import { watchHints } from "./lib/hinting";
+import { HINTS } from "./lib/hints";
 
 const FACES: Face[] = ["loops", "song", "mix", "set"];
 const snapshot = <T,>(v: T): T => (v == null ? v : structuredClone(raw(v)));
@@ -56,6 +58,7 @@ export default function App() {
     fit();
     mq.addEventListener("change", fit);
     void start();
+    watchHints();
     const wake = () => engine.wake();
     addEventListener("pointerdown", wake, true);
     addEventListener("keydown", wake, true);
@@ -85,7 +88,7 @@ export default function App() {
     // the Android app: its back button, and leaving it
     const host = window as { mjolnirBack?: () => boolean; mjolnirPause?: () => void; mjolnir?: unknown };
     // the one door, for a script or a test: every action by name, and what the screen holds
-    host.mjolnir = { actions: ACTIONS, run, project: () => snapshot(app.project), status: () => snapshot(app.status) };
+    host.mjolnir = { actions: ACTIONS, run, project: () => snapshot(app.project), status: () => snapshot(app.status), hint: (name: string) => HINTS[name] ?? null };
     host.mjolnirBack = () => {
       if (app.help) app.help = false;
       else if (app.open) app.open = false;
@@ -114,9 +117,11 @@ export default function App() {
   // one sentence: what is wrong, else what is happening
   const sentence = (() => {
     if (app.note) return tx(app.note);
+    if (app.hinting) return app.hint || tx("hints: touch a part to see what it does");
     if (app.said) return app.said;
     if (controllers.learning) return `${tx("learn")} ${controllers.learning.part} · ${tx("move a knob or press a key")}`;
     if (controllers.said) return controllers.said;
+    if (app.hint) return app.hint;
     if (app.busy) return tx(app.busy);
     if (!app.awake) return tx("touch to wake the sound");
     const s = app.status;
@@ -207,9 +212,12 @@ export default function App() {
           )}
 
           <footer className="status" data-mjolnir="status">
-            <span className={cx("sentence", { warn: !!app.note })} data-mjolnir="status-sentence" data-warn={app.note ? "" : undefined} role="status">
+            <span className={cx("sentence", { warn: !!app.note })} data-mjolnir="status-sentence" data-warn={app.note ? "" : undefined} data-hint={!app.note && (app.hinting || (!!app.hint && sentence === app.hint)) ? "" : undefined} data-hinting={app.hinting ? "" : undefined} role="status">
               {sentence}
             </span>
+            <Toggle name="hint-mode" pressed={app.hinting} onPressed={(on) => ((app.hinting = on), (app.hint = ""))} aria-label={tx("hints")}>
+              ?
+            </Toggle>
             <Toggle name="punch" pressed={app.punch} onPressed={(on) => (app.punch = on)}>
               fx
             </Toggle>

@@ -147,7 +147,7 @@ export default function Setup() {
         <div className="knobs">
           <Knob
             value={bpmNorm(p.bpm)}
-            label="tempo"
+            name="setup-tempo" label="tempo"
             range={[BPM[0], BPM[1]]}
             format={(v) => `${Math.round(BPM[0] + v * (BPM[1] - BPM[0]))} bpm`}
             reset={bpmNorm(84)}
@@ -160,7 +160,7 @@ export default function Setup() {
           />
           <Knob
             value={p.swing}
-            label="swing"
+            name="setup-swing" label="swing"
             reset={0}
             onstart={() => void act({ type: "checkpoint", name: "swing" })}
             onchange={(v) => {

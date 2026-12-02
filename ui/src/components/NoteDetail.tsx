@@ -52,11 +52,11 @@ export default function NoteDetail({ named = true, inline = false }: { named?: b
   return (
     <div className={cx("detail", { inline, "from-right": !inline })} data-s="NoteDetail" data-mjolnir="note-detail">
       {named && <span className="what">{noteName(shown.pitch).toLowerCase()}</span>}
-      <Knob size={28} value={shown.velocity} label={tx("level")} reset={0.8} onchange={(v) => turn({ velocity: Math.max(0.05, v) })} onend={commit} />
+      <Knob size={28} value={shown.velocity} name="step-level" label={tx("level")} reset={0.8} onchange={(v) => turn({ velocity: Math.max(0.05, v) })} onend={commit} />
       <Knob
         size={28}
         value={(shown.chance ?? 100) / 100}
-        label={tx("chance")}
+        name="step-chance" label={tx("chance")}
         reset={1}
         format={(v) => `${Math.max(5, Math.round(v * 20) * 5)} %`}
         onchange={(v) => turn({ chance: Math.max(5, Math.round(v * 20) * 5) })}
@@ -65,7 +65,7 @@ export default function NoteDetail({ named = true, inline = false }: { named?: b
       <Knob
         size={28}
         value={((shown.repeat ?? 1) - 1) / 3}
-        label={tx("repeat")}
+        name="step-repeat" label={tx("repeat")}
         reset={0}
         format={(v) => `× ${1 + Math.round(v * 3)}`}
         onchange={(v) => turn({ repeat: 1 + Math.round(v * 3) })}

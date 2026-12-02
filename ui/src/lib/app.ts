@@ -59,6 +59,10 @@ export const app = reactive({
   /** The punch strip is out. */
   punch: false,
   help: false,
+  /** What the part under the pointer (or, in hint mode, the finger) does. */
+  hint: "",
+  /** Hint mode: a touch shows a part's hint and does nothing else. */
+  hinting: false,
   /** The style the set was started in: the add menu offers its bass and keys first. */
   style: null as Style | null,
   /** The shelf of ready-made loops is open for this cell. */

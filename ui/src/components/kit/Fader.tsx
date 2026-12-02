@@ -30,7 +30,7 @@ function Fader({ value, label, name, k = 1.4, showValue = false, meter, onchange
   const db = taper.scale.from(value);
   const learn = useAction(learnable, undefined);
   return (
-    <div className="fader" data-s="kit-Fader" ref={learn} data-mjolnir={name ?? `fader-${label}`} data-value={value.toFixed(3)} data-db={db.toFixed(1)} data-label={label}>
+    <div className="fader" data-s="kit-Fader" ref={learn} data-mjolnir={name ?? `fader-${label.replace(/\s+/g, "-")}`} data-value={value.toFixed(3)} data-db={db.toFixed(1)} data-label={label}>
       <LofiFader
         value={db}
         taper={taper}

@@ -115,6 +115,9 @@
       white-space: nowrap;
       color: var(--soft);
     }
+    :is(:scope, :scope *):is(.sentence[data-hint]) {
+      color: var(--ink);
+    }
     :is(:scope, :scope *):is(.sentence.warn) {
       color: var(--ink);
     }
@@ -131,6 +134,16 @@
     }
     /* a phone has no room for the name beside four faces and the way back */
     @media (max-width: 460px) {
+      /* nor for a hint beside the transport: it takes a line of its own */
+      :is(:scope, :scope *):is(.status:has(.sentence[data-hinting])) {
+        flex-wrap: wrap;
+      }
+      :is(:scope, :scope *):is(.sentence[data-hinting]) {
+        flex-basis: 100%;
+        order: -1;
+        padding: 2px 0 4px;
+        white-space: normal;
+      }
       :is(:scope, :scope *):is(.app) {
         display: none;
       }

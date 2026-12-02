@@ -93,7 +93,7 @@ export default function Mix() {
             <Knob
               size={32}
               value={shown(i, M.reverb)}
-              label="room"
+              name="strip-room" label="room"
               reset={0}
               showValue
               format={(v) => `${Math.round(v * 100)}`}
@@ -104,7 +104,7 @@ export default function Mix() {
             <Knob
               size={32}
               value={shown(i, M.delay)}
-              label="echo"
+              name="strip-echo" label="echo"
               reset={0}
               showValue
               format={(v) => `${Math.round(v * 100)}`}
@@ -146,11 +146,11 @@ export default function Mix() {
           />
         </div>
         <div className="knobs wide">
-          <Knob size={32} value={p.master.space} label="room size" reset={0.6} onstart={() => void act({ type: "checkpoint", name: "room size" })} showValue format={(v) => `${Math.round(v * 100)}`} onchange={(v) => master("space", v)} />
-          <Knob size={32} value={p.master.pump} label="pump" reset={0} onstart={() => void act({ type: "checkpoint", name: "pump" })} showValue format={(v) => `${Math.round(v * 100)}`} onchange={(v) => master("pump", v)} />
-          <Knob size={32} value={p.master.tape} label="tape" reset={0} onstart={() => void act({ type: "checkpoint", name: "tape" })} showValue format={(v) => `${Math.round(v * 100)}`} onchange={(v) => master("tape", v)} />
-          <Knob size={32} value={p.master.vinyl} label="vinyl" reset={0} onstart={() => void act({ type: "checkpoint", name: "vinyl" })} showValue format={(v) => `${Math.round(v * 100)}`} onchange={(v) => master("vinyl", v)} />
-          <Knob size={32} value={p.master.warmth} label="warmth" reset={0} onstart={() => void act({ type: "checkpoint", name: "warmth" })} showValue format={(v) => `${Math.round(v * 100)}`} onchange={(v) => master("warmth", v)} />
+          <Knob size={32} value={p.master.space} name="master-room" label="room size" reset={0.6} onstart={() => void act({ type: "checkpoint", name: "room size" })} showValue format={(v) => `${Math.round(v * 100)}`} onchange={(v) => master("space", v)} />
+          <Knob size={32} value={p.master.pump} name="master-pump" label="pump" reset={0} onstart={() => void act({ type: "checkpoint", name: "pump" })} showValue format={(v) => `${Math.round(v * 100)}`} onchange={(v) => master("pump", v)} />
+          <Knob size={32} value={p.master.tape} name="master-tape" label="tape" reset={0} onstart={() => void act({ type: "checkpoint", name: "tape" })} showValue format={(v) => `${Math.round(v * 100)}`} onchange={(v) => master("tape", v)} />
+          <Knob size={32} value={p.master.vinyl} name="master-vinyl" label="vinyl" reset={0} onstart={() => void act({ type: "checkpoint", name: "vinyl" })} showValue format={(v) => `${Math.round(v * 100)}`} onchange={(v) => master("vinyl", v)} />
+          <Knob size={32} value={p.master.warmth} name="master-warmth" label="warmth" reset={0} onstart={() => void act({ type: "checkpoint", name: "warmth" })} showValue format={(v) => `${Math.round(v * 100)}`} onchange={(v) => master("warmth", v)} />
         </div>
       </div>
       {found && (
