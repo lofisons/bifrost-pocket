@@ -1,7 +1,8 @@
 // What the screen knows: the project as the engine last answered it, the
 // transport, and what the person has selected.
 
-import type { Action, Info, PadInfo, Pattern, Project, Status } from "./api";
+import type { Action, Info, PadInfo, Pattern, Project, Status, Track } from "./api";
+import { bandCss, trackHue } from "./bands";
 import { TICKS_PER_STEP, barTicks } from "./api";
 import * as engine from "./engine";
 import * as library from "./library";
@@ -398,9 +399,8 @@ export async function openCell(t: number, s: number): Promise<void> {
   app.open = true;
 }
 
-/** A track's identity colour: stable by id, so it survives other tracks coming and going. */
-export const trackColor = (t: { id: number } | null | undefined): string =>
-  t ? `var(--id-${t.id % 8})` : "var(--ink)";
+/** The style that draws an element and what is in it in a track's colour (`--tone`, `--tone-ink`, `--tone-fill`). */
+export const trackStyle = (t: Track | null | undefined): string => (t ? bandCss(trackHue(t)) : "");
 
 export async function selectSection(s: number): Promise<void> {
   app.section = s;

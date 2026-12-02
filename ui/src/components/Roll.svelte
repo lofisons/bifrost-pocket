@@ -4,7 +4,7 @@
   // note to move it, its right edge to stretch it; touch a note to pick it,
   // double click it to remove it.
   import { onMount } from "svelte";
-  import { app, act, live, pattern, track, writeNote, trackColor } from "../lib/app.svelte";
+  import { app, act, live, pattern, track, writeNote, trackStyle } from "../lib/app.svelte";
   import { TICKS_PER_STEP, noteName, scalePitches, chordOn, type Note, capture } from "../lib/api";
 
   // a finger needs taller rows, wider steps and a bigger edge to grab than a mouse does
@@ -147,7 +147,7 @@
   const shown = (n: Note) => (drag && drag.note === n ? { ...n, start: drag.start, length: drag.length, pitch: drag.pitch } : n);
 </script>
 
-<div class="roll" bind:this={box} onscroll={() => (tap = null)} style="--id: {trackColor(t)}">
+<div class="roll" bind:this={box} onscroll={() => (tap = null)} style={trackStyle(t)}>
   <div class="sheet" style="height: {rows.length * ROW}px; width: {NAMES + steps * stepW}px; --names: {NAMES}px">
     <div class="names">
       {#each rows as p}
@@ -232,11 +232,11 @@
   }
   .note {
     position: absolute;
-    background: var(--id);
+    background: var(--tone);
     cursor: grab;
     touch-action: none;
     /* the right edge stretches */
-    border-right: 3px solid color-mix(in srgb, var(--id) 60%, var(--ground));
+    border-right: 3px solid color-mix(in srgb, var(--tone) 60%, var(--ground));
   }
   @media (pointer: coarse) {
     .note {

@@ -91,6 +91,8 @@ export interface Track {
   humanize: number;
   /** Level of each part (drum pad or synth layer); missing = 0.8 (as designed). */
   parts?: number[];
+  /** The track's colour as a hue (a band of bands.ts); missing on a track from before the bands. */
+  hue?: number | null;
 }
 export interface Scene {
   name: string;

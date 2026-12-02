@@ -4,7 +4,7 @@
   // the tape.
   import Knob from "./Knob.svelte";
   import Fader from "./Fader.svelte";
-  import { app, act, live, openCell, trackColor } from "../lib/app.svelte";
+  import { app, act, live, openCell, trackStyle } from "../lib/app.svelte";
   import type { MacroParam } from "../lib/api";
 
   const tracks = $derived(app.project?.tracks ?? []);
@@ -33,7 +33,7 @@
 {#if p}
   <div class="mix">
     {#each tracks as t, i}
-      <div class="strip" class:sel={app.track === i} class:open={more === i} style="--id: {trackColor(t)}">
+      <div class="strip" class:sel={app.track === i} class:open={more === i} style={trackStyle(t)}>
         <button class="plain name" class:off={t.mute} onclick={() => openCell(i, app.section)} title="open">
           <span class="chip"></span>{t.name.toLowerCase()}
         </button>
@@ -151,7 +151,7 @@
     width: 6px;
     height: 6px;
     flex: none;
-    background: var(--id);
+    background: var(--tone);
   }
   .knobs {
     display: flex;

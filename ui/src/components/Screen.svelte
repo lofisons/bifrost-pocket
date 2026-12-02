@@ -3,7 +3,8 @@
   // The screen: the signal itself, drawn as sand. Every point is a real
   // sample of what is sounding; older frames fade like a long exposure.
   import { onMount } from "svelte";
-  import { app, act, signal, track, playing, trackColor, tapTempo } from "../lib/app.svelte";
+  import { toneColor, trackHue } from "../lib/bands";
+  import { app, act, signal, track, playing, tapTempo } from "../lib/app.svelte";
   import { NOTE_NAMES } from "../lib/api";
   import KeyPicker from "./KeyPicker.svelte";
 
@@ -89,7 +90,9 @@
       raf = requestAnimationFrame(draw);
       const css = getComputedStyle(canvas);
       const bg = css.getPropertyValue("--ground").trim();
-      const fg = (app.open ? css.getPropertyValue("--trace").trim() : "") || css.getPropertyValue("--ink").trim();
+      // inside a track the trace is drawn in the track's colour
+      const t = app.open ? track() : null;
+      const fg = t ? toneColor(trackHue(t), document.documentElement.classList.contains("dark")) : css.getPropertyValue("--ink").trim();
       const faint = css.getPropertyValue("--faint").trim();
       g.setTransform(dpr, 0, 0, dpr, 0, 0);
       // the long exposure: the last frames stay, each a little fainter
@@ -140,7 +143,7 @@
 </script>
 
 <div class="screen" bind:this={box}>
-  <canvas bind:this={canvas} style="--trace: {trackColor(track())}"></canvas>
+  <canvas bind:this={canvas}></canvas>
   <div class="tl">
     <span class="label">{String(app.track + 1).padStart(2, "0")}</span>
     <span>{sound.toLowerCase()}</span>

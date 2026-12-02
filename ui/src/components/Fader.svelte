@@ -126,7 +126,7 @@
     right: 9px;
     top: calc(50% + 5px);
     height: 2px;
-    background: var(--id, var(--soft));
+    background: var(--tone, var(--soft));
     transform-origin: left;
   }
   .cap {

@@ -182,18 +182,6 @@
   --tone-fill: oklch(var(--tone-fill-l) calc(var(--tone-fill-c) * var(--band-k, 1)) var(--hue));
 }
 
-/* Until the bands (ticket 05): a track's colour by its number. */
-:root {
-  --id-0: oklch(0.72 0.1 80);
-  --id-1: oklch(0.68 0.12 260);
-  --id-2: oklch(0.7 0.12 295);
-  --id-3: oklch(0.72 0.09 185);
-  --id-4: oklch(0.74 0.1 350);
-  --id-5: oklch(0.78 0.11 120);
-  --id-6: oklch(0.74 0.08 225);
-  --id-7: oklch(0.7 0.11 320);
-}
-
 /* ---------------------------------------------------------------- the page */
 
 * {

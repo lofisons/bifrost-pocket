@@ -5,7 +5,7 @@
   // Drag a clip to move it, its right edge to change its length, hold ctrl
   // or alt to drag a copy; a double click opens the loop.
   import NotePreview from "./NotePreview.svelte";
-  import { app, act, openCell, trackColor } from "../lib/app.svelte";
+  import { app, act, openCell, trackStyle } from "../lib/app.svelte";
   import { barTicks, type SongClip, capture } from "../lib/api";
 
   const tracks = $derived(app.project?.tracks ?? []);
@@ -143,7 +143,7 @@
     <div class="heads">
       <div class="corner label" style="height: {RULER}px">{songBars} bars</div>
       {#each tracks as t, ti}
-        <div class="head" class:sel={app.track === ti} class:none={hand == null || !t.slots[hand]} style="height: {LANE}px; --id: {trackColor(t)}">
+        <div class="head" class:sel={app.track === ti} class:none={hand == null || !t.slots[hand]} style="height: {LANE}px; {trackStyle(t)}">
           <button class="plain tname" onclick={() => (app.track = ti)}>{t.name.toLowerCase()}</button>
         </div>
       {/each}
@@ -178,7 +178,7 @@
               class="clip"
               class:picked={pickedIndex === i}
               class:ghost={drag?.index === i && drag.copy}
-              style="left: {v.start * barW}px; width: {v.bars * barW - 1}px; top: {RULER + ti * LANE + 3}px; height: {LANE - 6}px; --id: {trackColor(tracks[ti])}"
+              style="left: {v.start * barW}px; width: {v.bars * barW - 1}px; top: {RULER + ti * LANE + 3}px; height: {LANE - 6}px; {trackStyle(tracks[ti])}"
               role="button"
               tabindex="-1"
               aria-label="{tracks[ti].name}, loop {letter(c.slot)}, bar {c.start + 1}, {c.bars} bars"
@@ -318,7 +318,7 @@
     gap: 2px;
     padding: 0 6px;
     border-bottom: 1px solid var(--line);
-    border-left: 3px solid var(--id);
+    border-left: 3px solid var(--tone);
     min-width: 0;
   }
   .head.sel {
@@ -378,7 +378,7 @@
   }
   .clip {
     position: absolute;
-    background: color-mix(in srgb, var(--id) 82%, var(--ground));
+    background: color-mix(in srgb, var(--tone) 82%, var(--ground));
     color: var(--ground);
     border: 1px solid var(--ground);
     overflow: hidden;

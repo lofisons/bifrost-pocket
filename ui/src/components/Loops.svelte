@@ -4,7 +4,7 @@
   // A cell is a loop in its track's colour. One click plays it, another
   // stops it; a double click steps inside. An empty cell has nothing to
   // play, so one click steps in.
-  import { app, act, selectSection, selectTrack, openCell, toggleCell, startCell, sounding, playRow, playing, pattern, pasteLoop, trackColor } from "../lib/app.svelte";
+  import { app, act, selectSection, selectTrack, openCell, toggleCell, startCell, sounding, playRow, playing, pattern, pasteLoop, trackStyle } from "../lib/app.svelte";
   import NotePreview from "./NotePreview.svelte";
   import Menu, { type MenuItem } from "./Menu.svelte";
   import { hold } from "../lib/hold";
@@ -158,7 +158,7 @@
         class="plain th"
         class:sel={app.track === i}
         class:muted={t.mute}
-        style="--id: {trackColor(t)}"
+        style={trackStyle(t)}
         aria-label="{t.name}: open"
         onclick={() => openCell(i, app.section)}
         use:hold={(at) => trackMenu(i, at)}
@@ -212,7 +212,7 @@
           class:live
           class:queued
           class:leaving
-          style="--id: {trackColor(t)}"
+          style={trackStyle(t)}
           aria-label="{t.name}, section {scene.name}{p ? (leaving ? ', stopping' : live ? ', playing' : '') : ', empty'}"
           title={p ? (leaving ? "stops at the bar · click: stop now" : "click: play or stop · double click: open · right click: more") : "open"}
           aria-haspopup="menu"
@@ -282,7 +282,7 @@
     right: 0;
     bottom: 0;
     height: 2px;
-    background: color-mix(in srgb, var(--id, transparent) 35%, transparent);
+    background: color-mix(in srgb, var(--tone, transparent) 35%, transparent);
   }
   .th.add::after {
     display: none;
@@ -314,7 +314,7 @@
     right: 0;
     bottom: 0;
     height: 2px;
-    background: var(--id);
+    background: var(--tone);
     transform-origin: left;
     transform: scaleX(0);
     z-index: 1;
@@ -369,14 +369,14 @@
     text-align: center;
   }
   .cell.filled {
-    border-color: color-mix(in srgb, var(--id) 45%, transparent);
-    background: color-mix(in srgb, var(--id) 9%, transparent);
+    border-color: color-mix(in srgb, var(--tone) 45%, transparent);
+    background: color-mix(in srgb, var(--tone) 9%, transparent);
   }
   .cell.sel {
     border-color: var(--ink);
   }
   .cell.live {
-    background: color-mix(in srgb, var(--id) 26%, transparent);
+    background: color-mix(in srgb, var(--tone) 26%, transparent);
   }
   /* told to stop, playing out its bar */
   .cell.leaving .notes {
@@ -389,13 +389,13 @@
   .notes {
     position: absolute;
     inset: 0;
-    color: var(--id);
+    color: var(--tone);
   }
   /* the part of the loop already played, as a wash that grows with it */
   .sweep {
     position: absolute;
     inset: 0;
-    background: color-mix(in srgb, var(--id) 22%, transparent);
+    background: color-mix(in srgb, var(--tone) 22%, transparent);
     transform-origin: left;
     pointer-events: none;
   }

@@ -132,3 +132,5 @@ One named thing that can be done to the project, as JSON in and JSON out. The in
 
 **Controller layout**:
 Which control of a MIDI controller drives which part of the interface.
+
+**band**: one of the seven colours a track can have, taken from the icon's crayons (cobalt, periwinkle, lilac, ember, orange, yellow, green). A track keeps its band as a hue; new tracks take them in turn. Everything that is not a track's own is black and white.

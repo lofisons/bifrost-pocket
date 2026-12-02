@@ -11,6 +11,9 @@ pub const TICKS_PER_STEP: u32 = PPQ / 4; // 1/16 note
 /// Ticks in a 4/4 bar (the default meter).
 pub const TICKS_PER_4_4_BAR: u32 = PPQ * 4;
 pub const MAX_TRACKS: usize = 16;
+/// The bands a new track takes in turn: the hues of the icon's crayons
+/// (`ui/src/lib/bands.ts` names them; a test there keeps the two the same).
+pub const BAND_HUES: [f32; 7] = [260.0, 274.0, 294.0, 35.0, 52.0, 85.0, 150.0];
 /// Loop slots per track: the most sections (grid rows) a project can have.
 /// How many rows are shown is the number of scenes.
 pub const SLOTS_PER_TRACK: usize = 16;
@@ -939,6 +942,11 @@ pub struct Track {
     /// play at `PART_UNITY`.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub parts: Vec<f32>,
+    /// The track's colour as a hue (one of `BAND_HUES` when made here). None
+    /// for a track from before the bands: the interface takes the band
+    /// nearest its old colour.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub hue: Option<f32>,
 }
 
 fn default_humanize() -> f32 {
@@ -982,6 +990,7 @@ impl Track {
             solo: false,
             humanize: default_humanize(),
             parts: Vec::new(),
+            hue: None,
         }
     }
 
@@ -1485,7 +1494,9 @@ impl Project {
             | InstrumentSpec::CustomKit { .. } => "Drums".to_string(),
             other => other.label(),
         };
-        self.tracks.push(Track::new(id, name, kind, instrument));
+        let mut track = Track::new(id, name, kind, instrument);
+        track.hue = Some(BAND_HUES[id as usize % BAND_HUES.len()]);
+        self.tracks.push(track);
         for (i, scene) in self.scenes.iter_mut().enumerate() {
             scene.slots.push((i < SLOTS_PER_TRACK).then_some(i));
         }

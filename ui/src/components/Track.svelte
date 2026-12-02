@@ -6,7 +6,7 @@
   import Melodic from "./Melodic.svelte";
   import Sound from "./Sound.svelte";
   import Menu, { type MenuItem } from "./Menu.svelte";
-  import { app, selectTrack, selectSection, trackColor, track } from "../lib/app.svelte";
+  import { app, selectTrack, selectSection, trackStyle, track } from "../lib/app.svelte";
 
   let { wide = false }: { wide?: boolean } = $props();
   const tracks = $derived(app.project?.tracks ?? []);
@@ -46,7 +46,7 @@
           class="plain tab"
           role="tab"
           aria-selected={app.track === i}
-          style="--id: {trackColor(t)}"
+          style={trackStyle(t)}
           onclick={() => selectTrack(i)}
         >
           <span class="chip"></span>
@@ -115,13 +115,13 @@
     color: var(--ink);
     border-color: transparent;
     border-right-color: var(--line);
-    box-shadow: inset 0 -2px 0 var(--id, var(--ink));
+    box-shadow: inset 0 -2px 0 var(--tone, var(--ink));
   }
   .chip {
     width: 6px;
     height: 6px;
     flex: none;
-    background: var(--id);
+    background: var(--tone);
   }
   .tname {
     overflow: hidden;
