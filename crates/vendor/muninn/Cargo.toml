@@ -1,0 +1,9 @@
+[package]
+name = "muninn"
+description = "Muninn: the simplest sampler"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+
+[dependencies]
+lazy-core = { path = "../lazy-core" }

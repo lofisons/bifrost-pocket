@@ -1,0 +1,9 @@
+[package]
+name = "loki"
+description = "Loki: a pitch shifter"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+
+[dependencies]
+lazy-core = { path = "../lazy-core" }

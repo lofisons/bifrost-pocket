@@ -1,0 +1,6 @@
+[package]
+name = "lazy-core"
+description = "Shared DSP, lo-fi master bus and WAV/MIDI file writers for the pieces"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"

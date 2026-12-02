@@ -221,6 +221,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "draupnir"
+version = "0.1.0"
+dependencies = [
+ "lazy-core",
+]
+
+[[package]]
 name = "equivalent"
 version = "1.0.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -415,6 +422,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "lazy-core"
+version = "0.1.0"
+
+[[package]]
 name = "libc"
 version = "0.2.191"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -444,6 +455,13 @@ name = "log"
 version = "0.4.35"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "5d15f86d12da44cd8d4ec3c73984537eb7f4cadcb9776a575a0a8a05ca11005c"
+
+[[package]]
+name = "loki"
+version = "0.1.0"
+dependencies = [
+ "lazy-core",
+]
 
 [[package]]
 name = "mach2"
@@ -555,6 +573,13 @@ dependencies = [
  "autotools",
  "cc",
  "libc",
+]
+
+[[package]]
+name = "muninn"
+version = "0.1.0"
+dependencies = [
+ "lazy-core",
 ]
 
 [[package]]
@@ -905,6 +930,13 @@ name = "simdutf8"
 version = "0.1.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "e3a9fe34e3e7a50316060351f37187a3f546bce95496156754b601a5fa71b76e"
+
+[[package]]
+name = "sindri"
+version = "0.1.0"
+dependencies = [
+ "lazy-core",
+]
 
 [[package]]
 name = "slab"
