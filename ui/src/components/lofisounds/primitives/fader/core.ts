@@ -567,7 +567,7 @@ export const fader: FaderPrimitive = definePrimitive({
           max: String(state.max),
           min: String(state.min),
           name: state.name,
-          step: String(state.step),
+          step: state.step > 0 ? String(state.step) : "any",
           style: css({
             ...VISUALLY_HIDDEN,
             height: "100%",

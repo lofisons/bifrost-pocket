@@ -14,7 +14,7 @@
 
   $effect(() => {
     let shown = -1;
-    let held = 0;
+    let held = -1;
     let heldAt = 0;
     const paint = () => {
       let db = -120;
@@ -26,10 +26,11 @@
       }
       const now = performance.now();
       if (share >= held || now - heldAt > hold) {
+        const moved = share !== held;
         held = share;
         heldAt = now;
-        peak.style.left = from === "right" ? `${(1 - share) * 100}%` : `calc(${share * 100}% - 1px)`;
-        peak.style.opacity = share > 0 ? "1" : "0";
+        if (moved) peak.style.left = from === "right" ? `${(1 - share) * 100}%` : `calc(${share * 100}% - 1px)`;
+        if (moved) peak.style.opacity = share > 0 ? "1" : "0";
       }
       if (db > 0 && from === "left") clipped = true;
     };

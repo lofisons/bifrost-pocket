@@ -20,6 +20,7 @@
     taper = undefined as ReturnType<typeof dbTaper> | undefined,
     label,
     disabled = false,
+    showValue = false,
     format = undefined as ((value: number) => string) | undefined,
     level = undefined as LevelSource | undefined,
     onGestureStart = () => {},
@@ -36,6 +37,8 @@
     taper?: ReturnType<typeof dbTaper>;
     label: string;
     disabled?: boolean;
+    /** The value at rest beside the travel, for a mixer read at a glance (and on a phone, which cannot hover). */
+    showValue?: boolean;
     format?: (value: number) => string;
     /** The live level (dB) of what it sets. */
     level?: LevelSource;
@@ -50,7 +53,7 @@
   const show = (v: number) => (format ? format(v) : String(Math.round(v * 100) / 100));
 </script>
 
-<div class="lofi-fader" style={taper ? `--lofi-unity: ${taper.unity}; --lofi-unity-shown: block` : undefined}>
+<div class="lofi-fader" data-show-value={showValue || undefined} style={taper ? `--lofi-unity: ${taper.unity}; --lofi-unity-shown: block` : undefined}>
   <Fader.Root
     orientation="horizontal"
     {value}

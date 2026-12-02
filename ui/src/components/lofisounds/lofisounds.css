@@ -168,6 +168,28 @@
   height: 9px;
   background: var(--edge);
 }
+/* a fader read at a glance: its value at rest beside the travel, never over the cap */
+.lofi-fader[data-show-value] [data-slot="fader"] {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 52px;
+  align-items: center;
+}
+.lofi-fader[data-show-value] [data-slot="fader-value"] {
+  position: static;
+  translate: none;
+  opacity: 1;
+  pointer-events: auto;
+  background: none;
+  color: var(--soft);
+  text-align: right;
+  padding: 0;
+}
+.lofi-fader[data-show-value]:is(:has([data-dragging]), :has(:focus-visible)) [data-slot="fader-value"] {
+  color: var(--ink);
+}
+.lofi-fader[data-show-value] > .lofi-level {
+  margin-right: calc(9px + 52px);
+}
 .lofi-knob-at-rest {
   font: var(--legend);
   color: var(--faint);
@@ -181,6 +203,26 @@
   display: block;
   height: 2px;
   margin: 0 9px;
+}
+/* full scale (0 dBFS) on the meter's curve: levelShare(0) = 0.9 */
+.lofi-level::after {
+  content: "";
+  position: absolute;
+  left: 90%;
+  top: -2px;
+  width: 1px;
+  height: calc(100% + 4px);
+  background: var(--line);
+}
+.lofi-level[data-from="right"]::after {
+  left: auto;
+  right: 90%;
+}
+/* read in sunlight under a finger */
+@media (pointer: coarse) {
+  .lofi-level {
+    height: 3px;
+  }
 }
 .lofi-level > .peak {
   position: absolute;

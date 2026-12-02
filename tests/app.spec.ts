@@ -560,3 +560,28 @@ test("from a fresh install to a playing beat is two touches", async ({ page }) =
   const names = () => page.evaluate(() => (window as unknown as { mjolnir: { project: () => { tracks: { name: string; instrument: { preset?: string } }[] } } }).mjolnir.project().tracks.map((t) => `${t.name}:${t.instrument.preset ?? ""}`));
   await expect.poll(names).toEqual(["boom bap:", "bass:session_bass"]);
 });
+
+test("a small turn of a knob is a turn: each is one step of undo", async ({ page }) => {
+  await tab(page, "mix");
+  const knob = page.locator('[data-mjolnir="knob-pump"]');
+  const control = knob.locator('[data-slot="knob-control"]');
+  const value = async () => Number(await knob.getAttribute("data-value"));
+  const turn = async () => {
+    await control.scrollIntoViewIfNeeded();
+    const box = (await control.boundingBox())!;
+    const x = box.x + box.width / 2, y = box.y + box.height / 2;
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x, y - 4, { steps: 2 });
+    await page.mouse.move(x, y - 8, { steps: 2 });
+    await page.mouse.up();
+  };
+  const before = await value();
+  await turn();
+  await expect.poll(value).toBeGreaterThan(before);
+  const once = await value();
+  await turn();
+  await expect.poll(value).toBeGreaterThan(once);
+  await page.keyboard.press("Control+z");
+  await expect.poll(value).toBeCloseTo(once, 2);
+});

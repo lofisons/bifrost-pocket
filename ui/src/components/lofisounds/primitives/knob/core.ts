@@ -460,11 +460,12 @@ export const knob: KnobPrimitive = definePrimitive({
     const gestures = createGestures<Gesture>(context);
     let lastTapAt = 0;
 
-    /** Ends a gesture: a tap that moved little is a tap, and a second one soon after resets. */
+    /** Ends a gesture: a tap that moved little and changed nothing is a tap, and a second one soon after resets. */
     const finish = (end: PointerEvent, ended: Gesture, allowTap: boolean) => {
       const turned = displayed(state());
       context.store.set({ dragging: false, draft: null } as never);
-      if (allowTap && ended.maxDistance <= TAP_MAX_MOVE_PX) {
+      // a tap moved little and changed nothing: a small turn is still a turn, and is committed
+      if (allowTap && !ended.changed && ended.maxDistance <= TAP_MAX_MOVE_PX) {
         const now = performance.now();
         const isDoubleTap = now - lastTapAt <= DOUBLE_TAP_MAX_MS;
         lastTapAt = isDoubleTap ? 0 : now;
@@ -655,7 +656,7 @@ export const knob: KnobPrimitive = definePrimitive({
           max: String(state.max),
           min: String(state.min),
           name: state.name,
-          step: String(state.step),
+          step: state.step > 0 ? String(state.step) : "any",
           style: css(VISUALLY_HIDDEN),
           type: "range",
           value: String(view.value),

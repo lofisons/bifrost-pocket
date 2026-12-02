@@ -494,7 +494,7 @@ export const definePrimitive = ((options: any) =>
 
 /** The number a typed text means: "-6", "-6 dB" or "12,5". */
 const typedNumber = (text: string) => {
-  const parsed = Number.parseFloat(text.trim().replace(",", "."));
+  const parsed = Number.parseFloat(text.trim().replace(/\u2212/g, "-").replace(",", "."));
   return Number.isFinite(parsed) ? parsed : null;
 };
 

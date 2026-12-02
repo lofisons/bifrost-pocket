@@ -24,8 +24,6 @@
   }
 
   const tracks = $derived(app.project?.tracks ?? []);
-  // a desk has room to show every knob's value at rest; a phone shows it while turning
-  let wide = $state(typeof matchMedia === "function" && matchMedia("(min-width: 900px)").matches);
   const p = $derived(app.project);
   const M = { volume: 6, reverb: 4, delay: 5 };
 
@@ -61,6 +59,7 @@
             label="{t.name} level"
             meter={trackMeter(i)}
             name="strip-level"
+            showValue
             onstart={() => touch(i, "volume", true)}
             onchange={(v) => macro(i, "volume", M.volume, v)}
             onend={() => touch(i, "volume", false)}
@@ -76,7 +75,7 @@
             range={[-100, 100]}
             name="strip-pan"
             format={(v) => (Math.abs(v * 2 - 1) < 0.02 ? "C" : `${v < 0.5 ? "L" : "R"}${Math.round(Math.abs(v * 2 - 1) * 100)}`)}
-            showValue={wide}
+            showValue
             onchange={(v) => {
               t.pan = v * 2 - 1;
               live({ type: "set_pan", track: i, pan: t.pan });
@@ -87,7 +86,7 @@
             value={shown(i, M.reverb)}
             label="room"
             reset={0}
-            showValue={wide}
+            showValue
             format={(v) => `${Math.round(v * 100)}`}
             onstart={() => touch(i, "reverb", true)}
             onchange={(v) => macro(i, "reverb", M.reverb, v)}
@@ -98,7 +97,7 @@
             value={shown(i, M.delay)}
             label="echo"
             reset={0}
-            showValue={wide}
+            showValue
             format={(v) => `${Math.round(v * 100)}`}
             onstart={() => touch(i, "delay", true)}
             onchange={(v) => macro(i, "delay", M.delay, v)}
@@ -130,15 +129,16 @@
           onstart={() => void act({ type: "checkpoint" })}
           meter={masterMeter()}
           name="master-level"
+          showValue
           onchange={(v) => master("volume", v)}
         />
       </div>
       <div class="knobs wide">
-        <Knob size={32} value={p.master.space} label="room size" reset={0.6} onstart={() => void act({ type: "checkpoint" })} onchange={(v) => master("space", v)} />
-        <Knob size={32} value={p.master.pump} label="pump" reset={0} onstart={() => void act({ type: "checkpoint" })} onchange={(v) => master("pump", v)} />
-        <Knob size={32} value={p.master.tape} label="tape" reset={0} onstart={() => void act({ type: "checkpoint" })} onchange={(v) => master("tape", v)} />
-        <Knob size={32} value={p.master.vinyl} label="vinyl" reset={0} onstart={() => void act({ type: "checkpoint" })} onchange={(v) => master("vinyl", v)} />
-        <Knob size={32} value={p.master.warmth} label="warmth" reset={0} onstart={() => void act({ type: "checkpoint" })} onchange={(v) => master("warmth", v)} />
+        <Knob size={32} value={p.master.space} label="room size" reset={0.6} onstart={() => void act({ type: "checkpoint" })} showValue format={(v) => `${Math.round(v * 100)}`} onchange={(v) => master("space", v)} />
+        <Knob size={32} value={p.master.pump} label="pump" reset={0} onstart={() => void act({ type: "checkpoint" })} showValue format={(v) => `${Math.round(v * 100)}`} onchange={(v) => master("pump", v)} />
+        <Knob size={32} value={p.master.tape} label="tape" reset={0} onstart={() => void act({ type: "checkpoint" })} showValue format={(v) => `${Math.round(v * 100)}`} onchange={(v) => master("tape", v)} />
+        <Knob size={32} value={p.master.vinyl} label="vinyl" reset={0} onstart={() => void act({ type: "checkpoint" })} showValue format={(v) => `${Math.round(v * 100)}`} onchange={(v) => master("vinyl", v)} />
+        <Knob size={32} value={p.master.warmth} label="warmth" reset={0} onstart={() => void act({ type: "checkpoint" })} showValue format={(v) => `${Math.round(v * 100)}`} onchange={(v) => master("warmth", v)} />
       </div>
     </div>
     {#if found}

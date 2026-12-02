@@ -13,6 +13,7 @@
     label,
     name = undefined as string | undefined,
     k = 1.4,
+    showValue = false,
     meter = undefined as LevelSource | undefined,
     onchange,
     onstart = () => {},
@@ -24,6 +25,8 @@
     name?: string;
     /** The gain at the top of the travel. */
     k?: number;
+    /** The value in dB at rest beside the travel. */
+    showValue?: boolean;
     meter?: LevelSource;
     onchange: (v: number) => void;
     onstart?: () => void;
@@ -40,6 +43,7 @@
     {taper}
     defaultValue={0}
     {label}
+    {showValue}
     level={meter}
     format={(d: number) => `${dbText(d)} dB`}
     onGestureStart={onstart}
