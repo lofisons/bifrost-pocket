@@ -41,7 +41,7 @@ The manual is in [guide/GUIDE.md](guide/GUIDE.md).
 | `crates/engine` | The sequencer, the project model, the mix and export. Rust, hand-written DSP, real-time safe, tested. |
 | `crates/app` | Every action a person can take, as JSON in and JSON out. One door for every host. |
 | `crates/web` | The engine as a WebAssembly module with a plain C interface, for an AudioWorklet. |
-| `ui` | The interface (Svelte), in the lofisons theme. It talks to the engine only through actions. |
+| `ui` | The interface (React, on the UI SDK), in the lofisons theme. It talks to the engine only through actions. |
 | `desktop` | The desktop shell (Electron) around the same web app. |
 | `android` | The Android shell (a WebView), built by hand with no Android Studio. |
 | `tools` | The scripts that build the sounds, the demos and the icon. |

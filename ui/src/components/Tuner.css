@@ -1,0 +1,102 @@
+/* Tuner's own styles, scoped to what it draws as Svelte scoped them: from its
+   elements marked data-s="Tuner" down to the next part's. */
+@scope ([data-s="Tuner"]) to ([data-s]) {
+
+    .tuner {
+      position: absolute;
+      inset: 0;
+      z-index: 20;
+      display: flex;
+      flex-direction: column;
+      gap: var(--s4);
+      padding: var(--s4);
+      background: var(--ground);
+      overflow: auto;
+    }
+    header {
+      display: flex;
+      gap: var(--s2);
+      justify-content: space-between;
+    }
+    select,
+    input {
+      font: inherit;
+      color: inherit;
+      background: var(--ground);
+      border: 1px solid var(--edge);
+      border-radius: 0;
+      height: var(--row);
+      padding: 0 var(--s2);
+      min-width: 0;
+    }
+    select {
+      flex: 1;
+      max-width: 360px;
+    }
+    .a4 input {
+      width: 72px;
+    }
+    .refused {
+      color: var(--warn);
+      margin: 0;
+    }
+    .reading {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: var(--s2);
+      padding: var(--s4) 0;
+    }
+    .note {
+      font: 600 var(--t-reading) / 1 var(--font-heading);
+      min-height: var(--t-reading);
+    }
+    [data-in-tune] .note,
+    [data-in-tune] .verdict {
+      color: var(--go);
+    }
+    .cents,
+    .verdict {
+      color: var(--soft);
+      min-height: 18px;
+    }
+    .ruler {
+      position: relative;
+      width: min(100%, 480px);
+      height: 32px;
+      border-bottom: 1px solid var(--edge);
+    }
+    .tick {
+      position: absolute;
+      bottom: 0;
+      width: 1px;
+      height: 12px;
+      background: var(--edge);
+    }
+    .tick:nth-child(3) {
+      height: 24px;
+      background: var(--ink);
+    }
+    .needle {
+      position: absolute;
+      bottom: 0;
+      width: 3px;
+      height: 32px;
+      margin-left: -1px;
+      background: var(--ink);
+    }
+    [data-in-tune] .needle {
+      background: var(--go);
+    }
+    .strings,
+    .more {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--s2);
+      justify-content: center;
+      align-items: center;
+    }
+    .strings button {
+      min-width: 48px;
+    }
+}

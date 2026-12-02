@@ -1,0 +1,15 @@
+/* NotePreview's own styles, scoped to what it draws as Svelte scoped them: from its
+   elements marked data-s="NotePreview" down to the next part's. */
+@scope ([data-s="NotePreview"]) to ([data-s]) {
+
+    .preview {
+      position: absolute;
+      inset: 3px 2px;
+      width: calc(100% - 4px);
+      height: calc(100% - 6px);
+      pointer-events: none;
+    }
+    rect {
+      fill: currentColor;
+    }
+}

@@ -1,0 +1,84 @@
+/* Setup's own styles, scoped to what it draws as Svelte scoped them: from its
+   elements marked data-s="Setup" down to the next part's. */
+@scope ([data-s="Setup"]) to ([data-s]) {
+
+    .set {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+      padding: 8px 16px 16px;
+      height: 100%;
+      overflow-y: auto;
+    }
+    .group {
+      font: var(--ui-strong);
+      padding-bottom: 4px;
+      margin-bottom: 12px;
+      border-bottom: 1px solid var(--line);
+    }
+    .line {
+      display: flex;
+      gap: 4px 8px;
+      align-items: center;
+      margin-top: 8px;
+    }
+    .line.wrap {
+      flex-wrap: wrap;
+    }
+    .line input {
+      flex: 1;
+    }
+    .readings {
+      gap: 4px 20px;
+    }
+    .sets {
+      display: flex;
+      flex-direction: column;
+    }
+    .row {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      border-bottom: 1px solid var(--line);
+      min-height: 44px;
+    }
+    .row.open {
+      box-shadow: inset 2px 0 0 var(--ink);
+    }
+    .pick {
+      flex: 1;
+      min-width: 0;
+      height: auto;
+      padding: 4px 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      text-align: left;
+    }
+    .sname {
+      max-width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .row.open .sname {
+      font: var(--ui-strong);
+    }
+    .knobs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px 20px;
+      align-items: center;
+      margin-top: 12px;
+    }
+    .tempo {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-left: auto;
+    }
+    .big {
+      font: var(--title);
+      min-width: 3ch;
+      text-align: center;
+    }
+}

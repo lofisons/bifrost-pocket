@@ -9,6 +9,7 @@
 - **Colour means "this thing".** A track's band, as `--tone`, on what is that
   track's: a knob's travel, its level line, its notes and clips. Signal
   colours only on what signals (an LED, clipping, in tune).
+- **One handle.** Whatever is dragged on a drawing (a point, a band, a velocity, a breakpoint) is an 8 × 8 square of ink on the ground, filled while dragged, with a 44 px target. A position across a whole drawing (a sample's start and end, a playhead) is a line with that square at its foot.
 - **Square.** Corners are square; a knob, an LED and a needle's pivot are round.
 - **Type.** Geist Mono for everything, Geist for headings; legends 10 px,
   controls 12, body 13, titles 16, numerals 24; the tuner's note is the one
@@ -18,11 +19,11 @@
 
 | Part | Drawn as |
 |---|---|
-| knob | eleven ticks (ends and middle long) in `--edge`, a hairline ring, the travel as a 1.5 px arc in `--tone` (ink without one), a 2 px needle in ink; the word under it; the value on a small ink label while turning |
-| fader | a 1 px groove, a 2 px travel, a 3 × 20 cap in ink; the level as a 2 px line in `--tone` under it, `--stop` past 0 dB |
-| keys | white keys as hairline cells with their name at the foot, black keys solid ink, a pressed key in `--tone-fill` (white) or `--tone` (black) |
-| piano roll | a names column (each C in bold ink), hairline rows, a heavier line each bar, notes as `--tone` blocks with a darker end |
-| timeline | a ruler with every fourth bar numbered, lanes with a 3 px `--tone` edge, clips in `--tone` with their notes drawn small |
-| tuner | the note at 72 px, cents under it, a ±50 ruler with a long middle tick and a 3 px needle; `--go` within ±5 |
-| scope | sand on a long exposure over `--screen`, a dotted zero line; `--tone` inside a track |
+| knob | eleven ticks (ends and middle long, in `--edge`; the short ones between `--line` and `--edge`), a hairline ring, the travel as a 1.5 px arc in `--tone` (ink without one), a 2 px needle in ink; the word under it; the value on a small ink label while turning |
+| fader | a 1 px groove with a tick at unity (0 dB on a `dbTaper`), a 2 px travel, a 3 × 20 cap in ink; the value in dB at its end; the level under it on the meter's curve in `--tone`, a held peak tick, a clip latch in `--stop` until touched |
+| keys | Mjolnir's, as they are: every key outlined in `--edge`, white keys on `--ground`, black keys on `--screen` (outlined, never solid), 0.64 of a white key wide and 58 % of its height; the key's notes carry a dot, its root two; each C and the root named with its octave; a pressed key turns ink |
+| piano roll | a names column (each C in bold ink), rows outside the key shaded, hairline rows, a heavier line each bar, notes as `--tone` blocks as strong as their velocity with a darker end, the playhead in ink |
+| timeline | a ruler with every fourth bar long and the sections on it, lanes with a 3 px `--tone` edge, clips in `--tone` with their notes drawn small, the playhead in ink |
+| tuner | the note at 72 px with its octave, cents and Hz under it, a ±50 ruler with a long middle tick and a 3 px needle smoothed ~100 ms; `--go` within ±5; the reference pitch (A4) said and settable |
+| scope | Mjolnir's screen, as it is: one-pixel grains of uneven weight (alpha 0.35–1, about one in six left out) on `--ground` with a long exposure (0.22 a frame), held on a rising zero crossing, the zero line dotted every 8 px in `--faint`; ink, or `--tone` inside a track; four readings in its corners, the bottom two centred on one line |
 | key | square, 1 px `--edge`, 32 high (40 under a finger); pressed is inverted (ink ground, ground ink); an LED beside its word |

@@ -15,17 +15,25 @@ The reference with every part drawn and playable is
 `lofisounds/showcase/index.html`. The rules of the theme, the scale and the
 bands are in `docs/03-theme.md`.
 
+## Adopting it in an app
+
+Adopting lofisounds is a convention (`docs/00-adopt.md`): follow this skill
+and `docs/01-install.md`, take `lofisounds/showcase/index.html` as the visual
+reference, replace every audio control of the app's own or of audio/ui with
+lofisounds' parts, and draw a part the app lacks in lofisounds first, never in
+the app. Then write the `AGENTS.md` block of `docs/02-agents.md` into the app.
+
 ## How it is built: three modules, one seam each
 
 | Module | Interface | What it hides |
 |---|---|---|
-| `core/geometry.ts` | `knob(size, fraction, anchor)`, `fader`, `levelShare(db)`, `keyboard(low, octaves)`, `tuning(cents)`, `fractionOf`, `knobSize` | every number the look is drawn from: tested once, shared by every adapter |
+| `core/geometry.ts` | `knob(size, fraction, anchor)`, `knobSize`, `levelShare(db)`, `levelMarks`, `dbTaper(k)`, `dbText`, `keyboard(low, octaves)`, `tuning(cents)` | every number the look is drawn from: tested once, shared by every adapter |
 | `primitives/` | the headless `Knob`, `Fader` parts (`Root`, `Control`, `Thumb`, `Value`…) | pointer and touch, wheel, keys, scales, reset, typed values, ARIA, change vs commit |
-| `svelte/` (React next) | `<Knob value onValueChange onValueCommitted label …>`, `<Fader … level>`, `<Level source>`, `<Icon name>` | the joining of the two: a component is small to use and deep inside |
+| `react/` (React on `@ui-sdk/react`) | `<Knob value onValueChange onValueCommitted label …>`, `<Fader … taper level>`, `<Level source>`, `<Icon name>` | the joining of the two: a component is small to use and deep inside |
 
 An app copies lofisounds in (`node tools/lofisounds.mjs <checkout>`) and owns
 the copy. It wraps each part once in its own `kit/` (Mjolnir's
-`components/kit/Knob.svelte`): the wrapper says the app's units, its
+`components/kit/Knob.tsx`): the wrapper says the app's units, its
 `data-<app>` name, and how a gesture becomes one step of undo.
 
 ## Rules by priority
@@ -51,7 +59,7 @@ the copy. It wraps each part once in its own `kit/` (Mjolnir's
 |---|---|---|
 | a continuous setting (gain, cutoff, mix) | `Knob` | in the library |
 | pan, detune | `Knob` with `anchor` at the middle | in the library |
-| a level set and watched | `Fader` with `level` | in the library |
+| a level set and watched | `Fader` with `taper={dbTaper(k)}` (in dB, unity marked) and `level` | in the library |
 | a live level alone | `Level` | in the library |
 | an icon | `Icon name=…` (named by what it does) | in the library |
 | notes from a keyboard | keys | in Mjolnir, extracted in 0.5.1 |
@@ -65,8 +73,12 @@ the copy. It wraps each part once in its own `kit/` (Mjolnir's
 | a recording to cut | waveform with handles | proposed |
 | how the song's bands sit | spectrum | proposed |
 | numbers on a screen | readout (LCD) | proposed |
-| a slow level, a reduction | needle meter | proposed |
+| a number typed or dragged (tempo, swing, bars) | number box | proposed |
+| a master's left and right, a compressor's reduction | stereo meter · gain reduction | proposed |
+| each note's velocity, a setting drawn over time | velocity and automation lanes | proposed |
+| drums by hand and by step | pads · step lanes | in Mjolnir, extracted in 0.5.1 |
 | an effect | device panel; a track's effects as a chain | proposed |
+| play, stop, record, loop | transport | proposed |
 
 ## Not here (yet)
 

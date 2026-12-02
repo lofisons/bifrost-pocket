@@ -10,11 +10,14 @@
    `--tone` for the thing's own colour, square, tokens only. Lay it beside the
    existing parts in the showcase; if it looks like another library's, it is
    not done.
-4. **Join them in an adapter** (`svelte/`, later `react/`), with the values
+4. **Join them in an adapter** (`react/`, on `@ui-sdk/react`), with the values
    rules: controlled, change vs commit, units, `data-slot` on its parts.
 5. **Add it to the showcase and to this skill's table**, and move its row
    from "proposed" to "in the library".
 
 The proposals already drawn (showcase, "The parts to draw next") are the
 specification for: xy pad, envelope, plot (EQ curve), waveform with handles,
-spectrum, readout (LCD), needle meter, device panel, effect chain, transport.
+spectrum, readout (LCD), number box, stereo meter and gain reduction,
+velocity and automation lanes, pads and step lanes, device panel, effect
+chain, transport. (A needle meter was drawn and dropped: a bar on the
+meter's curve reads faster and the apps already draw one.)

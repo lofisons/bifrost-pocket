@@ -1,0 +1,33 @@
+/* NoteDetail's own styles, scoped to what it draws as Svelte scoped them: from its
+   elements marked data-s="NoteDetail" down to the next part's. */
+@scope ([data-s="NoteDetail"]) to ([data-s]) {
+
+    .detail {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 4px 8px;
+      border: 1px solid var(--line);
+      min-height: 52px;
+    }
+    /* inside a bar: the bar is the frame */
+    .detail.inline {
+      flex: 1;
+      min-width: 0;
+      min-height: 0;
+      padding: 0;
+      border: 0;
+      gap: 12px;
+    }
+    .detail.inline button {
+      flex: none;
+      height: 32px;
+    }
+    .what {
+      min-width: 3ch;
+      font: var(--ui-strong);
+    }
+    .grow {
+      flex: 1;
+    }
+}

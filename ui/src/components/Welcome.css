@@ -1,0 +1,63 @@
+/* Welcome's own styles, scoped to what it draws as Svelte scoped them: from its
+   elements marked data-s="Welcome" down to the next part's. */
+@scope ([data-s="Welcome"]) to ([data-s]) {
+
+    .veil {
+      position: fixed;
+      inset: 0;
+      z-index: 55;
+      background: var(--ground);
+      display: grid;
+      place-items: center;
+      padding: 24px 16px;
+      overflow-y: auto;
+    }
+    .sheet {
+      width: min(440px, 100%);
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .name {
+      font: var(--ui-strong);
+    }
+    .say {
+      margin: 0 0 8px;
+      font: var(--title);
+      max-width: 16ch;
+    }
+    .ways {
+      display: grid;
+      gap: 8px;
+    }
+    .way {
+      height: auto;
+      padding: 14px 16px;
+      display: grid;
+      gap: 2px;
+      text-align: left;
+      white-space: normal;
+    }
+    .way.primary {
+      background: var(--ink);
+      border-color: var(--ink);
+      color: var(--ground);
+    }
+    .do {
+      font: var(--ui-strong);
+    }
+    .what {
+      opacity: 0.72;
+    }
+    .foot {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 8px;
+    }
+    .mini {
+      height: 28px;
+      padding: 0 8px;
+      border-color: var(--line);
+    }
+}

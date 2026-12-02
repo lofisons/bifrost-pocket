@@ -3,7 +3,7 @@
 ## One engine, one interface, thin hosts
 
 ```
-        ui (Svelte)            actions as JSON             crates/app
+        ui (React)             actions as JSON             crates/app
   loops · track · song   ───────────────────────────▶   handle(Action)
   mix · set                ◀──── the project, or null ───      │
         ▲                                                       ▼
@@ -15,7 +15,7 @@
 - **`crates/engine`** owns the project model, the sequencer and the mix. The `Controller` (control side) edits the project and sends commands over a lock-free queue to the `Engine` (audio side), which never allocates or locks. Offline rendering runs the same engine.
 - **`crates/app`** is the only door: `Action` in, JSON out. Files and devices belong to the host; a project travels as text.
 - **`crates/web`** wraps both behind a plain C interface (`mj_init`, `mj_dispatch`, `mj_process`, `mj_status`, `mj_render`). No generated glue: an AudioWorklet instantiates the module itself.
-- **`ui`** draws the project and sends actions. Its state (`ui/src/lib/app.svelte.ts`) is what the engine last answered plus what is selected.
+- **`ui`** draws the project and sends actions. Its state (`ui/src/lib/app.ts`, a reactive store (`lib/store.ts`) that redraws the React tree once a frame when anything in it changes) is what the engine last answered plus what is selected.
 
 ## Hosts
 

@@ -28,4 +28,4 @@ Sounds are built by scripts and committed as small WAV files: `tools/build_stem_
 
 ## Words
 
-English first, lowercase labels, no exclamation marks; a button says what happens. Spanish lives in `ui/src/lib/i18n.svelte.ts`. A failure says what happened, then `→` what to try.
+English first, lowercase labels, no exclamation marks; a button says what happens. Spanish lives in `ui/src/lib/i18n.ts`. A failure says what happened, then `→` what to try.

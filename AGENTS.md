@@ -12,15 +12,17 @@ Read `CONTRIBUTING.md` (the bar, the layout, the words), `guide/ARCHITECTURE.md`
 
 ## lofisounds and ui-sdk
 
-The interface's audio parts are **lofisounds**, lofisons' own (in the standard's repository, `lofisounds/`): the knob with its ring of ticks, the hairline fader with its level, icons, and the parts it proposes next. Before drawing or changing an audio control, follow the lofisounds skill (`.agents/skills/lofisounds`); the reference with every part drawn and playable is `lofisounds/showcase/index.html` in the standard's repository.
+The interface is **React** on the UI SDK (`@ui-sdk/react`), its state a reactive store (`ui/src/lib/store.ts`: change `app` in place; the tree redraws once a frame). Its audio parts are **lofisounds**, lofisons' own (https://github.com/lofisons/lofisounds, `lofisounds/`): the knob with its ring of ticks, the hairline fader with its level, icons, and the parts it proposes next. Before drawing or changing an audio control, follow the lofisounds skill (`.agents/skills/lofisounds`); the reference with every part drawn and playable is `lofisounds/showcase/index.html` in the standard's repository.
 
-- lofisounds is copied in with `node tools/lofisounds.mjs <path to the standard's checkout>` into `ui/src/components/lofisounds/` (`core/` the geometry and icons, `primitives/` the headless behaviour on the UI SDK, `svelte/` the components, `lofisounds.css` the look). The copy is ours; a change that is not Mjolnir's alone goes back to lofisounds first.
+- lofisounds is copied in with `node tools/lofisounds.mjs <path to the standard's checkout>` into `ui/src/components/lofisounds/` (`core/` the geometry and icons, `primitives/` the headless behaviour on the UI SDK, `react/` the components, `lofisounds.css` the look). The copy is ours; a change that is not Mjolnir's alone goes back to lofisounds first.
+- Adopting or changing an audio part follows lofisounds' convention (its `docs/00-adopt.md`): its skill and install guide, the showcase as the visual reference, nothing of audio/ui, and a part Mjolnir lacks drawn in lofisounds first, never here.
+- A component's own styles are `Name.css` beside it, scoped with `@scope ([data-s="Name"]) to ([data-s])`: every element a component renders at its top carries `data-s="Name"`.
 - Mjolnir's parts meet lofisounds in one place, `ui/src/components/kit/`: thin wrappers that say Mjolnir's units (0..1), its `data-mjolnir` names and how a gesture becomes one step of undo.
 - The theme is the lofisons theme (Geist Mono with Geist for headings, the neutral palette, square corners), as tokens in the one global sheet, `ui/src/app.css`. Colours are tokens, or the app's bands (`ui/src/lib/bands.ts`): never a raw colour.
 - Before using ui-sdk itself (menus, sheets), follow the ui-sdk skill.
 - Mjolnir's own parts carry `data-mjolnir` attributes, which styles, hints, lessons, controllers and tests select on: keep them when a part is replaced.
 - For design work on modules, `codebase-design` (deep modules, seams); for reviews, `code-review` (standards and spec, apart); for tests first, `tdd`.
-- Standards: https://github.com/lofisons/audio-ui-implementations (to be renamed lofisounds). One step of its checklist does not apply here: the app is not offered to agents as tools (`plans/adr/0003`).
+- Standards: https://github.com/lofisons/lofisounds (once audio-ui-implementations). One step of its checklist does not apply here: the app is not offered to agents as tools (`plans/adr/0003`).
 
 ## Names
 

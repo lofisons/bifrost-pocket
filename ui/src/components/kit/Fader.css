@@ -1,0 +1,9 @@
+/* Fader's own styles, scoped to what it draws as Svelte scoped them: from its
+   elements marked data-s="kit-Fader" down to the next part's. */
+@scope ([data-s="kit-Fader"]) to ([data-s]) {
+
+    .fader {
+      width: 100%;
+      min-width: 64px;
+    }
+}

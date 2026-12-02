@@ -1,0 +1,42 @@
+/* Punch's own styles, scoped to what it draws as Svelte scoped them: from its
+   elements marked data-s="Punch" down to the next part's. */
+@scope ([data-s="Punch"]) to ([data-s]) {
+
+    .punch {
+      display: grid;
+      grid-template-columns: repeat(8, minmax(0, 1fr));
+      gap: 4px;
+      padding: 6px 16px;
+      border-top: 1px solid var(--line);
+      touch-action: none;
+    }
+    .key {
+      position: relative;
+      height: calc(var(--row) + 8px);
+      padding: 8px 0 0;
+      overflow: hidden;
+      text-overflow: clip;
+      touch-action: none;
+      transition: none;
+    }
+    .key .n {
+      position: absolute;
+      top: 2px;
+      right: 4px;
+      font: var(--tick);
+      color: var(--soft);
+    }
+    .key.held {
+      background: var(--ink);
+      color: var(--ground);
+      border-color: var(--ink);
+    }
+    .key.held .n {
+      color: var(--ground);
+    }
+    @media (max-width: 520px) {
+      .punch {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+      }
+    }
+}

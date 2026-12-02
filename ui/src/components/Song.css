@@ -1,0 +1,209 @@
+/* Song's own styles, scoped to what it draws as Svelte scoped them: from its
+   elements marked data-s="Song" down to the next part's. */
+@scope ([data-s="Song"]) to ([data-s]) {
+
+    .song {
+      display: grid;
+      grid-template-rows: auto minmax(0, 1fr) auto;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 8px;
+      padding: 8px 16px 12px;
+      height: 100%;
+    }
+    .tools {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      align-items: center;
+      min-height: var(--row);
+    }
+    .tools > .label {
+      margin-right: 4px;
+    }
+    .quiet {
+      color: var(--faint);
+    }
+    .foot {
+      gap: 4px 8px;
+    }
+    .grow {
+      flex: 1;
+    }
+    select {
+      font: inherit;
+      color: inherit;
+      background: var(--ground);
+      border: 1px solid var(--edge);
+      border-radius: 0;
+      height: 24px;
+      max-width: 100%;
+    }
+    .foot label {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .body {
+      display: grid;
+      grid-template-columns: 96px minmax(0, 1fr);
+      min-height: 0;
+      overflow-y: auto;
+      border: 1px solid var(--line);
+    }
+    .corner {
+      height: 24px;
+      display: flex;
+      align-items: center;
+      padding: 0 6px;
+      border-bottom: 1px solid var(--line);
+    }
+    .head {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 2px;
+      padding: 0 6px;
+      border-bottom: 1px solid var(--line);
+      border-left: 3px solid var(--tone);
+      min-width: 0;
+    }
+    .head.sel {
+      background: var(--hover);
+    }
+    .tname {
+      height: 100%;
+      padding: 0;
+      text-align: left;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .scroll {
+      overflow-x: auto;
+      overflow-y: hidden;
+      border-left: 1px solid var(--line);
+      overscroll-behavior-x: contain;
+    }
+    .canvas {
+      position: relative;
+    }
+    .ruler {
+      position: absolute;
+      inset: 0 0 auto 0;
+      height: 24px;
+      border-bottom: 1px solid var(--line);
+      cursor: pointer;
+    }
+    .tick {
+      position: absolute;
+      bottom: 4px;
+      padding-left: 3px;
+      border-left: 1px solid var(--edge);
+    }
+    /* where playback starts */
+    .marker {
+      position: absolute;
+      bottom: 0;
+      width: 7px;
+      height: 7px;
+      margin-left: -3px;
+      background: var(--ink);
+      clip-path: polygon(0 0, 100% 0, 50% 100%);
+    }
+    .lane {
+      position: absolute;
+      left: 0;
+      right: 0;
+      border-bottom: 1px solid var(--line);
+      /* a hairline on every bar, a stronger one every four */
+      background-image:
+        linear-gradient(to right, var(--line) 1px, transparent 1px), linear-gradient(to right, var(--edge) 1px, transparent 1px);
+      cursor: copy;
+    }
+    .lane.sel {
+      background-color: var(--hover);
+    }
+    .clip {
+      position: absolute;
+      background: color-mix(in srgb, var(--tone) 82%, var(--ground));
+      color: var(--ground);
+      border: 1px solid var(--ground);
+      overflow: hidden;
+      cursor: grab;
+      touch-action: none;
+      user-select: none;
+    }
+    .clip.picked {
+      outline: 1px solid var(--ink);
+      z-index: 1;
+    }
+    .clip.ghost {
+      opacity: 0.6;
+    }
+    .tag {
+      position: absolute;
+      left: 3px;
+      top: 1px;
+      font: var(--tick);
+      pointer-events: none;
+    }
+    .handle {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      right: 0;
+      width: 9px;
+      cursor: ew-resize;
+      border-right: 3px solid color-mix(in srgb, var(--ground) 45%, transparent);
+      touch-action: none;
+    }
+    .fades {
+      position: absolute;
+      left: 0;
+      top: 0;
+      pointer-events: none;
+    }
+    .fades polygon {
+      fill: var(--ground);
+      opacity: 0.55;
+    }
+    .play {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 0;
+      width: 1px;
+      background: var(--ink);
+      pointer-events: none;
+      z-index: 2;
+    }
+    /* the section in hand: letters, the chosen one inverted */
+    .hand {
+      display: inline-flex;
+      gap: 4px;
+      flex: 0 1 auto;
+      min-width: 0;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    /* the top row never wraps: picking a clip must not push the lanes down */
+    .tools:not(.foot) {
+      flex-wrap: nowrap;
+    }
+    .tools:not(.foot) > button,
+    .hand > button {
+      flex: none;
+      white-space: nowrap;
+    }
+    .sq {
+      min-width: 36px;
+      padding: 0;
+    }
+    /* a track with no loop in the section in hand: its lane has nothing to place */
+    .head.none .tname {
+      color: var(--faint);
+    }
+    .time {
+      font-variant-numeric: tabular-nums;
+      min-width: 4ch;
+    }
+}

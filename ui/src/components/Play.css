@@ -1,0 +1,303 @@
+/* Play's own styles, scoped to what it draws as Svelte scoped them: from its
+   elements marked data-s="Play" down to the next part's. */
+@keyframes drop-Play {
+    from {
+      clip-path: inset(0 0 100% 0);
+    }
+    to {
+      clip-path: inset(0 0 0 0);
+    }
+  }
+@scope ([data-s="Play"]) to ([data-s]) {
+
+    .play {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      min-height: 0;
+    }
+    .bar,
+    .playbar {
+      flex: none;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      height: 52px;
+      padding: 0 16px;
+      min-width: 0;
+    }
+    .bar {
+      border-bottom: 1px solid var(--line);
+    }
+    .playbar {
+      border-top: 1px solid var(--line);
+    }
+    .grow {
+      flex: 1;
+      min-width: 0;
+    }
+    .tool {
+      flex: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      height: 32px;
+      padding: 0 10px;
+      border-color: var(--line);
+      font-variant-numeric: tabular-nums;
+    }
+    .tool .label {
+      color: inherit;
+      opacity: 0.62;
+    }
+    .tool.sq {
+      width: 32px;
+      padding: 0;
+      justify-content: center;
+    }
+    /* the bar being played, when another is on screen */
+    .tool.now {
+      box-shadow: inset 0 -2px 0 var(--ink);
+    }
+    .pages {
+      display: inline-flex;
+      gap: 4px;
+    }
+    .what {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .stage {
+      position: relative;
+      flex: 0 1 auto;
+      min-height: 96px;
+      max-height: 48%;
+      display: flex;
+    }
+    .stage.tall {
+      flex: 1 1 0;
+      max-height: none;
+    }
+    .lanes {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      padding: 8px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      overscroll-behavior: contain;
+    }
+    .lane {
+      display: grid;
+      grid-template-columns: 64px repeat(16, minmax(0, 1fr));
+      gap: 2px;
+      align-items: stretch;
+    }
+    .who {
+      height: 32px;
+      padding: 0 6px;
+      border-color: transparent;
+      color: var(--soft);
+      text-align: left;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      touch-action: none;
+    }
+    .who[aria-pressed="true"] {
+      background: none;
+      color: var(--ink);
+      border-color: var(--line);
+    }
+    .step {
+      position: relative;
+      height: 32px;
+      min-width: 0;
+      padding: 0;
+      border-color: var(--line);
+    }
+    /* the beats are told apart by their first step, and by a breath before it */
+    .step.beat {
+      border-color: var(--edge);
+      margin-left: 3px;
+    }
+    .lane .step:nth-child(2) {
+      margin-left: 0;
+    }
+    /* the step whose detail is on screen */
+    .step.picked::after {
+      content: "";
+      position: absolute;
+      right: 2px;
+      top: 2px;
+      width: 4px;
+      height: 4px;
+      background: var(--ground);
+      outline: 1px solid var(--ink);
+    }
+    /* the step being played: a line at its foot */
+    .step.head {
+      box-shadow: inset 0 -2px 0 var(--ink);
+    }
+    .step.head[aria-pressed="true"] {
+      box-shadow: inset 0 -2px 0 var(--ground);
+    }
+    .hint {
+      margin: 6px 0 0;
+      color: var(--faint);
+    }
+
+    .veil {
+      position: absolute;
+      inset: 52px 0 0;
+      z-index: 3;
+      width: 100%;
+      height: calc(100% - 52px);
+      border: 0;
+      padding: 0;
+      background: color-mix(in srgb, var(--ground) 55%, transparent);
+      cursor: default;
+    }
+    .sheet {
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 52px;
+      z-index: 4;
+      max-height: calc(100% - 52px);
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      background: var(--ground);
+      border-bottom: 1px solid var(--edge);
+      animation: drop-Play var(--dur-fast) var(--ease);
+    }
+
+    .line {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      padding: 10px 16px;
+    }
+    .line + .line {
+      border-top: 1px solid var(--line);
+    }
+    .line > .label {
+      flex: none;
+      width: 100%;
+    }
+    .opt {
+      height: 36px;
+      min-width: 40px;
+      padding: 0 10px;
+      border-color: var(--line);
+    }
+    .sep {
+      width: 1px;
+      height: 20px;
+      margin: 0 4px;
+      background: var(--line);
+    }
+
+    .pads {
+      flex: 1 0 auto;
+      /* the pads keep a size a finger can play, however many lanes there are */
+      min-height: min(42%, 220px);
+      padding: 0 16px 12px;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      grid-template-rows: repeat(4, 1fr);
+      gap: 4px;
+      touch-action: none;
+    }
+    .pad {
+      height: auto;
+      min-height: 0;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      align-items: flex-start;
+      text-align: left;
+      overflow: hidden;
+      /* a hit lights at once and lets go over a moment */
+      transition:
+        background var(--dur-base) var(--ease),
+        color var(--dur-base) var(--ease);
+      touch-action: none;
+    }
+    .pad .n {
+      font: var(--tick);
+      color: var(--soft);
+    }
+    .pad .name {
+      font: var(--ui-strong);
+      white-space: normal;
+      overflow: hidden;
+      max-height: 36px;
+    }
+    .pad.root .name::after {
+      content: " ·";
+    }
+    .pad.sel {
+      border-color: var(--ink);
+    }
+    .pad.hit {
+      background: var(--ink);
+      color: var(--ground);
+      border-color: var(--ink);
+      transition: none;
+    }
+    .pad.hit .n {
+      color: var(--ground);
+    }
+    @media (pointer: coarse) {
+      .tool {
+        height: var(--h-big);
+      }
+      .tool.sq {
+        width: var(--h-big);
+      }
+      .opt {
+        height: 44px;
+        min-width: 44px;
+      }
+      .who,
+      .step {
+        height: var(--h-big);
+      }
+    }
+    @media (max-width: 420px) {
+      .bar,
+      .playbar {
+        padding: 0 12px;
+      }
+      .lanes {
+        padding: 8px 12px;
+      }
+      .lane {
+        grid-template-columns: 52px repeat(16, minmax(0, 1fr));
+        gap: 1px;
+      }
+      .who {
+        padding: 0 2px;
+      }
+      .pads {
+        padding: 0 12px 12px;
+      }
+      .line {
+        padding: 10px 12px;
+      }
+    }
+    @media (min-width: 860px) {
+      .play {
+        max-width: 860px;
+        margin: 0 auto;
+        width: 100%;
+      }
+    }
+}

@@ -1,0 +1,82 @@
+/* Sound's own styles, scoped to what it draws as Svelte scoped them: from its
+   elements marked data-s="Sound" down to the next part's. */
+@scope ([data-s="Sound"]) to ([data-s]) {
+
+    .sound {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      padding: 8px 16px 16px;
+      height: 100%;
+      overflow-y: auto;
+    }
+    .name {
+      font: var(--title);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .shelves {
+      display: flex;
+      flex-wrap: wrap;
+      border-bottom: 1px solid var(--line);
+      margin-bottom: -8px;
+    }
+    .shelves button {
+      border: 0;
+      color: var(--soft);
+      padding: 0 10px;
+    }
+    .shelves button[aria-selected="true"] {
+      background: none;
+      color: var(--ink);
+      box-shadow: inset 0 -1px 0 var(--ink);
+    }
+    .shelf {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(128px, 1fr));
+      gap: 4px;
+    }
+    .tname {
+      flex: 1 1 120px;
+      min-width: 96px;
+    }
+    .yours {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .lit {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .shelf button {
+      text-align: left;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .knobs {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(64px, 1fr));
+      gap: 12px 4px;
+    }
+    .knobs.small {
+      grid-template-columns: repeat(auto-fill, minmax(72px, 1fr));
+    }
+    .tools {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 4px 8px;
+    }
+    .grow {
+      flex: 1;
+    }
+    .group {
+      font: var(--ui-strong);
+      padding-bottom: 4px;
+      margin-bottom: 12px;
+      border-bottom: 1px solid var(--line);
+    }
+}

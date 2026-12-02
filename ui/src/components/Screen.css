@@ -1,0 +1,106 @@
+/* Screen's own styles, scoped to what it draws as Svelte scoped them: from its
+   elements marked data-s="Screen" down to the next part's. */
+@scope ([data-s="Screen"]) to ([data-s]) {
+
+    .screen {
+      position: relative;
+      border-bottom: 1px solid var(--line);
+      min-height: 72px;
+      overflow: hidden;
+    }
+    canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+    .tl,
+    .tr,
+    .bl,
+    .br {
+      position: absolute;
+      display: flex;
+      gap: 6px;
+      align-items: baseline;
+      pointer-events: none;
+    }
+    .tl {
+      top: 8px;
+      left: 16px;
+    }
+    .tr {
+      top: 8px;
+      right: 16px;
+    }
+    /* the bottom two readings share one line: the same box, centred in it,
+       whether the reading on the right is a button (taller under a finger) or not */
+    .bl,
+    .br {
+      bottom: 0;
+      height: 34px;
+      align-items: center;
+    }
+    .bl {
+      left: 16px;
+    }
+    .quiet {
+      color: var(--soft);
+    }
+    /* the one reading on the screen that is also a control */
+    .br {
+      pointer-events: auto;
+      gap: 2px;
+      right: 8px;
+    }
+    .read {
+      height: 100%;
+      padding: 0 8px;
+      border: 0;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .read:hover,
+    .read[aria-expanded="true"] {
+      background: var(--hover);
+    }
+    .tempo.keys {
+      display: block;
+      padding: 8px;
+      width: min(340px, calc(100vw - 16px));
+    }
+    .tempo {
+      position: fixed;
+      z-index: 60;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      padding: 6px;
+      background: var(--ground);
+      border: 1px solid var(--edge);
+    }
+    .tempo button {
+      height: 36px;
+      min-width: 40px;
+      padding: 0 8px;
+      border-color: var(--line);
+    }
+    .tempo .now {
+      min-width: 4ch;
+      text-align: center;
+      font: var(--ui-strong);
+      font-variant-numeric: tabular-nums;
+    }
+    @media (pointer: coarse) {
+      .bl,
+      .br {
+        height: var(--h-big);
+      }
+      .tempo button {
+        height: 44px;
+        min-width: 44px;
+      }
+    }
+}

@@ -1,0 +1,30 @@
+/* KeyPicker's own styles, scoped to what it draws as Svelte scoped them: from its
+   elements marked data-s="KeyPicker" down to the next part's. */
+@scope ([data-s="KeyPicker"]) to ([data-s]) {
+
+    .key {
+      display: grid;
+      gap: 8px;
+    }
+    .roots {
+      display: grid;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      gap: 4px;
+    }
+    .kinds {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+    }
+    button {
+      height: 32px;
+      padding: 0 8px;
+      min-width: 0;
+      border-color: var(--line);
+    }
+    @media (pointer: coarse) {
+      button {
+        height: 40px;
+      }
+    }
+}

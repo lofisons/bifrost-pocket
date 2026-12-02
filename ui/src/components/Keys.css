@@ -1,0 +1,63 @@
+/* Keys's own styles, scoped to what it draws as Svelte scoped them: from its
+   elements marked data-s="Keys" down to the next part's. */
+@scope ([data-s="Keys"]) to ([data-s]) {
+
+    .keys {
+      position: relative;
+      display: flex;
+      height: 100%;
+      min-height: 96px;
+      touch-action: none;
+    }
+    .white {
+      flex: 1 1 0;
+      min-width: 0;
+      height: 100%;
+      padding: 0 0 6px;
+      margin-right: -1px;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      align-items: center;
+      gap: 2px;
+      transition:
+        background var(--dur-base) var(--ease),
+        color var(--dur-base) var(--ease);
+      touch-action: none;
+    }
+    .black {
+      position: absolute;
+      top: 0;
+      height: 58%;
+      padding: 0 0 4px;
+      background: var(--screen);
+      border-color: var(--edge);
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      z-index: 1;
+      transition: background var(--dur-base) var(--ease);
+      touch-action: none;
+    }
+    .black:hover {
+      background: var(--screen);
+    }
+    .white.hit,
+    .black.hit {
+      background: var(--ink);
+      color: var(--ground);
+      transition: none;
+    }
+    .mark {
+      font: var(--tick);
+      height: 12px;
+    }
+    .n {
+      font: var(--tick);
+      color: var(--soft);
+      height: 12px;
+    }
+    .white.hit .n {
+      color: var(--ground);
+    }
+}

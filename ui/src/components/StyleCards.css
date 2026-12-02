@@ -1,0 +1,34 @@
+/* StyleCards's own styles, scoped to what it draws as Svelte scoped them: from its
+   elements marked data-s="StyleCards" down to the next part's. */
+@scope ([data-s="StyleCards"]) to ([data-s]) {
+
+    .cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+      gap: var(--s2);
+      width: 100%;
+    }
+    .card {
+      height: auto;
+      min-height: 56px;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      justify-content: center;
+      gap: 2px;
+      padding: var(--s2) var(--s3);
+      white-space: normal;
+      text-align: left;
+    }
+    .do {
+      font: var(--ui-strong);
+    }
+    .what {
+      font: var(--tick);
+      opacity: 0.8;
+    }
+    .go {
+      margin-top: var(--s3);
+      width: 100%;
+    }
+}

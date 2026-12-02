@@ -1,0 +1,323 @@
+// The sound face: which sound, its seven macros, and, once opened, every
+// part of the synth as a knob.
+import { useCallback, useEffect, useRef, useState } from "react";
+import { tx } from "../lib/i18n";
+import Knob from "./kit/Knob";
+import { app, act, live, track, setInstrument, selectTrack, sampleFromFile, addSample, engine } from "../lib/app";
+import { MACROS, type InstrumentSpec, type ParamSpec } from "../lib/api";
+import { cx } from "../lib/dom";
+import "./Sound.css";
+
+interface Choice {
+  label: string;
+  category: string;
+  spec: InstrumentSpec;
+  octave?: number;
+  open: boolean;
+}
+const ORDER = ["from the tracks", "synth kits", "chops", "bass", "keys", "pads", "leads", "yours"];
+type Mode = "melodic" | "kit" | "granular";
+const canRecord = typeof navigator !== "undefined" && !!navigator.mediaDevices?.getUserMedia;
+
+export default function Sound() {
+  const t = track();
+  const catalog = app.info?.catalog;
+  const drums = t?.kind === "drums";
+  /** Every sound this kind of track can wear, filed by what it is. */
+  const choices = ((): Choice[] => {
+    if (!catalog) return [];
+    if (drums)
+      return catalog.kits.map((k) => ({
+        label: k.label,
+        category: k.category ?? "kits",
+        spec: { type: "drums", kit: k.id },
+        open: k.category === "synth kits",
+      }));
+    return [
+      ...(catalog.macro_sounds ?? []).map((k) => ({
+        label: k.label,
+        category: k.category ?? "keys",
+        spec: { type: "macro", name: k.label, patch: { ...k.patch } } as InstrumentSpec,
+        octave: k.octave,
+        open: true,
+      })),
+      ...catalog.presets.map((k) => ({
+        label: k.label,
+        category: k.category ?? "keys",
+        spec: { type: "synth", preset: k.id } as InstrumentSpec,
+        octave: k.octave,
+        open: k.open ?? false,
+      })),
+      ...catalog.textures.map((k) => ({
+        label: k.label,
+        category: k.category ?? "pads",
+        spec: { type: "granular", texture: k.id, sample: null } as InstrumentSpec,
+        octave: k.octave,
+        open: false,
+      })),
+    ];
+  })();
+  const categories = [...[...new Set(choices.map((c) => c.category))].sort((a, b) => ORDER.indexOf(a) - ORDER.indexOf(b)), "yours"];
+  const current = (() => {
+    const i = t?.instrument;
+    if (!i) return -1;
+    return choices.findIndex(
+      (c) =>
+        (i.type === "macro" && c.spec.type === "macro" && c.spec.name === i.name) ||
+        (i.type === "drums" && c.spec.type === "drums" && c.spec.kit === i.kit) ||
+        (i.type === "synth" && c.spec.type === "synth" && c.spec.preset === i.preset) ||
+        (i.type === "granular" && c.spec.type === "granular" && c.spec.texture === i.texture),
+    );
+  })();
+  const name = (() => {
+    const i = t?.instrument;
+    if (!i) return "";
+    if (i.type === "custom_synth" || i.type === "custom_kit" || i.type === "macro") return i.name;
+    if (i.type === "sample_melodic" || i.type === "sample_kit" || (i.type === "granular" && i.sample != null)) return t?.name ?? "sample";
+    return choices[current]?.label ?? i.type;
+  })();
+  const mine = (() => {
+    const i = t?.instrument;
+    return i?.type === "sample_melodic" || i?.type === "sample_kit" || (i?.type === "granular" && i.sample != null);
+  })();
+  /** Only a synth has parts to open; a recording is what it is. */
+  const openable = (choices[current]?.open ?? false) && t?.instrument.type !== "macro";
+  const designed = t?.instrument.type === "custom_synth" || t?.instrument.type === "custom_kit" || t?.instrument.type === "macro";
+
+  // the shelf on screen: the current sound's own, until another is picked
+  const [picked, setPicked] = useState<string | null>(null);
+  const shelf = picked && categories.includes(picked) ? picked : mine ? "yours" : (choices[current]?.category ?? categories[0]);
+  useEffect(() => {
+    // another track: back to its own shelf
+    setPicked(null);
+  }, [app.track]);
+
+  function choose(c: Choice) {
+    void setInstrument(c.spec, c.octave);
+  }
+
+  const macroValue = (i: number) => app.status?.tracks[app.track]?.macros[i] ?? t?.macros[i] ?? 0;
+  const macroLabel = (id: string) => (catalog?.macros.find((m) => m.id === id)?.label ?? id).toLowerCase();
+
+  // your own sounds: a file, or the microphone
+  const [mode, setMode] = useState<Mode>("melodic");
+  useEffect(() => {
+    setMode(drums ? "kit" : "melodic");
+  }, [drums]);
+  const [taking, setTaking] = useState<{ stop: () => Promise<AudioBuffer> } | null>(null);
+  async function recordToggle() {
+    if (taking) {
+      const t = taking;
+      setTaking(null);
+      try {
+        await addSample(await t.stop(), mode, "recording", app.track);
+      } catch {
+        app.note = "the recording could not be read";
+      }
+      return;
+    }
+    try {
+      setTaking(await engine.record());
+    } catch {
+      app.note = "the microphone is not available here → use a file";
+    }
+  }
+
+  // the designed sound: its parameters, from the engine's own table
+  const specs = (t?.instrument.type === "macro" ? catalog?.macro_params : drums ? catalog?.drum_params : catalog?.synth_params) ?? [];
+  const groups: { name: string; params: ParamSpec[] }[] = [];
+  for (const p of specs) {
+    const g = groups.find((x) => x.name === p.group);
+    if (g) g.params.push(p);
+    else groups.push({ name: p.group, params: [p] });
+  }
+  const patch = ((): Record<string, number> | null => {
+    const i = t?.instrument;
+    if (i?.type === "custom_synth" || i?.type === "macro") return i.patch;
+    if (i?.type === "custom_kit") return i.pads[app.pad] ?? null;
+    return null;
+  })();
+
+  const norm = (p: ParamSpec, v: number) => (p.log && p.min > 0 ? Math.log(v / p.min) / Math.log(p.max / p.min) : (v - p.min) / (p.max - p.min));
+  function denorm(p: ParamSpec, n: number) {
+    let v = p.log && p.min > 0 ? p.min * Math.pow(p.max / p.min, n) : p.min + n * (p.max - p.min);
+    if (p.step > 0) v = Math.round(v / p.step) * p.step;
+    return Math.min(p.max, Math.max(p.min, v));
+  }
+  function words(p: ParamSpec, v: number) {
+    if (p.choices.length) return (p.choices[Math.round(v - p.min)] ?? "").toLowerCase();
+    const n = Math.abs(v) >= 100 ? Math.round(v) : Math.abs(v) >= 10 ? v.toFixed(1) : v.toFixed(2);
+    return p.unit ? `${n} ${p.unit}` : `${n}`;
+  }
+  function turn(p: ParamSpec, n: number) {
+    if (!patch) return;
+    const v = denorm(p, n);
+    patch[p.key] = v;
+    live({ type: "set_sound_param", track: app.track, pad: drums ? app.pad : null, key: p.key, value: v });
+  }
+
+  async function removeTrack() {
+    await act({ type: "remove_track", track: app.track });
+    await selectTrack(Math.min(app.track, (app.project?.tracks.length ?? 1) - 1));
+  }
+
+  // the track's name: Svelte's one-way `value` and its `change` (on commit, not on every key)
+  const renamed = useRef<(e: Event) => void>(() => {});
+  renamed.current = (e) => {
+    const v = (e.currentTarget as HTMLInputElement).value;
+    void act({ type: "rename_track", track: app.track, name: v.trim() || name });
+  };
+  const nameEl = useRef<HTMLInputElement | null>(null);
+  const nameRef = useCallback((el: HTMLInputElement | null) => {
+    nameEl.current = el;
+    if (!el) return;
+    const on = (e: Event) => renamed.current(e);
+    el.addEventListener("change", on);
+    return () => el.removeEventListener("change", on);
+  }, []);
+  const tname = t?.name;
+  useEffect(() => {
+    if (nameEl.current && tname !== undefined && nameEl.current.value !== tname) nameEl.current.value = tname;
+  }, [tname]);
+
+  if (!t) return null;
+  return (
+    <div className="sound" data-s="Sound">
+      <div className="name">{name.toLowerCase()}</div>
+
+      <div className="shelves" role="tablist" aria-label="kinds of sound">
+        {categories.map((c, i) => (
+          <button key={i} role="tab" aria-selected={shelf === c} onClick={() => setPicked(c)}>
+            {tx(c)}
+          </button>
+        ))}
+      </div>
+      {shelf === "yours" ? (
+        <div className="yours">
+          <div className="tools">
+            <span className="label">{tx("play it")}</span>
+            {!drums ? (
+              <>
+                <button aria-pressed={mode === "melodic"} onClick={() => setMode("melodic")}>
+                  {tx("across the keys")}
+                </button>
+                <button aria-pressed={mode === "granular"} onClick={() => setMode("granular")}>
+                  {tx("as grains")}
+                </button>
+              </>
+            ) : (
+              <button aria-pressed={mode === "kit"} onClick={() => setMode("kit")}>
+                {tx("sliced on the pads")}
+              </button>
+            )}
+          </div>
+          <div className="tools">
+            <button onClick={() => sampleFromFile(mode, app.track)}>{tx("from a file")}</button>
+            {canRecord && (
+              <button className="lit" aria-pressed={!!taking} onClick={recordToggle}>
+                <span className={cx("led", { rd: !!taking, blink: !!taking })}></span>
+                {taking ? tx("stop and keep") : tx("record the microphone")}
+              </button>
+            )}
+          </div>
+          <span className="label">{tx("up to twenty seconds; it replaces this track's sound")}</span>
+        </div>
+      ) : (
+        <div className="shelf" role="listbox" aria-label="sounds">
+          {choices
+            .filter((c) => c.category === shelf)
+            .map((c, i) => (
+              <button key={i} role="option" aria-selected={c.label === name} onClick={() => choose(c)}>
+                {c.label.toLowerCase()}
+              </button>
+            ))}
+        </div>
+      )}
+
+      <div className="knobs">
+        {MACROS.map((m, i) => (
+          <Knob
+            key={i}
+            value={macroValue(i)}
+            label={macroLabel(m)}
+            reset={m === "cutoff" ? 1 : m === "volume" ? 0.8 : m === "resonance" ? 0.1 : 0}
+            onstart={() => live({ type: "touch", track: app.track, param: m, touching: true })}
+            onchange={(v) => {
+              t.macros[i] = v;
+              live({ type: "set_macro", track: app.track, param: m, value: v });
+            }}
+            onend={() => void act({ type: "touch", track: app.track, param: m, touching: false })}
+          />
+        ))}
+      </div>
+
+      <div className="tools">
+        <input
+          type="text"
+          className="tname"
+          aria-label="name of the track"
+          maxLength={24}
+          defaultValue={t.name}
+          ref={nameRef}
+        />
+        <button aria-pressed={t.mute} onClick={() => act({ type: "set_mute", track: app.track, mute: !t.mute })}>
+          mute
+        </button>
+        <button aria-pressed={t.solo} onClick={() => act({ type: "set_solo", track: app.track, solo: !t.solo })}>
+          solo
+        </button>
+
+        <Knob
+          size={28}
+          value={t.humanize}
+          label="loose"
+          reset={0.3}
+          onchange={(v) => {
+            t.humanize = v;
+            live({ type: "set_humanize", track: app.track, amount: v });
+          }}
+        />
+        <span className="grow"></span>
+        <button disabled={(app.project?.tracks.length ?? 0) < 2} onClick={removeTrack}>
+          {tx("remove track")}
+        </button>
+      </div>
+
+      {!designed && openable ? (
+        <div className="tools">
+          <button onClick={() => act({ type: "design_sound", track: app.track })}>{tx("open the sound")}</button>
+        </div>
+      ) : patch ? (
+        <>
+          {drums && (
+            <div className="label">
+              pad {String(app.pad + 1).padStart(2, "0")} · {(app.pads[app.pad]?.label ?? "").toLowerCase()}
+            </div>
+          )}
+          {groups.map((g, gi) => (
+            <section key={gi}>
+              <div className="group">{g.name.toLowerCase()}</div>
+              <div className="knobs small">
+                {g.params.map((p, pi) => {
+                  const v = patch[p.key] ?? p.min;
+                  return (
+                    <Knob
+                      key={pi}
+                      size={36}
+                      value={norm(p, v)}
+                      label={p.label.toLowerCase()}
+                      format={(n) => words(p, denorm(p, n))}
+                      name={`sound-param-${p.key}`}
+                      onstart={() => void act({ type: "checkpoint" })}
+                      onchange={(n) => turn(p, n)}
+                    />
+                  );
+                })}
+              </div>
+            </section>
+          ))}
+        </>
+      ) : null}
+    </div>
+  );
+}

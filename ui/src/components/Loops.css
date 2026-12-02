@@ -1,0 +1,169 @@
+/* Loops's own styles, scoped to what it draws as Svelte scoped them: from its
+   elements marked data-s="Loops" down to the next part's. */
+@scope ([data-s="Loops"]) to ([data-s]) {
+
+    .loops {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      padding: 8px 16px 12px;
+      height: 100%;
+      overflow-y: auto;
+    }
+    .grid {
+      display: grid;
+      gap: 4px;
+      grid-auto-rows: minmax(48px, 92px);
+      grid-template-rows: 36px;
+      flex: 0 1 auto;
+    }
+    .th {
+      position: relative;
+      height: 36px;
+      white-space: normal;
+      line-height: 14px;
+      padding: 0 4px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+      color: var(--soft);
+      text-align: left;
+    }
+    .th.sel {
+      color: var(--ink);
+    }
+    .th.muted .tname {
+      color: var(--faint);
+    }
+    /* the track's colour sits under its name; the level grows along it */
+    .th::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 2px;
+      background: color-mix(in srgb, var(--tone, transparent) 35%, transparent);
+    }
+    .th.add::after {
+      display: none;
+    }
+    .th.add {
+      justify-content: center;
+    }
+    .tname {
+      overflow: hidden;
+      max-height: 28px;
+      overflow-wrap: anywhere;
+    }
+    @media (pointer: coarse) {
+      .th {
+        height: var(--h-big);
+      }
+    }
+    /* narrow columns: a smaller hand, so a word stays in one piece */
+    @media (max-width: 520px) {
+      .tname {
+        font-size: var(--t-legend);
+        line-height: 12px;
+        letter-spacing: 0;
+      }
+    }
+    .meter {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 2px;
+      background: var(--tone);
+      transform-origin: left;
+      transform: scaleX(0);
+      z-index: 1;
+    }
+    .row {
+      height: auto;
+      padding: 0;
+      border-color: var(--line);
+      color: var(--soft);
+    }
+    .row[aria-pressed="true"] {
+      color: var(--ground);
+    }
+    .cell,
+    .th {
+      -webkit-touch-callout: none;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    .cell {
+      position: relative;
+      height: auto;
+      padding: 6px;
+      border-color: var(--line);
+      overflow: hidden;
+    }
+    /* an empty place is quiet: no frame, no sign, until the hand is over it.
+       Only a set with nothing in it says where to begin. */
+    .cell:not(.filled) {
+      border-color: transparent;
+      background: color-mix(in srgb, var(--ink) 3%, transparent);
+    }
+    .cell:not(.filled):hover,
+    .cell:not(.filled):focus-visible,
+    .cell:not(.filled).sel {
+      border-color: var(--line);
+    }
+    .cell .plus {
+      color: var(--faint);
+      opacity: 0;
+    }
+    .cell:hover .plus,
+    .cell.invite .plus,
+    .cell.sel .plus {
+      opacity: 1;
+    }
+    .rename {
+      width: 100%;
+      height: 100%;
+      min-width: 0;
+      padding: 0 4px;
+      text-align: center;
+    }
+    .cell.filled {
+      border-color: color-mix(in srgb, var(--tone) 45%, transparent);
+      background: color-mix(in srgb, var(--tone) 9%, transparent);
+    }
+    .cell.sel {
+      border-color: var(--ink);
+    }
+    .cell.live {
+      background: color-mix(in srgb, var(--tone) 26%, transparent);
+    }
+    /* told to stop, playing out its bar */
+    .cell.leaving .notes {
+      opacity: 0.45;
+    }
+    .cell.queued {
+      border-style: dashed;
+      border-color: var(--warn);
+    }
+    .notes {
+      position: absolute;
+      inset: 0;
+      color: var(--tone);
+    }
+    /* the part of the loop already played, as a wash that grows with it */
+    .sweep {
+      position: absolute;
+      inset: 0;
+      background: color-mix(in srgb, var(--tone) 22%, transparent);
+      transform-origin: left;
+      pointer-events: none;
+    }
+    .corner {
+      position: absolute;
+      top: 4px;
+      right: 4px;
+    }
+}

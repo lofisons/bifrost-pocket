@@ -1,0 +1,10 @@
+/* Knob's own styles, scoped to what it draws as Svelte scoped them: from its
+   elements marked data-s="kit-Knob" down to the next part's. */
+@scope ([data-s="kit-Knob"]) to ([data-s]) {
+
+    .knob {
+      display: flex;
+      justify-content: center;
+      min-width: 0;
+    }
+}

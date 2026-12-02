@@ -1,0 +1,73 @@
+/* Roll's own styles, scoped to what it draws as Svelte scoped them: from its
+   elements marked data-s="Roll" down to the next part's. */
+@scope ([data-s="Roll"]) to ([data-s]) {
+
+    .roll {
+      height: 100%;
+      overflow: auto;
+      overscroll-behavior: contain;
+    }
+    .sheet {
+      display: flex;
+      min-width: 100%;
+    }
+    .names {
+      position: sticky;
+      left: 0;
+      z-index: 2;
+      width: var(--names);
+      flex: none;
+      background: var(--ground);
+      border-right: 1px solid var(--line);
+    }
+    .name {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      padding-right: 4px;
+      font: var(--tick);
+      color: var(--faint);
+    }
+    .name.root {
+      color: var(--ink);
+    }
+    .grid {
+      position: relative;
+      flex: 1;
+      touch-action: pan-x pan-y;
+      cursor: crosshair;
+      /* a hairline under every row, a line on every beat, a stronger one on every bar */
+      background-image:
+        linear-gradient(to bottom, transparent calc(100% - 1px), var(--line) calc(100% - 1px)),
+        linear-gradient(to right, var(--line) 1px, transparent 1px),
+        linear-gradient(to right, var(--edge) 1px, transparent 1px);
+    }
+    .note {
+      position: absolute;
+      background: var(--tone);
+      cursor: grab;
+      touch-action: none;
+      /* the right edge stretches */
+      border-right: 3px solid color-mix(in srgb, var(--tone) 60%, var(--ground));
+    }
+    @media (pointer: coarse) {
+      .note {
+        border-right-width: 6px;
+      }
+      .name {
+        font: var(--ui);
+      }
+    }
+    .note.held {
+      outline: 1px solid var(--ink);
+    }
+    .head {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 0;
+      width: 1px;
+      background: var(--ink);
+      pointer-events: none;
+    }
+}

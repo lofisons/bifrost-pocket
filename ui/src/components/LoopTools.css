@@ -1,0 +1,30 @@
+/* LoopTools's own styles, scoped to what it draws as Svelte scoped them: from its
+   elements marked data-s="LoopTools" down to the next part's. */
+@scope ([data-s="LoopTools"]) to ([data-s]) {
+
+    .group {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .group.end {
+      margin-left: auto;
+    }
+    .group.wide {
+      flex-basis: 100%;
+      justify-content: flex-end;
+      flex-wrap: wrap;
+    }
+    .mini {
+      height: 24px;
+      min-width: 24px;
+      padding: 0 6px;
+      border-color: var(--line);
+    }
+    @media (pointer: coarse) {
+      .mini {
+        height: 32px;
+        min-width: 32px;
+      }
+    }
+}

@@ -1,6 +1,6 @@
 // lofisounds' drawing, as numbers: where a knob's ticks, ring, travel and
 // needle go, where a fader's travel and cap are, how a keyboard lays out its
-// keys. Pure and framework-free: every adapter (Svelte today, React next)
+// keys. Pure and framework-free: the React components and the showcase
 // draws from these, so the look is one module, tested once.
 //
 // Behaviour (pointer, wheel, keys, typing, ARIA, change and commit) is not
