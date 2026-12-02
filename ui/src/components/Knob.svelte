@@ -133,7 +133,7 @@
     min-width: 0;
   }
   .knob:focus-visible svg {
-    outline: 2px solid var(--fg);
+    outline: 2px solid var(--ink);
     outline-offset: 2px;
   }
   .tick {
@@ -147,22 +147,22 @@
   }
   .travel {
     fill: none;
-    stroke: var(--fg);
+    stroke: var(--ink);
     stroke-width: 1.5;
   }
   .hand {
-    stroke: var(--fg);
+    stroke: var(--ink);
     stroke-width: 2;
   }
   .name {
     font: var(--tick);
-    color: var(--fg-muted);
+    color: var(--soft);
     white-space: nowrap;
     max-width: 100%;
     overflow: hidden;
     text-overflow: ellipsis;
   }
   .name.turning {
-    color: var(--fg);
+    color: var(--ink);
   }
 </style>

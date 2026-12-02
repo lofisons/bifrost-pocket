@@ -88,9 +88,9 @@
     const draw = () => {
       raf = requestAnimationFrame(draw);
       const css = getComputedStyle(canvas);
-      const bg = css.getPropertyValue("--bg").trim();
-      const fg = (app.open ? css.getPropertyValue("--trace").trim() : "") || css.getPropertyValue("--fg").trim();
-      const faint = css.getPropertyValue("--fg-faint").trim();
+      const bg = css.getPropertyValue("--ground").trim();
+      const fg = (app.open ? css.getPropertyValue("--trace").trim() : "") || css.getPropertyValue("--ink").trim();
+      const faint = css.getPropertyValue("--faint").trim();
       g.setTransform(dpr, 0, 0, dpr, 0, 0);
       // the long exposure: the last frames stay, each a little fainter
       g.globalAlpha = still ? 1 : 0.22;
@@ -227,7 +227,7 @@
     right: 16px;
   }
   .quiet {
-    color: var(--fg-muted);
+    color: var(--soft);
   }
   /* the one reading on the screen that is also a control */
   .br {
@@ -261,7 +261,7 @@
     align-items: center;
     gap: 4px;
     padding: 6px;
-    background: var(--bg);
+    background: var(--ground);
     border: 1px solid var(--edge);
   }
   .tempo button {
@@ -277,6 +277,10 @@
     font-variant-numeric: tabular-nums;
   }
   @media (pointer: coarse) {
+    .read {
+      min-height: var(--h-big);
+      align-items: center;
+    }
     .tempo button {
       height: 44px;
       min-width: 44px;

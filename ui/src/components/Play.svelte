@@ -362,7 +362,7 @@
   }
   /* the bar being played, when another is on screen */
   .tool.now {
-    box-shadow: inset 0 -2px 0 var(--fg);
+    box-shadow: inset 0 -2px 0 var(--ink);
   }
   .pages {
     display: inline-flex;
@@ -405,7 +405,7 @@
     height: 32px;
     padding: 0 6px;
     border-color: transparent;
-    color: var(--fg-muted);
+    color: var(--soft);
     text-align: left;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -413,7 +413,7 @@
   }
   .who[aria-pressed="true"] {
     background: none;
-    color: var(--fg);
+    color: var(--ink);
     border-color: var(--line);
   }
   .step {
@@ -439,19 +439,19 @@
     top: 2px;
     width: 4px;
     height: 4px;
-    background: var(--bg);
-    outline: 1px solid var(--fg);
+    background: var(--ground);
+    outline: 1px solid var(--ink);
   }
   /* the step being played: a line at its foot */
   .step.head {
-    box-shadow: inset 0 -2px 0 var(--fg);
+    box-shadow: inset 0 -2px 0 var(--ink);
   }
   .step.head[aria-pressed="true"] {
-    box-shadow: inset 0 -2px 0 var(--bg);
+    box-shadow: inset 0 -2px 0 var(--ground);
   }
   .hint {
     margin: 6px 0 0;
-    color: var(--fg-faint);
+    color: var(--faint);
   }
 
   .veil {
@@ -462,7 +462,7 @@
     height: calc(100% - 52px);
     border: 0;
     padding: 0;
-    background: color-mix(in srgb, var(--bg) 55%, transparent);
+    background: color-mix(in srgb, var(--ground) 55%, transparent);
     cursor: default;
   }
   .sheet {
@@ -475,7 +475,7 @@
     overflow-y: auto;
     display: flex;
     flex-direction: column;
-    background: var(--bg);
+    background: var(--ground);
     border-bottom: 1px solid var(--edge);
     animation: drop var(--dur-fast) var(--ease);
   }
@@ -543,7 +543,7 @@
   }
   .pad .n {
     font: var(--tick);
-    color: var(--fg-muted);
+    color: var(--soft);
   }
   .pad .name {
     font: var(--ui-strong);
@@ -555,23 +555,23 @@
     content: " ·";
   }
   .pad.sel {
-    border-color: var(--fg);
+    border-color: var(--ink);
   }
   .pad.hit {
-    background: var(--fg);
-    color: var(--bg);
-    border-color: var(--fg);
+    background: var(--ink);
+    color: var(--ground);
+    border-color: var(--ink);
     transition: none;
   }
   .pad.hit .n {
-    color: var(--bg);
+    color: var(--ground);
   }
   @media (pointer: coarse) {
     .tool {
-      height: 36px;
+      height: var(--h-big);
     }
     .tool.sq {
-      width: 36px;
+      width: var(--h-big);
     }
     .opt {
       height: 44px;
@@ -579,7 +579,7 @@
     }
     .who,
     .step {
-      height: 38px;
+      height: var(--h-big);
     }
   }
   @media (max-width: 420px) {

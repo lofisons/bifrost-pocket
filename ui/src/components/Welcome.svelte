@@ -51,7 +51,7 @@
     position: fixed;
     inset: 0;
     z-index: 55;
-    background: var(--bg);
+    background: var(--ground);
     display: grid;
     place-items: center;
     padding: 24px 16px;
@@ -84,9 +84,9 @@
     white-space: normal;
   }
   .way.primary {
-    background: var(--fg);
-    border-color: var(--fg);
-    color: var(--bg);
+    background: var(--ink);
+    border-color: var(--ink);
+    color: var(--ground);
   }
   .do {
     font: var(--ui-strong);

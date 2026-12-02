@@ -12,8 +12,10 @@
   const scenes = $derived(app.project?.scenes ?? []);
   const song = $derived(app.project?.song);
   const clips = $derived(song?.clips ?? []);
-  const LANE = 44;
-  const RULER = 24;
+  // a finger needs a clip and the ruler at least 40 high
+  const coarse = typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches;
+  const LANE = coarse ? 48 : 44;
+  const RULER = coarse ? 40 : 24;
   let barW = $state(22);
 
   const songBars = $derived(clips.reduce((m, c) => Math.max(m, c.start + c.bars), 0));
@@ -139,7 +141,7 @@
 
   <div class="body">
     <div class="heads">
-      <div class="corner label">{songBars} bars</div>
+      <div class="corner label" style="height: {RULER}px">{songBars} bars</div>
       {#each tracks as t, ti}
         <div class="head" class:sel={app.track === ti} class:none={hand == null || !t.slots[hand]} style="height: {LANE}px; --id: {trackColor(t)}">
           <button class="plain tname" onclick={() => (app.track = ti)}>{t.name.toLowerCase()}</button>
@@ -149,7 +151,7 @@
 
     <div class="scroll">
       <div class="canvas" style="width: {shownBars * barW}px; height: {RULER + tracks.length * LANE}px">
-        <div class="ruler" onpointerdown={seek} role="slider" tabindex="-1" aria-label="start position" aria-valuenow={startBar + 1}>
+        <div class="ruler" style="height: {RULER}px" onpointerdown={seek} role="slider" tabindex="-1" aria-label="start position" aria-valuenow={startBar + 1}>
           {#each { length: shownBars } as _, b}
             {#if b % 4 === 0}<span class="tick label" style="left: {b * barW}px">{b + 1}</span>{/if}
           {/each}
@@ -273,7 +275,7 @@
     margin-right: 4px;
   }
   .quiet {
-    color: var(--fg-faint);
+    color: var(--faint);
   }
   .foot {
     gap: 4px 8px;
@@ -284,7 +286,7 @@
   select {
     font: inherit;
     color: inherit;
-    background: var(--bg);
+    background: var(--ground);
     border: 1px solid var(--edge);
     border-radius: 0;
     height: 24px;
@@ -323,7 +325,7 @@
     background: var(--hover);
   }
   .tname {
-    height: 20px;
+    height: 100%;
     padding: 0;
     text-align: left;
     overflow: hidden;
@@ -358,7 +360,7 @@
     width: 7px;
     height: 7px;
     margin-left: -3px;
-    background: var(--fg);
+    background: var(--ink);
     clip-path: polygon(0 0, 100% 0, 50% 100%);
   }
   .lane {
@@ -376,16 +378,16 @@
   }
   .clip {
     position: absolute;
-    background: color-mix(in srgb, var(--id) 82%, var(--bg));
-    color: var(--bg);
-    border: 1px solid var(--bg);
+    background: color-mix(in srgb, var(--id) 82%, var(--ground));
+    color: var(--ground);
+    border: 1px solid var(--ground);
     overflow: hidden;
     cursor: grab;
     touch-action: none;
     user-select: none;
   }
   .clip.picked {
-    outline: 1px solid var(--fg);
+    outline: 1px solid var(--ink);
     z-index: 1;
   }
   .clip.ghost {
@@ -405,7 +407,7 @@
     right: 0;
     width: 9px;
     cursor: ew-resize;
-    border-right: 3px solid color-mix(in srgb, var(--bg) 45%, transparent);
+    border-right: 3px solid color-mix(in srgb, var(--ground) 45%, transparent);
     touch-action: none;
   }
   .fades {
@@ -415,7 +417,7 @@
     pointer-events: none;
   }
   .fades polygon {
-    fill: var(--bg);
+    fill: var(--ground);
     opacity: 0.55;
   }
   .play {
@@ -424,7 +426,7 @@
     bottom: 0;
     left: 0;
     width: 1px;
-    background: var(--fg);
+    background: var(--ink);
     pointer-events: none;
     z-index: 2;
   }
@@ -452,7 +454,7 @@
   }
   /* a track with no loop in the section in hand: its lane has nothing to place */
   .head.none .tname {
-    color: var(--fg-faint);
+    color: var(--faint);
   }
   .time {
     font-variant-numeric: tabular-nums;

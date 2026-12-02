@@ -108,7 +108,7 @@
     top: 0;
     height: 58%;
     padding: 0 0 4px;
-    background: var(--bg-subtle);
+    background: var(--screen);
     border-color: var(--edge);
     display: flex;
     align-items: flex-end;
@@ -118,12 +118,12 @@
     touch-action: none;
   }
   .black:hover {
-    background: var(--bg-subtle);
+    background: var(--screen);
   }
   .white.hit,
   .black.hit {
-    background: var(--fg);
-    color: var(--bg);
+    background: var(--ink);
+    color: var(--ground);
     transition: none;
   }
   .mark {
@@ -132,10 +132,10 @@
   }
   .n {
     font: var(--tick);
-    color: var(--fg-muted);
+    color: var(--soft);
     height: 12px;
   }
   .white.hit .n {
-    color: var(--bg);
+    color: var(--ground);
   }
 </style>

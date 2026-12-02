@@ -265,14 +265,14 @@
     align-items: center;
     gap: 6px;
     min-width: 0;
-    color: var(--fg-muted);
+    color: var(--soft);
     text-align: left;
   }
   .th.sel {
-    color: var(--fg);
+    color: var(--ink);
   }
   .th.muted .tname {
-    color: var(--fg-faint);
+    color: var(--faint);
   }
   /* the track's colour sits under its name; the level grows along it */
   .th::after {
@@ -295,11 +295,16 @@
     max-height: 28px;
     overflow-wrap: anywhere;
   }
+  @media (pointer: coarse) {
+    .th {
+      height: var(--h-big);
+    }
+  }
   /* narrow columns: a smaller hand, so a word stays in one piece */
   @media (max-width: 520px) {
     .tname {
-      font-size: 11px;
-      line-height: 14px;
+      font-size: var(--t-legend);
+      line-height: 12px;
       letter-spacing: 0;
     }
   }
@@ -318,10 +323,10 @@
     height: auto;
     padding: 0;
     border-color: var(--line);
-    color: var(--fg-muted);
+    color: var(--soft);
   }
   .row[aria-pressed="true"] {
-    color: var(--bg);
+    color: var(--ground);
   }
   .cell,
   .th {
@@ -340,7 +345,7 @@
      Only a set with nothing in it says where to begin. */
   .cell:not(.filled) {
     border-color: transparent;
-    background: color-mix(in srgb, var(--fg) 3%, transparent);
+    background: color-mix(in srgb, var(--ink) 3%, transparent);
   }
   .cell:not(.filled):hover,
   .cell:not(.filled):focus-visible,
@@ -348,7 +353,7 @@
     border-color: var(--line);
   }
   .cell .plus {
-    color: var(--fg-faint);
+    color: var(--faint);
     opacity: 0;
   }
   .cell:hover .plus,
@@ -368,7 +373,7 @@
     background: color-mix(in srgb, var(--id) 9%, transparent);
   }
   .cell.sel {
-    border-color: var(--fg);
+    border-color: var(--ink);
   }
   .cell.live {
     background: color-mix(in srgb, var(--id) 26%, transparent);
@@ -379,7 +384,7 @@
   }
   .cell.queued {
     border-style: dashed;
-    border-color: var(--yl);
+    border-color: var(--warn);
   }
   .notes {
     position: absolute;

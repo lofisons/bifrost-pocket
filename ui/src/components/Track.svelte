@@ -82,7 +82,7 @@
     display: flex;
     align-items: stretch;
     border-bottom: 1px solid var(--line);
-    min-height: 40px;
+    min-height: 41px;
     min-width: 0;
   }
   .back {
@@ -106,16 +106,16 @@
     gap: 6px;
     padding: 0 8px;
     border-right: 1px solid var(--line);
-    color: var(--fg-muted);
+    color: var(--soft);
   }
   /* the selected track wears its colour as a line, not as a fill: the fill
      belongs to what is switched on */
   .tab[aria-selected="true"] {
     background: none;
-    color: var(--fg);
+    color: var(--ink);
     border-color: transparent;
     border-right-color: var(--line);
-    box-shadow: inset 0 -2px 0 var(--id, var(--fg));
+    box-shadow: inset 0 -2px 0 var(--id, var(--ink));
   }
   .chip {
     width: 6px;
@@ -153,8 +153,8 @@
     gap: 6px;
   }
   .pane.on {
-    background: var(--fg);
-    color: var(--bg);
+    background: var(--ink);
+    color: var(--ground);
   }
   .sec .label {
     color: inherit;

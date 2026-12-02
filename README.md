@@ -29,7 +29,7 @@ Every package is built by one script, on one Linux machine: see [INSTALL.md](INS
 - **Punch effects**, held with a finger: loop, stutter, tape stop, filters, crush, dub echo, frozen reverb.
 - **A song**: one lane per track; click to place a loop, drag to move it. Export the mix, one file per track, MIDI, or a single row as a loop.
 - **Sets** kept on the device, saved to files you own, and three demos to listen to.
-- English and Spanish. A dark theme and a paper one. MIDI controllers. Keyboard for everything.
+- English and Spanish. Light or dark as your system is. MIDI controllers. Keyboard for everything.
 
 The manual is in [guide/GUIDE.md](guide/GUIDE.md).
 
@@ -40,7 +40,7 @@ The manual is in [guide/GUIDE.md](guide/GUIDE.md).
 | `crates/engine` | The audio engine, sequencer and project model. Rust, hand-written DSP, real-time safe, tested. |
 | `crates/app` | Every action a person can take, as JSON in and JSON out. One door for every host. |
 | `crates/web` | The engine as a WebAssembly module with a plain C interface, for an AudioWorklet. |
-| `ui` | The interface (Svelte), drawn with VSGARD. It talks to the engine only through actions. |
+| `ui` | The interface (Svelte), in the lofisons theme. It talks to the engine only through actions. |
 | `desktop` | The desktop shell (Electron) around the same web app. |
 | `android` | The Android shell (a WebView), built by hand with no Android Studio. |
 | `tools` | The scripts that build the sounds, the demos and the icon. |

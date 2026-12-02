@@ -42,7 +42,7 @@
     position: fixed;
     inset: 0;
     z-index: 50;
-    background: color-mix(in srgb, var(--bg) 72%, transparent);
+    background: color-mix(in srgb, var(--ground) 72%, transparent);
     display: flex;
     justify-content: center;
     align-items: flex-start;
@@ -50,7 +50,7 @@
   }
   .sheet {
     width: min(480px, 100%);
-    background: var(--bg);
+    background: var(--ground);
     border: 1px solid var(--edge);
     padding: 16px;
     display: flex;
@@ -79,6 +79,6 @@
     gap: 12px;
   }
   .note {
-    color: var(--fg-muted);
+    color: var(--soft);
   }
 </style>

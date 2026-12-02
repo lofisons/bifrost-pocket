@@ -131,7 +131,7 @@
     border-bottom: 1px solid var(--line);
   }
   .strip.sel .name {
-    color: var(--fg);
+    color: var(--ink);
   }
   .name {
     display: flex;
@@ -139,13 +139,13 @@
     gap: 6px;
     padding: 0;
     text-align: left;
-    color: var(--fg-muted);
+    color: var(--soft);
     overflow: hidden;
     text-overflow: ellipsis;
     min-width: 0;
   }
   .name.off {
-    color: var(--fg-faint);
+    color: var(--faint);
   }
   .chip {
     width: 6px;
@@ -172,7 +172,7 @@
     border-bottom: 0;
   }
   .master .name {
-    color: var(--fg);
+    color: var(--ink);
     font: var(--ui-strong);
   }
   .knobs.wide {

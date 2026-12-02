@@ -400,7 +400,7 @@ export async function openCell(t: number, s: number): Promise<void> {
 
 /** A track's identity colour: stable by id, so it survives other tracks coming and going. */
 export const trackColor = (t: { id: number } | null | undefined): string =>
-  t ? `var(--id-${t.id % 8})` : "var(--fg)";
+  t ? `var(--id-${t.id % 8})` : "var(--ink)";
 
 export async function selectSection(s: number): Promise<void> {
   app.section = s;

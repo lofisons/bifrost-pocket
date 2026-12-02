@@ -89,7 +89,7 @@
     max-width: calc(100vw - 16px);
     display: flex;
     flex-direction: column;
-    background: var(--bg);
+    background: var(--ground);
     border: 1px solid var(--edge);
     visibility: hidden;
   }
@@ -99,7 +99,7 @@
   .title {
     padding: 8px 12px 6px;
     font: var(--tick);
-    color: var(--fg-muted);
+    color: var(--soft);
     border-bottom: 1px solid var(--line);
     white-space: nowrap;
     overflow: hidden;
@@ -123,7 +123,7 @@
     background: var(--hover);
   }
   button:disabled {
-    color: var(--fg-faint);
+    color: var(--faint);
     cursor: default;
   }
   /* what cannot be put back by hand says so with the one red light */
@@ -133,7 +133,7 @@
     width: 6px;
     height: 6px;
     margin-right: 8px;
-    background: var(--rd);
+    background: var(--stop);
     vertical-align: 1px;
   }
   @media (pointer: coarse) {
@@ -142,11 +142,11 @@
     }
   }
   button.on {
-    box-shadow: inset 2px 0 0 var(--fg);
+    box-shadow: inset 2px 0 0 var(--ink);
     font: var(--ui-strong);
   }
   .note {
     font: var(--tick);
-    color: var(--fg-muted);
+    color: var(--soft);
   }
 </style>

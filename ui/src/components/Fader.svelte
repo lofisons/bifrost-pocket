@@ -100,7 +100,7 @@
     outline: none;
   }
   .fader:focus-visible .cap {
-    outline: 2px solid var(--fg);
+    outline: 2px solid var(--ink);
     outline-offset: 2px;
   }
   .groove {
@@ -118,7 +118,7 @@
     left: 9px;
     top: calc(50% - 1px);
     height: 2px;
-    background: var(--fg);
+    background: var(--ink);
   }
   .level {
     position: absolute;
@@ -126,7 +126,7 @@
     right: 9px;
     top: calc(50% + 5px);
     height: 2px;
-    background: var(--id, var(--fg-muted));
+    background: var(--id, var(--soft));
     transform-origin: left;
   }
   .cap {
@@ -135,6 +135,6 @@
     width: 3px;
     height: 20px;
     margin-left: -1px;
-    background: var(--fg);
+    background: var(--ink);
   }
 </style>

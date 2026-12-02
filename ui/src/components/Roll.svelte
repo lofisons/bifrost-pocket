@@ -205,7 +205,7 @@
     z-index: 2;
     width: var(--names);
     flex: none;
-    background: var(--bg);
+    background: var(--ground);
     border-right: 1px solid var(--line);
   }
   .name {
@@ -214,10 +214,10 @@
     justify-content: flex-end;
     padding-right: 4px;
     font: var(--tick);
-    color: var(--fg-faint);
+    color: var(--faint);
   }
   .name.root {
-    color: var(--fg);
+    color: var(--ink);
   }
   .grid {
     position: relative;
@@ -236,7 +236,7 @@
     cursor: grab;
     touch-action: none;
     /* the right edge stretches */
-    border-right: 3px solid color-mix(in srgb, var(--id) 60%, var(--bg));
+    border-right: 3px solid color-mix(in srgb, var(--id) 60%, var(--ground));
   }
   @media (pointer: coarse) {
     .note {
@@ -247,7 +247,7 @@
     }
   }
   .note.held {
-    outline: 1px solid var(--fg);
+    outline: 1px solid var(--ink);
   }
   .head {
     position: absolute;
@@ -255,7 +255,7 @@
     bottom: 0;
     left: 0;
     width: 1px;
-    background: var(--fg);
+    background: var(--ink);
     pointer-events: none;
   }
 </style>

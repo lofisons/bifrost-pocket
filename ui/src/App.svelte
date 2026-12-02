@@ -34,12 +34,6 @@
   let wide = $state(false);
 
   onMount(() => {
-    try {
-      const t = localStorage.getItem("mjolnir.theme");
-      if (t) document.documentElement.dataset.theme = t;
-    } catch {
-      /* private window */
-    }
     const mq = matchMedia("(min-width: 860px)");
     const fit = () => (wide = mq.matches);
     fit();
@@ -240,13 +234,13 @@
   }
   .tab {
     padding: 0 10px;
-    color: var(--fg-muted);
+    color: var(--soft);
   }
   .tab[aria-selected="true"] {
     background: none;
-    color: var(--fg);
+    color: var(--ink);
     border-color: transparent;
-    box-shadow: inset 0 -1px 0 var(--fg);
+    box-shadow: inset 0 -1px 0 var(--ink);
   }
   .work {
     display: grid;
@@ -297,10 +291,10 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-    color: var(--fg-muted);
+    color: var(--soft);
   }
   .sentence.warn {
-    color: var(--fg);
+    color: var(--ink);
   }
   .history {
     display: flex;
@@ -308,7 +302,7 @@
   }
   .slim {
     padding: 0 6px;
-    color: var(--fg-muted);
+    color: var(--soft);
   }
   .primary {
     min-width: 72px;

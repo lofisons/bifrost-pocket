@@ -305,13 +305,13 @@
   }
   .shelves button {
     border: 0;
-    color: var(--fg-muted);
+    color: var(--soft);
     padding: 0 10px;
   }
   .shelves button[aria-selected="true"] {
     background: none;
-    color: var(--fg);
-    box-shadow: inset 0 -1px 0 var(--fg);
+    color: var(--ink);
+    box-shadow: inset 0 -1px 0 var(--ink);
   }
   .shelf {
     display: grid;

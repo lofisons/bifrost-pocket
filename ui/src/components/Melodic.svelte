@@ -324,12 +324,12 @@
     min-width: 2ch;
     text-align: center;
     font: var(--tick);
-    color: var(--fg-muted);
+    color: var(--soft);
     font-variant-numeric: tabular-nums;
   }
   .playbar .unit {
     font: var(--ui);
-    color: var(--fg);
+    color: var(--ink);
   }
 
   .stage {
@@ -345,7 +345,7 @@
     height: 100%;
     border: 0;
     padding: 0;
-    background: color-mix(in srgb, var(--bg) 55%, transparent);
+    background: color-mix(in srgb, var(--ground) 55%, transparent);
     cursor: default;
   }
   .sheet {
@@ -356,7 +356,7 @@
     z-index: 4;
     display: flex;
     flex-direction: column;
-    background: var(--bg);
+    background: var(--ground);
     border-bottom: 1px solid var(--edge);
     animation: drop var(--dur-fast) var(--ease);
   }
@@ -426,19 +426,19 @@
     font: var(--ui-strong);
   }
   .pad.root {
-    border-color: var(--fg);
+    border-color: var(--ink);
   }
   .pad.hit {
-    background: var(--fg);
-    color: var(--bg);
+    background: var(--ink);
+    color: var(--ground);
     transition: none;
   }
   @media (pointer: coarse) {
     .tool {
-      height: 36px;
+      height: var(--h-big);
     }
     .tool.sq {
-      width: 36px;
+      width: var(--h-big);
     }
     .opt {
       height: 44px;

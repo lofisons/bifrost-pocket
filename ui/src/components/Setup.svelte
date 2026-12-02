@@ -23,7 +23,6 @@
 
   const p = $derived(app.project);
   const kinds = $derived(app.info?.catalog.scales ?? []);
-  let theme = $state(document.documentElement.dataset.theme === "paper" ? "paper" : "dark");
   let removing = $state<string | null>(null);
   let countIn = $state(0);
 
@@ -35,15 +34,6 @@
     ["signal.mjolnir", "signal"],
   ];
 
-  function setTheme(t: string) {
-    theme = t;
-    document.documentElement.dataset.theme = t;
-    try {
-      localStorage.setItem("mjolnir.theme", t);
-    } catch {
-      /* private window */
-    }
-  }
   function when(ms: number) {
     const d = (Date.now() - ms) / 1000;
     if (d < 90) return "now";
@@ -163,8 +153,6 @@
     <section>
       <div class="group">{tx("this device")}</div>
       <div class="line wrap">
-        <button aria-pressed={theme === "dark"} onclick={() => setTheme("dark")}>{tx("dark")}</button>
-        <button aria-pressed={theme === "paper"} onclick={() => setTheme("paper")}>{tx("paper")}</button>
         <button onclick={() => (app.help = true)}>{tx("how to play")}</button>
         <span class="label">{tx("language")}</span>
         <button aria-pressed={lang.code === "en"} onclick={() => setLang("en")}>english</button>
@@ -220,7 +208,7 @@
     min-height: 44px;
   }
   .row.open {
-    box-shadow: inset 2px 0 0 var(--fg);
+    box-shadow: inset 2px 0 0 var(--ink);
   }
   .pick {
     flex: 1;

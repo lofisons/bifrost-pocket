@@ -90,15 +90,15 @@
     top: 2px;
     right: 4px;
     font: var(--tick);
-    color: var(--fg-muted);
+    color: var(--soft);
   }
   .key.held {
-    background: var(--fg);
-    color: var(--bg);
-    border-color: var(--fg);
+    background: var(--ink);
+    color: var(--ground);
+    border-color: var(--ink);
   }
   .key.held .n {
-    color: var(--bg);
+    color: var(--ground);
   }
   @media (max-width: 520px) {
     .punch {
