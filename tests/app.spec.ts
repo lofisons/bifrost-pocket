@@ -79,7 +79,7 @@ test("steps write a drum loop; a step shows its level, chance and repeats", asyn
   await expect(page.locator(".detail")).toHaveCount(0);
   const pads = (await page.locator(".pads").boundingBox())!;
   await page.locator(".step").nth(4).click({ button: "right" });
-  await expect(page.locator(".detail .name")).toHaveText(["level", "chance", "repeat"]);
+  await expect(page.locator(".detail .lofi-knob-name")).toHaveText(["level", "chance", "repeat"]);
   expect((await page.locator(".pads").boundingBox())!.y).toBe(pads.y);
   await page.getByRole("button", { name: "done" }).click();
   await expect(page.locator('.step[aria-pressed="true"]')).toHaveCount(4);

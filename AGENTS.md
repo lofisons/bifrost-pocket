@@ -8,18 +8,19 @@ Read `CONTRIBUTING.md` (the bar, the layout, the words), `guide/ARCHITECTURE.md`
 
 `plans/mjolnir-0.5.0/` is the plan for the next release: `spec.md`, three documents beside it, and one ticket per file under `issues/`. How plans and tickets work here is in `plans/README.md`. Decisions that outlive a release are in `plans/adr/`.
 
-The plan is written; little of it is built. Where this file describes how the app *will* be drawn (audio/ui, the theme, `data-mjolnir`), the ticket that brings it in is named: until that ticket is `done`, the code is still as `CONTRIBUTING.md` says.
+0.5.0 was worked to 0.5.0b: what it left is gathered in `plans/mjolnir-0.5.1/README.md`, and the next session starts there.
 
-## audio/ui and ui-sdk (from ticket 04 on)
+## lofisounds and ui-sdk
 
-The interface is drawn with audio/ui (https://www.audio-ui.dev) in Svelte. Before using audio/ui, follow the audio-ui skill (`.agents/skills/audio-ui`, with `design` and `web-audio` beside it), and read https://www.audio-ui.dev/llms.txt. A component's page is https://www.audio-ui.dev/docs/components/base/<name>, and every docs page is also served as markdown (replace `/docs` with `/llm`).
+The interface's audio parts are **lofisounds**, lofisons' own (in the standard's repository, `lofisounds/`): the knob with its ring of ticks, the hairline fader with its level, icons, and the parts it proposes next. Before drawing or changing an audio control, follow the lofisounds skill (`.agents/skills/lofisounds`); the reference with every part drawn and playable is `lofisounds/showcase/index.html` in the standard's repository.
 
-- Components are copied in as Svelte primitives and styled elements with `node tools/audio-ui.mjs <name>` (what audio/ui's CLI, `npx @audio-ui/cli add <name>`, does: it reads the registry and writes the files). They land in `ui/src/components/audio-ui/` (audio parts) and `ui/src/components/ui/` (keys, sheets, menus, on ui-sdk's Svelte package), and are ours to edit. Their look is the lyra style's plain CSS, copied into the app. There is no Tailwind here.
-- The theme is the preset `b3XobEmJ46` (lyra, neutral, Geist Mono with Geist for headings, Remix icons), as tokens in the one global sheet, `ui/src/app.css`. Colours are the theme's tokens and audio/ui's, or the app's bands (`ui/src/lib/bands.ts`): never a raw colour.
-- Before using ui-sdk itself, follow the ui-sdk skill.
-- Mjolnir's own parts carry `data-mjolnir` attributes, which styles, hints, lessons and tests select on: keep them when a part is replaced.
-- Mjolnir's parts meet audio/ui in one place, `ui/src/components/kit/`: thin wrappers that say which variant a use takes.
-- Standards: https://github.com/lofisons/audio-ui-implementations. One step of its checklist does not apply here: the app is not offered to agents as tools (`plans/adr/0003`).
+- lofisounds is copied in with `node tools/lofisounds.mjs <path to the standard's checkout>` into `ui/src/components/lofisounds/` (`core/` the geometry and icons, `primitives/` the headless behaviour on the UI SDK, `svelte/` the components, `lofisounds.css` the look). The copy is ours; a change that is not Mjolnir's alone goes back to lofisounds first.
+- Mjolnir's parts meet lofisounds in one place, `ui/src/components/kit/`: thin wrappers that say Mjolnir's units (0..1), its `data-mjolnir` names and how a gesture becomes one step of undo.
+- The theme is the lofisons theme (Geist Mono with Geist for headings, the neutral palette, square corners), as tokens in the one global sheet, `ui/src/app.css`. Colours are tokens, or the app's bands (`ui/src/lib/bands.ts`): never a raw colour.
+- Before using ui-sdk itself (menus, sheets), follow the ui-sdk skill.
+- Mjolnir's own parts carry `data-mjolnir` attributes, which styles, hints, lessons, controllers and tests select on: keep them when a part is replaced.
+- For design work on modules, `codebase-design` (deep modules, seams); for reviews, `code-review` (standards and spec, apart); for tests first, `tdd`.
+- Standards: https://github.com/lofisons/audio-ui-implementations (to be renamed lofisounds). One step of its checklist does not apply here: the app is not offered to agents as tools (`plans/adr/0003`).
 
 ## Names
 

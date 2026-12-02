@@ -1,19 +1,32 @@
 {
   "version": 2,
   "skills": {
-    "audio-ui": {
-      "source": "ouestlabs/audio-ui",
-      "commit": "20a6f15f0d738be6768e52a94afcc97b76b9ea53",
+    "code-review": {
+      "source": "mattpocock/skills",
+      "commit": "adadb05629fd2a12717e1db6b4aa698116b6c3c9",
       "sourceType": "github",
-      "skillPath": "skills/audio-ui/SKILL.md",
-      "computedHash": "080ccbc759c42ec428721b0103a578b97c2ac443647333c12d921627d689dfb6"
+      "skillPath": "skills/engineering/code-review/SKILL.md",
+      "computedHash": "ce86b40a3d1648a0018b712f0c70704e6c2316b2a9b9e915ab116916a31273dc"
     },
-    "design": {
-      "source": "ouestlabs/audio-ui",
-      "commit": "20a6f15f0d738be6768e52a94afcc97b76b9ea53",
+    "codebase-design": {
+      "source": "mattpocock/skills",
+      "commit": "adadb05629fd2a12717e1db6b4aa698116b6c3c9",
       "sourceType": "github",
-      "skillPath": "skills/design/SKILL.md",
-      "computedHash": "3eb53557e2354b293eb2470b9b913c6d3d86689994adffd0831f5992c772072b"
+      "skillPath": "skills/engineering/codebase-design/SKILL.md",
+      "computedHash": "d40f025dc1b0f2020663260f38f2bcb8d6ed3523afb11e5fda624b01238677e8"
+    },
+    "lofisounds": {
+      "source": "lofisons/audio-ui-implementations",
+      "sourceType": "github",
+      "skillPath": "skills/lofisounds/SKILL.md",
+      "note": "lofisons' own; copied from the standard's repository with each lofisounds update"
+    },
+    "tdd": {
+      "source": "mattpocock/skills",
+      "commit": "adadb05629fd2a12717e1db6b4aa698116b6c3c9",
+      "sourceType": "github",
+      "skillPath": "skills/engineering/tdd/SKILL.md",
+      "computedHash": "e3e0f78ff1c2d52ffefa0378baa1e80e129d359288cf9a56f4e59afcd2aac86c"
     },
     "ui-sdk": {
       "source": "vercel-labs/ui",
@@ -21,13 +34,6 @@
       "sourceType": "github",
       "skillPath": "packages/core/skills/ui-sdk/SKILL.md",
       "computedHash": "7353586d36e12a3895bcec7d6d589ad26a18e7acff95b014ea63ccb12cfafc38"
-    },
-    "web-audio": {
-      "source": "ouestlabs/audio-ui",
-      "commit": "20a6f15f0d738be6768e52a94afcc97b76b9ea53",
-      "sourceType": "github",
-      "skillPath": "skills/web-audio/SKILL.md",
-      "computedHash": "9fd09e3e6beaf2f84ee8e763f46eb1b5b8909798fc87e22a7f477ea441cc5a9b"
     }
   }
 }

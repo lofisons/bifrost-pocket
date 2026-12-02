@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Icon from "./lofisounds/svelte/Icon.svelte";
   import { tx } from "../lib/i18n.svelte";
   // Inside a track: its loop for the section on screen, as steps and pads,
   // or its sound. The way back to the loops is always top left.
@@ -39,7 +40,7 @@
 <div class="track from-right">
   <!-- one line: the way back, the tracks, the section, and the track's sound -->
   <div class="head">
-    <button class="back" aria-label="back to the loops" onclick={() => (app.open = false)}>←<span class="word">loops</span></button>
+    <button class="back" aria-label="back to the loops" onclick={() => (app.open = false)}><Icon name="back" /><span class="word">loops</span></button>
     <div class="tabs" role="tablist" aria-label="tracks">
       {#each tracks as t, i}
         <button
@@ -87,6 +88,9 @@
   }
   .back {
     flex: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
     border: 0;
     border-right: 1px solid var(--line);
     padding: 0 12px 0 16px;

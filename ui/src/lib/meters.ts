@@ -1,7 +1,7 @@
 // Live levels for the meters, outside Svelte's reactivity: the engine's status
 // pushes here about thirty times a second and each meter paints itself from
 // its source, so a moving meter never re-renders the app.
-import type { MeterSource } from "../components/audio-ui/meter/core";
+import type { LevelSource as MeterSource } from "../components/lofisounds/core/level";
 
 const listeners = new Set<() => void>();
 let tracks: number[] = [];

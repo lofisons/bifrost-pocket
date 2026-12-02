@@ -1,0 +1,172 @@
+/* lofisounds: the look of lofisons' audio parts. Hairlines and ink, square
+   corners, a thing's own colour only where it is that thing's (--tone).
+   Every colour is a token of the theme (templates/shared/theme.css) or of
+   its scale; every size is the scale's. The parts are the headless
+   primitives' (audio/ui), found by their data-slot; these rules draw them. */
+
+/* ---------------------------------------------------------------- knob */
+.lofi-knob {
+  position: relative;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+  touch-action: none;
+}
+.lofi-knob-dial {
+  position: relative;
+  width: var(--lofi-knob);
+  height: var(--lofi-knob);
+  cursor: ns-resize;
+}
+.lofi-knob-dial svg {
+  display: block;
+}
+.lofi-knob-thumb {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  outline: none;
+}
+.lofi-knob .tick {
+  stroke: var(--edge);
+  stroke-width: 1;
+}
+.lofi-knob .ring {
+  fill: none;
+  stroke: var(--edge);
+  stroke-width: 1;
+}
+.lofi-knob .travel {
+  fill: none;
+  stroke: var(--tone, var(--ink));
+  stroke-width: 1.5;
+}
+.lofi-knob .needle {
+  stroke: var(--ink);
+  stroke-width: 2;
+}
+/* the ring of ink only for the keyboard */
+.lofi-knob-thumb:has(:focus-visible) {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+.lofi-knob-name {
+  font: var(--legend);
+  color: var(--soft);
+  white-space: nowrap;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* the readout takes the word's place while turning, focused or hovered */
+.lofi-knob-value,
+.lofi-fader [data-slot="fader-value"] {
+  position: absolute;
+  z-index: 2;
+  padding: 1px 4px;
+  font: var(--legend);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  background: var(--ink);
+  color: var(--ground);
+  opacity: 0;
+  pointer-events: none;
+}
+.lofi-knob-value {
+  bottom: 0;
+  left: 50%;
+  translate: -50% 0;
+}
+.lofi-knob:is([data-dragging], :hover, :has(:focus-visible)) .lofi-knob-value,
+.lofi-fader:is(:hover, :has(:focus-visible)) [data-slot="fader-value"],
+.lofi-fader [data-dragging] [data-slot="fader-value"],
+[data-editing] {
+  opacity: 1;
+}
+.lofi-knob:is(:hover, :has(:focus-visible)) .lofi-knob-value[data-editable],
+.lofi-fader:is(:hover, :has(:focus-visible)) [data-slot="fader-value"][data-editable] {
+  pointer-events: auto;
+}
+
+/* ---------------------------------------------------------------- fader */
+.lofi-fader {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 3px;
+  width: 100%;
+  min-width: 64px;
+  min-height: var(--row, var(--h));
+}
+.lofi-fader [data-slot="fader-control"] {
+  position: relative;
+  height: var(--row, var(--h));
+  margin: 0 9px;
+  cursor: ew-resize;
+  touch-action: none;
+}
+.lofi-fader [data-slot="fader-track"] {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 1px;
+  background: var(--edge);
+}
+.lofi-fader [data-slot="fader-indicator"] {
+  position: absolute;
+  top: -0.5px;
+  height: 2px;
+  background: var(--ink);
+}
+.lofi-fader [data-slot="fader-thumb"] {
+  position: absolute;
+  top: 50%;
+  width: 3px;
+  height: 20px;
+  translate: -50% -50%;
+  background: var(--ink);
+  outline: none;
+}
+/* a finger's target is wider than what is drawn */
+.lofi-fader [data-slot="fader-thumb"]::before {
+  content: "";
+  position: absolute;
+  inset: -12px -20px;
+}
+.lofi-fader [data-slot="fader-thumb"]:has(:focus-visible) {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+.lofi-fader [data-slot="fader-value"] {
+  bottom: 14px;
+  left: 50%;
+  translate: -50% 0;
+}
+
+/* ---------------------------------------------------------------- level */
+.lofi-level {
+  display: block;
+  height: 2px;
+  margin: 0 9px;
+  overflow: hidden;
+}
+.lofi-level > span {
+  display: block;
+  height: 100%;
+  background: var(--tone, var(--soft));
+  transform-origin: left;
+  transform: scaleX(0);
+}
+.lofi-level > span[data-clip] {
+  background: var(--stop);
+}
+
+/* ---------------------------------------------------------------- icon */
+.lofi-icon {
+  display: inline-block;
+  flex: none;
+  vertical-align: -3px;
+}

@@ -14,6 +14,7 @@
   import Welcome from "./components/Welcome.svelte";
   import Export from "./components/Export.svelte";
   import Tuner from "./components/Tuner.svelte";
+  import Icon from "./components/lofisounds/svelte/Icon.svelte";
   import LoopShelf from "./components/LoopShelf.svelte";
   import {
     app,
@@ -168,11 +169,11 @@
       </div>
       <button class="plain slim tools" data-mjolnir="tools-tuner" aria-label={tx("tuner")} aria-pressed={app.tuning} onclick={() => (app.tuning = !app.tuning)}>
         <!-- a tuning fork -->
-        <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M5 1.5v6a3 3 0 0 0 6 0v-6M8 10.5v4" /></svg>
+        <Icon name="tuner" />
       </button>
       <div class="history">
-        <button class="plain slim" disabled={!app.project?.history.undo} onclick={() => act({ type: "undo" })}>{tx("undo")}</button>
-        <button class="plain slim" disabled={!app.project?.history.redo} onclick={() => act({ type: "redo" })}>{tx("redo")}</button>
+        <button class="plain slim" aria-label={tx("undo")} title="{tx('undo')} · ctrl z" disabled={!app.project?.history.undo} onclick={() => act({ type: "undo" })}><Icon name="undo" /><span class="word">{tx("undo")}</span></button>
+        <button class="plain slim" aria-label={tx("redo")} title="{tx('redo')} · ctrl shift z" disabled={!app.project?.history.redo} onclick={() => act({ type: "redo" })}><Icon name="redo" /><span class="word">{tx("redo")}</span></button>
       </div>
     </header>
 
@@ -199,10 +200,10 @@
       <span class="sentence" role="status" class:warn={!!app.note}>{sentence}</span>
       <button aria-pressed={app.punch} onclick={() => (app.punch = !app.punch)}>fx</button>
       <button class="lit" aria-pressed={app.project?.record.notes ?? false} onclick={toggleRecord}>
-        <span class="led" class:rd={app.project?.record.notes} class:blink={recording}></span>rec
+        <span class="led" class:rd={app.project?.record.notes} class:blink={recording}></span><Icon name="record" size={12} />rec
       </button>
       <button class="primary lit" data-mjolnir="transport-play" aria-label="play" use:learnable aria-pressed={playing()} onclick={togglePlay}>
-        <span class="led" class:gr={playing()}></span>{playing() ? "stop" : "play"}
+        <span class="led" class:gr={playing()}></span><Icon name={playing() ? "stop" : "play"} size={12} />{playing() ? "stop" : "play"}
       </button>
     </footer>
   </div>
@@ -267,6 +268,21 @@
     position: relative;
     min-height: 0;
     overflow: hidden;
+  }
+  .history button {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .status button {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  @media (max-width: 420px) {
+    .history .word {
+      display: none;
+    }
   }
   .tools {
     display: inline-flex;

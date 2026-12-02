@@ -2,7 +2,7 @@
 
 ## The bar
 
-Simple purpose, simple architecture, simple design, simple implementation. Before adding, ask what can be removed. The interface follows VSGARD: Paper Mono, ink or paper, hairlines, square corners, active means inverted; a track's identity colour tells it apart, signal colours only on an LED beside its word.
+Simple purpose, simple architecture, simple design, simple implementation. Before adding, ask what can be removed. The interface is drawn with lofisounds in the lofisons theme: Geist Mono, light or dark as the system is, hairlines, square corners, active means inverted; a track's band tells it apart, signal colours only on an LED beside its word.
 
 ## Layout
 

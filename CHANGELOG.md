@@ -1,7 +1,10 @@
 # Changelog
 
-## Unreleased (0.5.0)
+## 0.5.0b
 
+The first half of 0.5.0, drawn in lofisons' own parts. What is left of 0.5.0 comes as 0.5.1 (`plans/mjolnir-0.5.1/README.md`).
+
+- **lofisounds**: the knobs with their ring of ticks and the hairline faders are back, now as lofisons' own library of audio parts, on solid ground: drag, wheel, arrows, typing a value and screen readers work the same everywhere, and a fader's level is drawn in the track's colour under it. Icons on play, stop, rec, undo, redo, back and the tuner.
 - **Start a beat** asks for a style (lo-fi, boom bap, trap, drill, house, techno, drum and bass, reggaeton, pop, rock, funk) and plays its beat at once; *empty* is the set it made before. Adding a track then offers the style's bass and keys first.
 - **A shelf of 226 ready-made loops** (beats, bass lines, chords, arps, leads, in thirty genres), placed in the song's key and time: touch one to hear it on the track while the song plays, *keep* writes it as ordinary notes, *next* tries another. From a cell's menu, or *edit* inside a track.
 - **How loud the song is**: under the master, its loudness (LUFS) and peak while it plays; *notes* listens to the song and each track and says what to fix, in English and Spanish.

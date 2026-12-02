@@ -1,4 +1,4 @@
-// Runs every `*.test.mjs` beside a module under ui/src/lib with Node's own
+// Runs every `*.test.mjs` beside a module under ui/src with Node's own
 // test runner. A new test is found by being there: no list is kept by hand.
 import { readdirSync } from "node:fs";
 import { join, relative } from "node:path";
@@ -14,7 +14,7 @@ const walk = (dir) => {
     else if (e.name.endsWith(".test.mjs")) found.push(relative(root, p));
   }
 };
-walk(join(root, "ui/src/lib"));
+walk(join(root, "ui/src"));
 if (found.length === 0) {
   console.error("no *.test.mjs under ui/src/lib");
   process.exit(1);
