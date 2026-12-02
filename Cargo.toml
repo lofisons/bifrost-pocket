@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["crates/lf", "crates/sounds", "crates/engine", "crates/app", "crates/web", "crates/vendor/valkyria-engine", "crates/vendor/freya-engine", "crates/vendor/heimdall"]
+members = ["crates/lf", "crates/sounds", "crates/engine", "crates/app", "crates/web", "crates/vendor/valkyria-engine", "crates/vendor/freya-engine", "crates/vendor/heimdall", "crates/bench"]
 
 [workspace.package]
 version = "0.4.0"

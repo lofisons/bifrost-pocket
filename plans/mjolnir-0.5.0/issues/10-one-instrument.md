@@ -8,7 +8,7 @@ The piano's recordings leave the wasm module: a separate file fetched on the fir
 
 **Blocked by:** 09a
 
-**Status:** ready-for-agent
+**Status:** in-progress
 
 **Spec:** `../spec.md`
 
@@ -18,3 +18,20 @@ The piano's recordings leave the wasm module: a separate file fetched on the fir
 - [ ] The three demos open and sound as before
 - [ ] The wasm module is not more than 1 MB larger than before; the piano file is fetched once and works offline afterwards
 - [ ] A set with a kit and eight instrument tracks plays on the reference phone without a dropped block for a minute
+
+## Comments
+
+**Measured first** (this ticket's first step). `crates/bench` is the budget's load: a kit playing sixteenths and eight tracks of the instrument, each holding a four-note chord (Soft Felt, Warm Pad, Deep Sub, Super Saw, Jazz Organ, Tine Tremolo, Glass Pluck, Night Strings), each program's own reverb off as it is while sending to the room, 48 kHz, blocks of 128. `cargo run --release -p mjolnir-bench --example bench` runs it natively; `node scripts/bench-wasm.mjs` builds it as WebAssembly and times it in Node's V8 (the engine the app's worklet runs in); `--example programs` prints what each of the 48 programs costs alone, with and without its effects.
+
+On the machine this ran on (a cloud container, one core of an Intel Xeon at 2.3 GHz, slower per core than a typical desktop):
+
+| | kit + 1 track | kit + 8 tracks | budget |
+|---|---|---|---|
+| native | 0.9 % | 10.3 % | — |
+| WebAssembly (V8) | 1.2 % | **20.3 %** | desktop 15 %, phone 50 % |
+
+What it says: the cost is in the voices, not in the effects (each program's effects add 0 to 0.3 points; Super Saw and Warm Pad, with their unison stacks, cost 2 to 2.4 % natively each; the felt piano 0.8 %; organs 0.3 to 0.7 %). So the spec's fallbacks help little at four notes a track: capping polyphony at 8 changes nothing for a four-note chord, and limiting effects to two saves under a point. What would help: capping unison on a phone (the stacks are where the cost is).
+
+**Not measured: the reference phone and a real desktop.** A 2.3 GHz server core is not the spec's desktop, and the 50 % budget is for a mid-range Android of 2022, which by the usual ratios runs this kind of code two to four times slower than this core: from 40 % to 80 %. That is the number that decides whether to go on, and it needs a person with the phone: open the built app's bench page (or run `scripts/bench-wasm.mjs`'s module in the phone's browser) and write the number here. Until then this ticket stays in progress, as its first line asks.
+
+The integration (the instrument on every melodic track, the shelf, old sounds, the piano file out of the module) is not started: the module with the instrument and the piano is 15.6 MB against today's 8.6 MB, so moving the piano out is required either way.

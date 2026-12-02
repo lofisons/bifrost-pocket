@@ -1,0 +1,14 @@
+[package]
+name = "mjolnir-bench"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "What a song with a kit and eight instrument tracks costs: natively, and as WebAssembly timed by a page or by Node"
+publish = false
+
+[lib]
+crate-type = ["rlib", "cdylib"]
+
+[dependencies]
+mjolnir-sounds = { path = "../sounds" }
+valkyria-engine = { path = "../vendor/valkyria-engine" }
