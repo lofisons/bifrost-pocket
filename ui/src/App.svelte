@@ -200,7 +200,7 @@
       <span class="sentence" role="status" class:warn={!!app.note}>{sentence}</span>
       <button aria-pressed={app.punch} onclick={() => (app.punch = !app.punch)}>fx</button>
       <button class="lit" aria-pressed={app.project?.record.notes ?? false} onclick={toggleRecord}>
-        <span class="led" class:rd={app.project?.record.notes} class:blink={recording}></span><Icon name="record" size={12} />rec
+        <span class="led" class:rd={app.project?.record.notes} class:blink={recording}></span>rec
       </button>
       <button class="primary lit" data-mjolnir="transport-play" aria-label="play" use:learnable aria-pressed={playing()} onclick={togglePlay}>
         <span class="led" class:gr={playing()}></span><Icon name={playing() ? "stop" : "play"} size={12} />{playing() ? "stop" : "play"}

@@ -15,3 +15,8 @@ this folder.
 | `fader/core.ts` | the fader: drag, jump to a click, keys, editable value | `fader/svelte/` |
 
 They pin `@ui-sdk/core` and `@ui-sdk/svelte` at `0.1.0-beta.17`.
+
+## Changed here
+
+- `fader/core.ts` takes a `scale` (as the knob does): a fader's travel can be a taper, so a level is set in dB on a fader that spends its length where the ear needs it.
+- The knob's public state carries `percent` and `anchorPercent`, and the fader's `share`: lofisounds draws from the primitive's own state, so the drawing and the behaviour never disagree (a draft mid-drag, a log scale, a clamped value).

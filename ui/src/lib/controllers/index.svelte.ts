@@ -163,7 +163,7 @@ export function learnable(node: HTMLElement) {
       props: {
         x: e.clientX,
         y: e.clientY,
-        title: node.getAttribute("aria-label") ?? to.part,
+        title: node.dataset.label ?? node.getAttribute("aria-label") ?? to.part,
         name: "learn-menu",
         items: [
           { label: "learn", note: "move a knob or press a key", pick: () => learn(to) },

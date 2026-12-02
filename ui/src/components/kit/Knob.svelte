@@ -13,6 +13,7 @@
     size = 44,
     reset = undefined as number | undefined,
     bipolar = false,
+    showValue = false,
     format = undefined as ((v: number) => string) | undefined,
     range = [0, 100] as [number, number],
     onchange,
@@ -26,6 +27,8 @@
     size?: number;
     reset?: number;
     bipolar?: boolean;
+    /** The value under the word at rest. */
+    showValue?: boolean;
     format?: (v: number) => string;
     range?: [number, number];
     onchange: (v: number) => void;
@@ -33,27 +36,12 @@
     onend?: () => void;
   } = $props();
 
-  let turning = false;
   const [lo, hi] = $derived(range);
   const toUnit = (v: number) => lo + v * (hi - lo);
   const fromUnit = (u: number) => Math.min(1, Math.max(0, (u - lo) / (hi - lo)));
-
-  function change(u: number, details: { reason?: string }) {
-    if (!turning) {
-      turning = true;
-      onstart();
-    }
-    onchange(fromUnit(u));
-    if (details.reason === "keyboard" || details.reason === "wheel" || details.reason === "reset") end();
-  }
-  function end() {
-    if (!turning) return;
-    turning = false;
-    onend();
-  }
 </script>
 
-<div class="knob" use:learnable data-mjolnir={name ?? `knob-${label}`} data-value={value.toFixed(3)} aria-label={label}>
+<div class="knob" use:learnable data-mjolnir={name ?? `knob-${label}`} data-value={value.toFixed(3)} data-label={label}>
   <LofiKnob
     value={toUnit(value)}
     min={lo}
@@ -62,9 +50,11 @@
     anchor={bipolar ? toUnit(0.5) : undefined}
     {label}
     {size}
+    {showValue}
     format={(u: number) => (format ? format(fromUnit(u)) : `${Math.round(u)}`)}
-    onValueChange={change}
-    onValueCommitted={end}
+    onGestureStart={onstart}
+    onValueChange={(u: number) => onchange(fromUnit(u))}
+    onValueCommitted={onend}
   />
 </div>
 

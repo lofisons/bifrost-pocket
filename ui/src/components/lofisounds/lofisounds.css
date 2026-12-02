@@ -12,26 +12,29 @@
   align-items: center;
   gap: 2px;
   min-width: 0;
-  touch-action: none;
 }
-.lofi-knob-dial {
+.lofi-knob [data-slot="knob-control"] {
   position: relative;
   width: var(--lofi-knob);
   height: var(--lofi-knob);
   cursor: ns-resize;
+  touch-action: none;
 }
-.lofi-knob-dial svg {
+.lofi-knob [data-slot="knob-control"] svg {
   display: block;
 }
-.lofi-knob-thumb {
+.lofi-knob [data-slot="knob-thumb"] {
   position: absolute;
   inset: 0;
   border-radius: 50%;
   outline: none;
 }
 .lofi-knob .tick {
-  stroke: var(--edge);
+  stroke: var(--line);
   stroke-width: 1;
+}
+.lofi-knob .tick.long {
+  stroke: var(--edge);
 }
 .lofi-knob .ring {
   fill: none;
@@ -48,7 +51,7 @@
   stroke-width: 2;
 }
 /* the ring of ink only for the keyboard */
-.lofi-knob-thumb:has(:focus-visible) {
+.lofi-knob [data-slot="knob-thumb"]:has(:focus-visible) {
   outline: 2px solid var(--ink);
   outline-offset: 2px;
 }
@@ -60,8 +63,8 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
-/* the readout takes the word's place while turning, focused or hovered */
-.lofi-knob-value,
+/* the readout: over the word while turning, focused, or under a pointer that can hover */
+.lofi-knob [data-slot="knob-value"],
 .lofi-fader [data-slot="fader-value"] {
   position: absolute;
   z-index: 2;
@@ -74,20 +77,24 @@
   opacity: 0;
   pointer-events: none;
 }
-.lofi-knob-value {
-  bottom: 0;
+.lofi-knob [data-slot="knob-value"] {
+  top: calc(var(--lofi-knob) + 2px);
   left: 50%;
   translate: -50% 0;
 }
-.lofi-knob:is([data-dragging], :hover, :has(:focus-visible)) .lofi-knob-value,
-.lofi-fader:is(:hover, :has(:focus-visible)) [data-slot="fader-value"],
-.lofi-fader [data-dragging] [data-slot="fader-value"],
-[data-editing] {
+.lofi-knob:is([data-dragging], :has(:focus-visible)) [data-slot="knob-value"],
+.lofi-fader:is(:has([data-dragging]), :has(:focus-visible)) [data-slot="fader-value"],
+.lofi-knob [data-slot="knob-value"][data-editing],
+.lofi-fader [data-slot="fader-value"][data-editing] {
   opacity: 1;
-}
-.lofi-knob:is(:hover, :has(:focus-visible)) .lofi-knob-value[data-editable],
-.lofi-fader:is(:hover, :has(:focus-visible)) [data-slot="fader-value"][data-editable] {
   pointer-events: auto;
+}
+@media (hover: hover) {
+  .lofi-knob:hover [data-slot="knob-value"],
+  .lofi-fader:hover [data-slot="fader-value"] {
+    opacity: 1;
+    pointer-events: auto;
+  }
 }
 
 /* ---------------------------------------------------------------- fader */
@@ -117,7 +124,7 @@
 }
 .lofi-fader [data-slot="fader-indicator"] {
   position: absolute;
-  top: -0.5px;
+  top: -1px;
   height: 2px;
   background: var(--ink);
 }
@@ -140,29 +147,78 @@
   outline: 2px solid var(--ink);
   outline-offset: 2px;
 }
+/* the fader's readout stays at its end, clear of the cap and of the row above */
+.lofi-fader [data-slot="fader"] {
+  position: relative;
+}
 .lofi-fader [data-slot="fader-value"] {
-  bottom: 14px;
-  left: 50%;
-  translate: -50% 0;
+  right: 0;
+  top: 50%;
+  translate: 0 -50%;
+}
+
+/* unity: where 0 dB is, a tick through the groove */
+.lofi-fader [data-slot="fader-track"]::after {
+  content: "";
+  display: var(--lofi-unity-shown, none);
+  position: absolute;
+  left: calc(var(--lofi-unity, 0) * 100%);
+  top: -4px;
+  width: 1px;
+  height: 9px;
+  background: var(--edge);
+}
+.lofi-knob-at-rest {
+  font: var(--legend);
+  color: var(--faint);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
 /* ---------------------------------------------------------------- level */
 .lofi-level {
+  position: relative;
   display: block;
   height: 2px;
   margin: 0 9px;
-  overflow: hidden;
 }
-.lofi-level > span {
+.lofi-level > .peak {
+  position: absolute;
+  top: 0;
+  width: 1px;
+  height: 100%;
+  background: var(--ink);
+}
+/* a clip stays lit until it is touched */
+.lofi-level > .clip {
+  position: absolute;
+  right: -9px;
+  top: -2px;
+  width: 6px;
+  height: 6px;
+  background: var(--stop);
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+}
+.lofi-level > .clip::before {
+  content: "";
+  position: absolute;
+  inset: -16px;
+}
+/* gain reduction: drawn from the right, in ink */
+.lofi-level[data-from="right"] > .bar {
+  transform-origin: right;
+  background: var(--ink);
+}
+.lofi-level > .bar {
   display: block;
   height: 100%;
   background: var(--tone, var(--soft));
   transform-origin: left;
   transform: scaleX(0);
 }
-.lofi-level > span[data-clip] {
-  background: var(--stop);
-}
+
 
 /* ---------------------------------------------------------------- icon */
 .lofi-icon {

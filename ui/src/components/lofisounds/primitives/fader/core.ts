@@ -7,9 +7,11 @@ import {
 import {
   clamp,
   fractionOf,
+  type NumberScale,
   numberFormatter,
   scrubTo,
   stepBy,
+  valueAt,
   stepFromKey,
 } from "@ui-sdk/core/number";
 import {
@@ -60,6 +62,8 @@ export interface FaderPrimitiveOptions {
   orientation?: FaderOrientation;
   /** @default 1 */
   step?: number;
+  /** How the value maps onto the travel: "linear", "log", or a taper of your own (lofisounds: a fader in dB). Keys still step in the value's own unit. */
+  scale?: NumberScale;
   /** The controlled value; leave it out for the fader to hold its own. */
   value?: number;
 }
@@ -81,6 +85,7 @@ export interface FaderState {
   name: string | undefined;
   orientation: FaderOrientation;
   step: number;
+  scale: NumberScale;
   /** The value the app holds, or the fader's own. */
   value: number;
 }
@@ -114,7 +119,7 @@ const range = (state: FaderState) => ({
 
 /** The share of the travel `value` sits at, 0 to 100. */
 const shareOf = (state: FaderState, value: number) =>
-  fractionOf(value, state) * 100;
+  fractionOf(value, state, state.scale) * 100;
 
 const resetValue = (state: FaderState) =>
   state.defaultValue ?? state.min + (state.max - state.min) / 2;
@@ -182,7 +187,7 @@ function valueUnder(
   }
   return onGrid(
     state,
-    state.min + clamp(share, 0, 1) * (state.max - state.min)
+    valueAt(clamp(share, 0, 1), state, state.scale)
   );
 }
 
@@ -195,6 +200,8 @@ export interface FaderPublicState {
   min: number;
   orientation: FaderOrientation;
   value: number;
+  /** Where the value sits on the travel, 0..1, on the fader's scale. */
+  share: number;
 }
 
 const publicState = (state: FaderState): FaderPublicState => {
@@ -207,6 +214,7 @@ const publicState = (state: FaderState): FaderPublicState => {
     min: view.min,
     orientation: view.orientation,
     value: view.value,
+    share: view.share / 100,
   };
 };
 
@@ -311,6 +319,7 @@ function stateOf(options: FaderPrimitiveOptions) {
     name: options.name,
     orientation: options.orientation ?? "vertical",
     step: options.step ?? 1,
+    scale: options.scale ?? "linear",
   } satisfies Partial<FaderState>;
 }
 
@@ -472,6 +481,7 @@ export const fader: FaderPrimitive = definePrimitive({
     onValueChange: "callback",
     onValueCommitted: "callback",
     orientation: "string",
+    scale: "value",
     step: "number",
     value: "number",
   },

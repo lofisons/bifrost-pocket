@@ -35,7 +35,7 @@ level and icons, and icons on the transport, undo, redo, the tuner and back.
 | Ticket | Blocked by | Note |
 |---|---|---|
 | [06b every part named](../mjolnir-0.5.0/issues/06b-every-part-named.md) | — | `data-mjolnir` on every interactive element, tests by it, keys and sheets on ui-sdk. |
-| [07 surfaces](../mjolnir-0.5.0/issues/07-surfaces-on-audio-ui.md) | — | Now: **extract** Mjolnir's keys, roll, timeline, pads, scope and tuner into lofisounds (the look stays; behaviour on primitives), and use them back from there. |
+| [07 surfaces](../mjolnir-0.5.0/issues/07-surfaces-on-audio-ui.md) | — | Now: **extract** Mjolnir's keys, roll, timeline, pads, scope and tuner into lofisounds (the look stays; behaviour on primitives), and use them back from there, with what the DAW review asked of each (lofisounds `ROADMAP.md`, "What a DAW asks of each part"): velocity, scale shading, C names, playhead, zoom, ghosts, Hz and A4 on the tuner, a scope trigger. |
 | [09b Volundr's crates](../mjolnir-0.5.0/issues/09b-vendor-volundr.md) | access to lofisons/volundr | The session could not attach that repository. |
 | [11 four knobs](../mjolnir-0.5.0/issues/11-sound-knobs.md) | 10 | The XY pad is a lofisounds proposal: draw it there first. |
 | [12 sampler](../mjolnir-0.5.0/issues/12-sampler.md) | 09b, 07 | The waveform with handles is a lofisounds proposal. |

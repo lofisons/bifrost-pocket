@@ -320,6 +320,10 @@ export interface KnobPublicState {
   max: number;
   min: number;
   value: number;
+  /** Where the value sits on the travel, 0..1, on the knob's scale: what a drawing turns by. */
+  percent: number;
+  /** Where the travel is drawn from, 0..1 (0 without an anchor). */
+  anchorPercent: number;
 }
 
 /** What the arcs read: the knob's state and the `d` of their path. */
@@ -337,6 +341,8 @@ const publicState = (state: KnobState): KnobPublicState => {
     max: view.max,
     min: view.min,
     value: view.value,
+    percent: view.percent,
+    anchorPercent: view.anchorPercent,
   };
 };
 

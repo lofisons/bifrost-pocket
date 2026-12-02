@@ -6,7 +6,11 @@
 // Behaviour (pointer, wheel, keys, typing, ARIA, change and commit) is not
 // here: it is the headless primitives' (audio/ui's, on the UI SDK).
 
-/** The knob's sweep: the headless knob's own, so the needle it turns and the travel drawn agree. */
+/**
+ * The knob's sweep: the headless knob's own (its START_ANGLE, 216°, is −144°
+ * from twelve o'clock; its SWEEP_ANGLE is 288°), so the thumb it turns and
+ * the travel drawn agree. A test reads the primitive and checks it.
+ */
 export const SWEEP = 288;
 export const START = -144;
 
@@ -20,12 +24,14 @@ const polar = (c: number, deg: number, r: number): Point => {
 export type KnobDrawing = {
   size: number;
   ring: { c: number; r: number };
-  /** Eleven ticks: the ends and the middle long. */
+  /** Eleven ticks (the ends and the middle long); a knob under 36 px keeps the three long ones. */
   ticks: { from: Point; to: Point; long: boolean }[];
   /** The travel so far, from the anchor to the value: an SVG path, empty at the anchor. */
   travel: string;
-  /** The needle, pointing at the value. */
+  /** The needle, pointing at the value: for a drawing that does not turn. */
   needle: { from: Point; to: Point };
+  /** The needle pointing straight up: for a thumb the primitive turns. */
+  needleUp: { from: Point; to: Point };
 };
 
 /**
@@ -33,14 +39,16 @@ export type KnobDrawing = {
  * `anchor` (0 for most, 0.5 for a pan).
  */
 export function knob(size: number, fraction: number, anchor = 0): KnobDrawing {
-  const f = Math.min(1, Math.max(0, fraction));
+  const f = Number.isFinite(fraction) ? Math.min(1, Math.max(0, fraction)) : 0;
+  anchor = Number.isFinite(anchor) ? Math.min(1, Math.max(0, anchor)) : 0;
   const c = size / 2;
   const r = size / 2 - 7;
   const at = (x: number) => START + SWEEP * x;
+  // a small knob keeps only its three long ticks: eleven would be a sunburst
   const ticks = Array.from({ length: 11 }, (_, i) => {
     const long = i === 0 || i === 5 || i === 10;
-    return { from: polar(c, at(i / 10), r + 3), to: polar(c, at(i / 10), r + (long ? 7 : 5.5)), long };
-  });
+    return { from: polar(c, at(i / 10), r + (long ? 3 : 3.5)), to: polar(c, at(i / 10), r + (long ? 7 : 5)), long };
+  }).filter((t) => t.long || size >= 36);
   const [lo, hi] = f < anchor ? [f, anchor] : [anchor, f];
   let travel = "";
   if (hi - lo > 1e-4) {
@@ -49,31 +57,49 @@ export function knob(size: number, fraction: number, anchor = 0): KnobDrawing {
     const large = (hi - lo) * SWEEP > 180 ? 1 : 0;
     travel = `M${x0.toFixed(2)} ${y0.toFixed(2)} A${r} ${r} 0 ${large} 1 ${x1.toFixed(2)} ${y1.toFixed(2)}`;
   }
-  return { size, ring: { c, r }, ticks, travel, needle: { from: polar(c, at(f), r * 0.2), to: polar(c, at(f), r - 3) } };
-}
-
-/** Where a value sits on its travel (0..1): evenly, or by ratio for a log scale (frequencies). */
-export function fractionOf(value: number, min: number, max: number, scale: "linear" | "log" = "linear"): number {
-  if (max === min) return 0;
-  const f = scale === "log" && min > 0 ? Math.log(value / min) / Math.log(max / min) : (value - min) / (max - min);
-  return Math.min(1, Math.max(0, f));
+  return { size, ring: { c, r }, ticks, travel, needle: { from: polar(c, at(f), r * 0.2), to: polar(c, at(f), r - 1.5) }, needleUp: { from: [c, c - r * 0.2], to: [c, c - r + 1.5] } };
 }
 
 /** The knob size a use asks for, made fit for a finger on a touch screen. */
 export const knobSize = (asked: number, coarse: boolean) => (coarse ? Math.max(44, asked) : asked);
 
-/** A horizontal fader's travel and cap, as shares of its length (0..1), and its meter's. */
-export const fader = (fraction: number, level?: number) => ({
-  travel: Math.min(1, Math.max(0, fraction)),
-  cap: Math.min(1, Math.max(0, fraction)),
-  level: level === undefined ? undefined : Math.min(1, Math.max(0, level)),
-});
-
-/** A level in dB as a share of a meter's length: −60 dB at 0, 0 dB at 0.9, +6 at the top. */
+/**
+ * A level in dB as a share of a meter's length, on the curve of IEC
+ * 60268-18 (the digital peak meter's): little room below −40, most of it in
+ * the last 20 dB where a mix is judged. 0 dB sits at 0.9; +6 at the top.
+ */
 export function levelShare(db: number): number {
-  if (!Number.isFinite(db) || db <= -60) return 0;
-  return db <= 0 ? (0.9 * (db + 60)) / 60 : Math.min(1, 0.9 + (0.1 * db) / 6);
+  if (!Number.isFinite(db) || db <= -70) return 0;
+  if (db > 0) return Math.min(1, 0.9 + (0.1 * db) / 6);
+  const pct =
+    db < -60 ? (db + 70) * 0.25 :
+    db < -50 ? (db + 60) * 0.5 + 2.5 :
+    db < -40 ? (db + 50) * 0.75 + 7.5 :
+    db < -30 ? (db + 40) * 1.5 + 15 :
+    db < -20 ? (db + 30) * 2 + 30 :
+    (db + 20) * 2.5 + 50;
+  return (0.9 * pct) / 100;
 }
+
+/** The marks of a level's scale, as their dB and where they sit. */
+export const levelMarks = (dbs: number[] = [-40, -20, -12, -6, 0]) => dbs.map((db) => ({ db, share: levelShare(db) }));
+
+/**
+ * A fader that sets a level in dB, on a square-law travel (gain = k × p²,
+ * the usual audio taper): `scale` for the headless fader, its `min` and
+ * `max` in dB, and where 0 dB (unity) sits on the travel. `k` is the gain at
+ * the top (1.5 is +3.5 dB above unity at the top, Mjolnir's).
+ */
+export function dbTaper(k = 1, floor = -60) {
+  const to = (db: number) => Math.sqrt(Math.pow(10, Math.max(floor, db) / 20) / k);
+  const from = (p: number) => (p <= 0 ? floor : Math.max(floor, 20 * Math.log10(k * p * p)));
+  const max = 20 * Math.log10(k);
+  const lo = to(floor);
+  return { scale: { to, from }, min: floor, max, unity: (to(0) - lo) / (to(max) - lo) };
+}
+
+/** A level in dB as it is read: "−3.5", "0.0", "+1.2", and "−∞" at the floor. */
+export const dbText = (db: number, floor = -60) => (db <= floor ? "−∞" : `${db > 0.05 ? "+" : db < -0.05 ? "−" : ""}${Math.abs(db).toFixed(1)}`);
 
 const WHITE = [0, 2, 4, 5, 7, 9, 11];
 /**

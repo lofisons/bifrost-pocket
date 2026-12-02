@@ -1,59 +1,50 @@
 <script lang="ts">
-  // Mjolnir's fader: lofisounds' fader on a 0..1 scale with the meter of what
-  // it sets, named for hints, tests and controllers. One gesture is one step of undo.
+  // Mjolnir's fader: lofisounds' fader in dB on the engine's own law (gain =
+  // k × v², v the 0..1 level Mjolnir keeps: 1.4 on a track, 1.5 on the
+  // master), with unity marked and the meter of what it sets. Named for
+  // hints, tests and controllers. One gesture is one step of undo.
   import { learnable } from "../../lib/controllers/index.svelte";
   import LofiFader from "../lofisounds/svelte/Fader.svelte";
+  import { dbTaper, dbText } from "../lofisounds/core/geometry";
   import type { LevelSource } from "../lofisounds/core/level";
 
   let {
     value,
     label,
     name = undefined as string | undefined,
-    reset = undefined as number | undefined,
+    k = 1.4,
     meter = undefined as LevelSource | undefined,
     onchange,
     onstart = () => {},
     onend = () => {},
   }: {
+    /** 0..1, as the engine keeps it. */
     value: number;
     label: string;
     name?: string;
-    reset?: number;
+    /** The gain at the top of the travel. */
+    k?: number;
     meter?: LevelSource;
     onchange: (v: number) => void;
     onstart?: () => void;
     onend?: () => void;
   } = $props();
 
-  let moving = false;
-  function change(u: number, details: { reason?: string }) {
-    if (!moving) {
-      moving = true;
-      onstart();
-    }
-    onchange(Math.min(1, Math.max(0, u / 100)));
-    if (details.reason === "keyboard" || details.reason === "wheel" || details.reason === "reset") end();
-  }
-  function end() {
-    if (!moving) return;
-    moving = false;
-    onend();
-  }
+  const taper = $derived(dbTaper(k));
+  const db = $derived(taper.scale.from(value));
 </script>
 
-<div class="fader" use:learnable data-mjolnir={name ?? `fader-${label}`} data-value={value.toFixed(3)} aria-label={label}>
+<div class="fader" use:learnable data-mjolnir={name ?? `fader-${label}`} data-value={value.toFixed(3)} data-db={db.toFixed(1)} data-label={label}>
   <LofiFader
-    value={value * 100}
-    min={0}
-    max={100}
-    step={0.1}
-    largeStep={10}
-    defaultValue={reset === undefined ? undefined : reset * 100}
+    value={db}
+    {taper}
+    defaultValue={0}
     {label}
     level={meter}
-    format={(u: number) => `${Math.round(u)}`}
-    onValueChange={change}
-    onValueCommitted={end}
+    format={(d: number) => `${dbText(d)} dB`}
+    onGestureStart={onstart}
+    onValueChange={(d: number) => onchange(Math.min(1, Math.max(0, d <= taper.min ? 0 : taper.scale.to(d))))}
+    onValueCommitted={onend}
   />
 </div>
 
