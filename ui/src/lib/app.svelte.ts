@@ -51,6 +51,8 @@ export const app = $state({
   /** The punch strip is out. */
   punch: false,
   help: false,
+  /** The tuner is open over the face. */
+  tuning: false,
   /** The first time: a choice between a blank set and a finished piece. */
   welcome: false,
   /** Connected MIDI controllers. */

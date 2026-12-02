@@ -40,6 +40,8 @@ fn hash01(a: u64, b: u64) -> f32 {
 pub type Garbage = Box<dyn Any + Send>;
 
 pub enum Command {
+    /// Open, close or set the tuner.
+    Tuner(crate::tuner::TunerSettings),
     /// Hold or let go a punch effect over the whole mix.
     Punch {
         kind: crate::space::PunchKind,
@@ -171,6 +173,8 @@ pub struct SharedStatus {
     lufs: AtomicU32,
     lufs_short: AtomicU32,
     true_peak: AtomicU32,
+    /// The tuner's last reading: Hz, note, cents, string.
+    tuner: [AtomicU32; 4],
     /// Effective (automated) macro values for each track, for animated knobs.
     macros: [[AtomicU32; 7]; MAX_TRACKS],
     pub sample_rate: AtomicU32,
@@ -234,6 +238,7 @@ impl SharedStatus {
             lufs: AtomicU32::new((-120.0f32).to_bits()),
             lufs_short: AtomicU32::new((-120.0f32).to_bits()),
             true_peak: AtomicU32::new((-120.0f32).to_bits()),
+            tuner: std::array::from_fn(|_| AtomicU32::new(0)),
             macros: std::array::from_fn(|_| std::array::from_fn(|_| AtomicU32::new(0))),
             sample_rate: AtomicU32::new(48000),
         }
@@ -250,6 +255,11 @@ impl SharedStatus {
     }
     pub fn master_level(&self) -> f32 {
         f32::from_bits(self.master_level.load(Ordering::Relaxed))
+    }
+    /// The tuner's last reading.
+    pub fn tuner(&self) -> crate::tuner::Reading {
+        let f = |i: usize| f32::from_bits(self.tuner[i].load(Ordering::Relaxed));
+        crate::tuner::Reading { hz: f(0), note: f(1) as u8, cents: f(2), string: f(3) as u8 }
     }
     /// Integrated loudness, short-term loudness and true peak, as last measured.
     pub fn loudness(&self) -> (f32, f32, f32) {
@@ -410,6 +420,7 @@ pub struct Engine {
     tracks: Vec<Box<TrackRuntime>>,
     master: MasterBus,
     loudness: crate::loudness::LiveLoudness,
+    tuner: Box<crate::tuner::TunerPath>,
     space: crate::space::Space,
     pump: crate::space::Pump,
     pump_amount: f32,
@@ -523,6 +534,7 @@ impl Engine {
             tracks: Vec::with_capacity(MAX_TRACKS),
             master: MasterBus::new(sample_rate),
             loudness: crate::loudness::LiveLoudness::new(sample_rate),
+            tuner: Box::new(crate::tuner::TunerPath::new(sample_rate)),
             space: crate::space::Space::new(sample_rate),
             pump: crate::space::Pump::new(sample_rate),
             pump_amount: 0.0,
@@ -591,6 +603,7 @@ impl Engine {
                     }
                 }
             }
+            Command::Tuner(s) => self.tuner.set(s),
             Command::Play => {
                 self.count_in_ticks = 0.0;
                 self.status.count_in.store(0, Ordering::Relaxed);
@@ -874,6 +887,12 @@ impl Engine {
         }
     }
 
+    /// What the microphone heard in the block about to be processed (mono):
+    /// the tuner listens to it.
+    pub fn input(&mut self, mono: &[f32]) {
+        self.tuner.input(mono);
+    }
+
     /// Render interleaved audio with `channels` channels (1 or more).
     pub fn process(&mut self, out: &mut [f32], channels: usize) {
         while let Ok(cmd) = self.commands.pop() {
@@ -974,6 +993,7 @@ impl Engine {
                 chunk_l[i] += wl;
                 chunk_r[i] += wr;
             }
+            self.tuner.tone(&mut chunk_l[..n], &mut chunk_r[..n]);
             for i in 0..n {
                 let g = fade_from + (fade_to - fade_from) * (i as f32 / n as f32);
                 let (l, r) = self.master.process(chunk_l[i] * g, chunk_r[i] * g);
@@ -1021,6 +1041,10 @@ impl Engine {
             s.lufs.store(self.loudness.integrated().to_bits(), Ordering::Relaxed);
             s.lufs_short.store(self.loudness.short_term().to_bits(), Ordering::Relaxed);
             s.true_peak.store(self.loudness.true_peak_db().to_bits(), Ordering::Relaxed);
+            let r = self.tuner.reading;
+            for (i, v) in [r.hz, r.note as f32, r.cents, r.string as f32].into_iter().enumerate() {
+                s.tuner[i].store(v.to_bits(), Ordering::Relaxed);
+            }
             self.master_level = 0.0;
         }
         for (i, t) in self.tracks.iter().enumerate() {

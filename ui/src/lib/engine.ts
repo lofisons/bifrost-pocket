@@ -23,7 +23,8 @@ export async function boot(): Promise<void> {
   ctx = new AudioContext({ latencyHint: "interactive" });
   await addWorklet(ctx, asset("worklet.js"));
   node = new AudioWorkletNode(ctx, "mjolnir", {
-    numberOfInputs: 0,
+    // one input: the microphone, connected only while the tuner listens
+    numberOfInputs: 1,
     numberOfOutputs: 1,
     outputChannelCount: [2],
     processorOptions: { wasm },
@@ -231,6 +232,27 @@ export function zip(files: OutFile[]): Blob {
 export function decode(bytes: ArrayBuffer): Promise<AudioBuffer> {
   if (!ctx) return Promise.reject("the engine is not loaded");
   return ctx.decodeAudioData(bytes);
+}
+
+let mic: { stream: MediaStream; source: MediaStreamAudioSourceNode } | null = null;
+
+/** Lend the microphone to the engine (the tuner). Throws when it is refused. */
+export async function listen(): Promise<void> {
+  if (mic || !ctx || !node) return;
+  const stream = await navigator.mediaDevices.getUserMedia({
+    audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false },
+  });
+  const source = ctx.createMediaStreamSource(stream);
+  source.connect(node);
+  mic = { stream, source };
+}
+
+/** Give the microphone back: the system's light goes out. */
+export function stopListening(): void {
+  if (!mic) return;
+  mic.source.disconnect();
+  mic.stream.getTracks().forEach((t) => t.stop());
+  mic = null;
 }
 
 /** Record the microphone until `stop` is called; resolves with what it heard. */

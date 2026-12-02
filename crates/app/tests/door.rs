@@ -37,3 +37,28 @@ fn measure_answers_at_the_door_and_changes_nothing() {
     let after = send(&mut app, json!({ "type": "get_project" })).unwrap();
     assert_eq!(before["history"], after["history"], "nothing to undo");
 }
+
+#[test]
+fn the_tuner_opens_hears_and_closes_at_the_door() {
+    let (mut app, mut engine) = app();
+    send(&mut app, json!({ "type": "open_demo" })).unwrap();
+    send(&mut app, json!({ "type": "play" })).unwrap();
+    let tunings = send(&mut app, json!({ "type": "tunings" })).unwrap();
+    assert_eq!(tunings[0]["notes"], json!([40, 45, 50, 55, 59, 64]));
+    assert!(tunings[0]["es"].as_str().unwrap().contains("guitarra"));
+    send(&mut app, json!({ "type": "tuner", "on": true, "instrument": 0 })).unwrap();
+    // an A string, a little sharp
+    let hz = 110.0f32 * 2f32.powf(7.0 / 1200.0);
+    let mut out = vec![0.0f32; 256];
+    for b in 0..800 {
+        let mic: Vec<f32> = (0..128).map(|i| 0.4 * (std::f32::consts::TAU * hz * (b * 128 + i) as f32 / 48000.0).sin()).collect();
+        engine.input(&mic);
+        engine.process(&mut out, 2);
+    }
+    let status = app.status();
+    assert_eq!(status["playing"], false, "the tuner stopped the song");
+    assert_eq!(status["tuner"]["string"], 1);
+    assert!((status["tuner"]["cents"].as_f64().unwrap() - 7.0).abs() < 2.0, "{}", status["tuner"]);
+    send(&mut app, json!({ "type": "tuner", "on": false })).unwrap();
+    assert!(app.status().get("tuner").is_none());
+}

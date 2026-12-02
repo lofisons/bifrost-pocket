@@ -64,6 +64,18 @@ pub struct Status {
     pub metronome: bool,
     /// Bumped whenever the project changed from the engine side (recording).
     pub revision: u64,
+    /// What the tuner hears, while it is open.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub tuner: Option<TunerStatus>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct TunerStatus {
+    /// Hz; 0 when nothing is heard.
+    pub hz: f32,
+    pub note: u8,
+    pub cents: f32,
+    pub string: u8,
 }
 
 /// Project + embedded samples, as stored on disk (`.yggdrasil` JSON).
@@ -103,6 +115,7 @@ pub struct Controller {
     recording_notes: HashMap<(usize, u8), (usize, f32, f64)>,
     last_auto_tick: HashMap<(usize, MacroParam), u32>,
     revision: u64,
+    tuner: crate::tuner::TunerSettings,
     /// Play the song timeline instead of the session grid.
     song_mode: bool,
     /// Write what the session plays into the song timeline.
@@ -197,6 +210,7 @@ impl Controller {
             recording_notes: HashMap::new(),
             last_auto_tick: HashMap::new(),
             revision: 0,
+            tuner: crate::tuner::TunerSettings::default(),
             song_mode: false,
             record_song: false,
             count_in_bars: 0,
@@ -1150,6 +1164,15 @@ impl Controller {
     }
 
     /// Hold or let go one of the punch effects played over the whole mix.
+    /// Open, close or set the tuner. Opening it stops the song.
+    pub fn set_tuner(&mut self, s: crate::tuner::TunerSettings) {
+        if s.on && !self.tuner.on {
+            self.stop();
+        }
+        self.tuner = s;
+        self.send(Command::Tuner(s));
+    }
+
     pub fn punch(&mut self, kind: crate::space::PunchKind, on: bool) {
         self.send(Command::Punch { kind, on });
     }
@@ -2041,6 +2064,10 @@ impl Controller {
             song_mode: self.song_mode,
             metronome: self.metronome,
             revision: self.revision,
+            tuner: self.tuner.on.then(|| {
+                let r = s.tuner();
+                TunerStatus { hz: (r.hz * 100.0).round() / 100.0, note: r.note, cents: (r.cents * 10.0).round() / 10.0, string: r.string }
+            }),
         }
     }
 }

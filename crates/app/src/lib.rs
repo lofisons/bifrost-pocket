@@ -416,10 +416,35 @@ pub enum Action {
     /// `{lufs, true_peak, genre, target_lufs, notes: [{code, track, en, es}]}`.
     /// It renders: a host runs it off the audio path.
     Measure,
+    /// Open, set or close the tuner: the instrument (an index of the
+    /// tunings), the string (none for auto), A4, and the reference tone.
+    /// Opening it stops the song.
+    Tuner {
+        on: bool,
+        #[serde(default)]
+        instrument: usize,
+        #[serde(default)]
+        string: Option<usize>,
+        #[serde(default = "a440")]
+        a4: f32,
+        #[serde(default)]
+        tone: bool,
+        #[serde(default = "tone_level")]
+        level: f32,
+    },
+    /// The tunings, in both languages: `[{id, en, es, notes}]`.
+    Tunings,
     /// A raw MIDI message from a controller.
     Midi {
         bytes: Vec<u8>,
     },
+}
+
+fn a440() -> f32 {
+    440.0
+}
+fn tone_level() -> f32 {
+    0.35
 }
 
 impl Action {
@@ -466,6 +491,8 @@ impl Action {
                 | Action::OpenProject { .. }
                 | Action::Midi { .. }
                 | Action::Measure
+                | Action::Tuner { .. }
+                | Action::Tunings
                 | Action::Punch { .. }
         )
     }
@@ -586,6 +613,14 @@ impl App {
             Action::Midi { bytes } => {
                 c.midi_message(&bytes);
                 return Ok(Value::Null);
+            }
+            Action::Tuner { on, instrument, string, a4, tone, level } => {
+                c.set_tuner(mjolnir_engine::tuner::TunerSettings { on, instrument, string, a4: a4.clamp(430.0, 450.0), tone, tone_level: level.clamp(0.0, 1.0) });
+                return Ok(Value::Null);
+            }
+            Action::Tunings => {
+                let list: Vec<Value> = heimdall::tunings().iter().map(|t| json!({ "id": t.id, "en": t.label, "es": t.label_es, "notes": t.notes })).collect();
+                return Ok(Value::Array(list));
             }
             Action::Measure => {
                 let sr = c.sample_rate() as u32;

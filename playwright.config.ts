@@ -13,7 +13,13 @@ export default defineConfig({
   use: {
     baseURL: "http://localhost:4174",
     launchOptions: {
-      args: ["--autoplay-policy=no-user-gesture-required"],
+      // a microphone that plays an A string (110 Hz), for the tuner
+      args: [
+        "--autoplay-policy=no-user-gesture-required",
+        "--use-fake-device-for-media-stream",
+        "--use-fake-ui-for-media-stream",
+        "--use-file-for-fake-audio-capture=tests/fixtures/a2-110hz.wav",
+      ],
       ...(existsSync(chromium) ? { executablePath: chromium } : {}),
     },
   },

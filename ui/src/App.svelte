@@ -12,6 +12,7 @@
   import Help from "./components/Help.svelte";
   import Welcome from "./components/Welcome.svelte";
   import Export from "./components/Export.svelte";
+  import Tuner from "./components/Tuner.svelte";
   import {
     app,
     act,
@@ -161,6 +162,10 @@
           <button class="plain tab" role="tab" aria-selected={app.face === f} onclick={() => go(f)}>{f === "song" ? "timeline" : f}</button>
         {/each}
       </div>
+      <button class="plain slim tools" data-mjolnir="tools-tuner" aria-label={tx("tuner")} aria-pressed={app.tuning} onclick={() => (app.tuning = !app.tuning)}>
+        <!-- a tuning fork -->
+        <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M5 1.5v6a3 3 0 0 0 6 0v-6M8 10.5v4" /></svg>
+      </button>
       <div class="history">
         <button class="plain slim" disabled={!app.project?.history.undo} onclick={() => act({ type: "undo" })}>{tx("undo")}</button>
         <button class="plain slim" disabled={!app.project?.history.redo} onclick={() => act({ type: "redo" })}>{tx("redo")}</button>
@@ -170,6 +175,7 @@
     <div class="work">
       <Screen />
       <main class="face">
+        {#if app.tuning}<Tuner />{/if}
         {#if app.face === "loops" && app.open}<Track {wide} />
         {:else if app.face === "loops"}<div class="from-left fill"><Loops /></div>
         {:else if app.face === "song"}<div class="from-right fill"><Song /></div>
@@ -253,8 +259,14 @@
     }
   }
   .face {
+    position: relative;
     min-height: 0;
     overflow: hidden;
+  }
+  .tools {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
   }
   .fill {
     height: 100%;

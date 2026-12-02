@@ -20,6 +20,16 @@ const ES: Record<string, string> = {
   "listening…": "escuchando…",
   aiming: "se busca",
   "nothing to fix": "nada que arreglar",
+  // the tuner
+  tuner: "afinador",
+  instrument: "instrumento",
+  string: "cuerda",
+  "play a string": "toca una cuerda",
+  "in tune": "afinada",
+  tighten: "tensa",
+  loosen: "afloja",
+  "reference tone": "tono de referencia",
+  "the microphone was refused → allow it in the system's settings, then open the tuner again": "se negó el micrófono → permítelo en los ajustes del sistema y abre el afinador otra vez",
   redo: "rehacer",
   // loops
   section: "sección",

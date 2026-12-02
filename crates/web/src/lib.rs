@@ -20,6 +20,8 @@ struct State {
     engine: Engine,
     app: App,
     out: Vec<f32>,
+    /// The microphone's last block, for the tuner.
+    mic: Vec<f32>,
     result: Vec<u8>,
 }
 
@@ -54,6 +56,7 @@ pub extern "C" fn mj_init(sample_rate: f32) {
             engine,
             app,
             out: vec![0.0; MAX_FRAMES * 2],
+            mic: vec![0.0; MAX_FRAMES],
             result: Vec::new(),
         });
     }
@@ -100,6 +103,20 @@ pub unsafe extern "C" fn mj_dispatch(ptr: *const u8, len: usize) -> usize {
 pub extern "C" fn mj_status() -> usize {
     let v: Value = state().app.status();
     answer(serde_json::to_vec(&v).unwrap_or_default())
+}
+
+/// Where the worklet writes the microphone's block (mono, up to the largest block).
+#[no_mangle]
+pub extern "C" fn mj_input_ptr() -> *mut f32 {
+    state().mic.as_mut_ptr()
+}
+
+/// The microphone's block of `frames`, written at `mj_input_ptr`: the tuner hears it.
+#[no_mangle]
+pub extern "C" fn mj_input(frames: usize) {
+    let s = state();
+    let n = frames.min(MAX_FRAMES);
+    s.engine.input(&s.mic[..n]);
 }
 
 /// Render `frames` of interleaved stereo; read them at the returned pointer.

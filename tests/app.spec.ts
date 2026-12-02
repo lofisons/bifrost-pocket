@@ -490,3 +490,20 @@ test("the master says how loud the song is, and notes says what to fix", async (
   await expect(page.locator('[data-mjolnir="mix-notes-list"]')).toBeVisible({ timeout: 30000 });
   await expect(page.locator('[data-mjolnir="mix-notes-list"] header')).toContainText("LUFS");
 });
+
+test("the tuner hears an A string from the microphone, and gives it back", async ({ page, context }) => {
+  await context.grantPermissions(["microphone"]);
+  await page.locator(".cell.filled").first().click();
+  await page.locator('[data-mjolnir="tools-tuner"]').click();
+  await expect(page.locator('[data-mjolnir="tuner"]')).toBeVisible();
+  await expect(page.locator('[data-mjolnir="tuner-note"]')).toHaveText("a", { timeout: 10000 });
+  // the A string of a guitar is the second from the top
+  await expect(page.locator('[data-mjolnir="tuner-string"]').nth(1)).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator('[data-mjolnir="tuner-reading"]')).toHaveAttribute("data-in-tune", "");
+  // the song stopped while it listens
+  expect(await page.evaluate(() => (window as unknown as { mjolnir: { status: () => { playing: boolean } } }).mjolnir.status().playing)).toBe(false);
+  const size = await page.locator('[data-mjolnir="tuner-note"]').evaluate((e) => parseFloat(getComputedStyle(e).fontSize));
+  expect(size).toBeGreaterThanOrEqual(64);
+  await page.locator('[data-mjolnir="tuner-close"]').click();
+  await expect(page.locator('[data-mjolnir="tuner"]')).toHaveCount(0);
+});

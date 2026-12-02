@@ -150,6 +150,8 @@ export interface Status {
   lufs: number;
   lufs_short: number;
   true_peak: number;
+  /** What the tuner hears, while it is open. */
+  tuner?: { hz: number; note: number; cents: number; string: number };
   tracks: TrackStatus[];
   song_mode: boolean;
   metronome: boolean;
@@ -285,7 +287,9 @@ export type Action =
   | { type: "snapshot" }
   | { type: "open_project"; json: string }
   | { type: "midi"; bytes: number[] }
-  | { type: "measure" };
+  | { type: "measure" }
+  | { type: "tuner"; on: boolean; instrument?: number; string?: number | null; a4?: number; tone?: boolean; level?: number }
+  | { type: "tunings" };
 
 /** Every action's name: the one door, as `window.mjolnir.actions` lists it. A missing or stale name fails the types. */
 const ACTION_SET: Record<Action["type"], true> = {
@@ -374,8 +378,17 @@ const ACTION_SET: Record<Action["type"], true> = {
   open_project: true,
   midi: true,
   measure: true,
+  tuner: true,
+  tunings: true,
 };
 export const ACTIONS = Object.keys(ACTION_SET) as Action["type"][];
+
+export interface Tuning {
+  id: string;
+  en: string;
+  es: string;
+  notes: number[];
+}
 
 /** What `measure` answers: how loud, and what to fix. */
 export interface Measure {

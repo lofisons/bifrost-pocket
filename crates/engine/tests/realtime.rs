@@ -170,3 +170,22 @@ fn the_counter_catches_allocations() {
     IN_AUDIO.with(|f| f.set(false));
     assert_eq!(allocs(), 2, "one allocation and one free");
 }
+
+#[test]
+fn listening_with_the_tuner_and_its_tone_never_allocates() {
+    let (mut engine, ep) = Engine::new(48000.0);
+    let mut c = Controller::new(ep, 48000.0);
+    c.set_tuner(mjolnir_engine::tuner::TunerSettings { on: true, tone: true, ..Default::default() });
+    let mut buf = vec![0.0f32; 256];
+    let mic: Vec<f32> = (0..128).map(|i| (i as f32 * 0.05).sin() * 0.4).collect();
+    // the first blocks take the command
+    audio(&mut engine, &mut buf, 4);
+    let before = allocs();
+    for _ in 0..1000 {
+        IN_AUDIO.with(|f| f.set(true));
+        engine.input(&mic);
+        engine.process(&mut buf, 2);
+        IN_AUDIO.with(|f| f.set(false));
+    }
+    assert_eq!(allocs() - before, 0, "the tuner allocated on the audio path");
+}

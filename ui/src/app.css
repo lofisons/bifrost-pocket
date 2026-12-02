@@ -107,6 +107,8 @@
   --t-body: 13px;
   --t-title: 16px;
   --t-hero: 24px;
+  /* The tuner's note, read at arm's length: its only use. */
+  --t-reading: 72px;
   /* What a colour is for, said once; the theme says what it is. */
   --mono: var(--font-mono);
   --ground: var(--background);
