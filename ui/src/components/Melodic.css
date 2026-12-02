@@ -10,15 +10,15 @@
   }
 @scope ([data-s="Melodic"]) to ([data-s]) {
 
-    .melodic {
+    :is(:scope, :scope *):is(.melodic) {
       display: flex;
       flex-direction: column;
       height: 100%;
       min-height: 0;
     }
     /* the two bars keep one height whatever they hold, so nothing below them jumps */
-    .bar,
-    .playbar {
+    :is(:scope, :scope *):is(.bar),
+    :is(:scope, :scope *):is(.playbar) {
       flex: none;
       display: flex;
       align-items: center;
@@ -27,17 +27,17 @@
       padding: 0 16px;
       min-width: 0;
     }
-    .bar {
+    :is(:scope, :scope *):is(.bar) {
       border-bottom: 1px solid var(--line);
     }
-    .playbar {
+    :is(:scope, :scope *):is(.playbar) {
       border-top: 1px solid var(--line);
     }
-    .grow {
+    :is(:scope, :scope *):is(.grow) {
       flex: 1;
       min-width: 0;
     }
-    .tool {
+    :is(:scope, :scope *):is(.tool) {
       flex: none;
       display: inline-flex;
       align-items: center;
@@ -47,38 +47,38 @@
       border-color: var(--line);
       font-variant-numeric: tabular-nums;
     }
-    .tool .label {
+    :is(:scope, :scope *):is(.tool .label) {
       color: inherit;
       opacity: 0.62;
     }
-    .tool.sq {
+    :is(:scope, :scope *):is(.tool.sq) {
       width: 32px;
       padding: 0;
       justify-content: center;
     }
-    .pair {
+    :is(:scope, :scope *):is(.pair) {
       display: inline-flex;
       align-items: center;
       gap: 6px;
     }
-    .unit {
+    :is(:scope, :scope *):is(.unit) {
       min-width: 2ch;
       text-align: center;
       font: var(--tick);
       color: var(--soft);
       font-variant-numeric: tabular-nums;
     }
-    .playbar .unit {
+    :is(:scope, :scope *):is(.playbar .unit) {
       font: var(--ui);
       color: var(--ink);
     }
 
-    .stage {
+    :is(:scope, :scope *):is(.stage) {
       position: relative;
       flex: 1 1 0;
       min-height: 0;
     }
-    .veil {
+    :is(:scope, :scope *):is(.veil) {
       position: absolute;
       inset: 0;
       z-index: 3;
@@ -89,7 +89,7 @@
       background: color-mix(in srgb, var(--ground) 55%, transparent);
       cursor: default;
     }
-    .sheet {
+    :is(:scope, :scope *):is(.sheet) {
       position: absolute;
       left: 0;
       right: 0;
@@ -102,40 +102,40 @@
       animation: drop-Melodic var(--dur-fast) var(--ease);
     }
 
-    .line {
+    :is(:scope, :scope *):is(.line) {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       gap: 6px;
       padding: 10px 16px;
     }
-    .line + .line {
+    :is(:scope, :scope *):is(.line + .line) {
       border-top: 1px solid var(--line);
     }
-    .line > .label {
+    :is(:scope, :scope *):is(.line > .label) {
       flex: none;
       width: 56px;
     }
-    .opt {
+    :is(:scope, :scope *):is(.opt) {
       height: 36px;
       min-width: 40px;
       padding: 0 10px;
       border-color: var(--line);
     }
-    .sep {
+    :is(:scope, :scope *):is(.sep) {
       width: 1px;
       height: 20px;
       margin: 0 4px;
       background: var(--line);
     }
 
-    .surface {
+    :is(:scope, :scope *):is(.surface) {
       flex: none;
       height: clamp(120px, 24%, 172px);
       padding: 0 16px 12px;
       min-height: 0;
     }
-    .pads {
+    :is(:scope, :scope *):is(.pads) {
       height: 100%;
       display: grid;
       grid-template-columns: repeat(4, 1fr);
@@ -143,7 +143,7 @@
       gap: 4px;
       touch-action: none;
     }
-    .pad {
+    :is(:scope, :scope *):is(.pad) {
       height: auto;
       min-height: 0;
       padding: 4px 8px;
@@ -156,38 +156,38 @@
         color var(--dur-base) var(--ease);
       touch-action: none;
     }
-    .pad .name {
+    :is(:scope, :scope *):is(.pad .name) {
       font: var(--ui-strong);
     }
-    .pad.root {
+    :is(:scope, :scope *):is(.pad.root) {
       border-color: var(--ink);
     }
-    .pad.hit {
+    :is(:scope, :scope *):is(.pad.hit) {
       background: var(--ink);
       color: var(--ground);
       transition: none;
     }
     @media (pointer: coarse) {
-      .tool {
+      :is(:scope, :scope *):is(.tool) {
         height: var(--h-big);
       }
-      .tool.sq {
+      :is(:scope, :scope *):is(.tool.sq) {
         width: var(--h-big);
       }
-      .opt {
+      :is(:scope, :scope *):is(.opt) {
         height: 44px;
         min-width: 44px;
       }
     }
     @media (max-width: 420px) {
-      .bar,
-      .playbar {
+      :is(:scope, :scope *):is(.bar),
+    :is(:scope, :scope *):is(.playbar) {
         padding: 0 12px;
       }
-      .line {
+      :is(:scope, :scope *):is(.line) {
         padding: 10px 12px;
       }
-      .line > .label {
+      :is(:scope, :scope *):is(.line > .label) {
         width: 100%;
       }
     }

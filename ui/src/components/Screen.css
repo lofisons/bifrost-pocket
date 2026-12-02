@@ -2,58 +2,58 @@
    elements marked data-s="Screen" down to the next part's. */
 @scope ([data-s="Screen"]) to ([data-s]) {
 
-    .screen {
+    :is(:scope, :scope *):is(.screen) {
       position: relative;
       border-bottom: 1px solid var(--line);
       min-height: 72px;
       overflow: hidden;
     }
-    canvas {
+    :is(:scope, :scope *):is(canvas) {
       position: absolute;
       inset: 0;
       width: 100%;
       height: 100%;
       display: block;
     }
-    .tl,
-    .tr,
-    .bl,
-    .br {
+    :is(:scope, :scope *):is(.tl),
+    :is(:scope, :scope *):is(.tr),
+    :is(:scope, :scope *):is(.bl),
+    :is(:scope, :scope *):is(.br) {
       position: absolute;
       display: flex;
       gap: 6px;
       align-items: baseline;
       pointer-events: none;
     }
-    .tl {
+    :is(:scope, :scope *):is(.tl) {
       top: 8px;
       left: 16px;
     }
-    .tr {
+    :is(:scope, :scope *):is(.tr) {
       top: 8px;
       right: 16px;
     }
     /* the bottom two readings share one line: the same box, centred in it,
        whether the reading on the right is a button (taller under a finger) or not */
-    .bl,
-    .br {
+    :is(:scope, :scope *):is(.bl),
+    :is(:scope, :scope *):is(.br) {
       bottom: 0;
       height: 34px;
       align-items: center;
     }
-    .bl {
+    :is(:scope, :scope *):is(.bl) {
       left: 16px;
     }
-    .quiet {
+    :is(:scope, :scope *):is(.quiet) {
       color: var(--soft);
     }
     /* the one reading on the screen that is also a control */
-    .br {
+    :is(:scope, :scope *):is(.br) {
       pointer-events: auto;
       gap: 2px;
       right: 8px;
     }
-    .read {
+    :is(:scope, :scope *):is(.read) {
       height: 100%;
       padding: 0 8px;
       border: 0;
@@ -62,16 +62,16 @@
       align-items: center;
       gap: 6px;
     }
-    .read:hover,
-    .read[aria-expanded="true"] {
+    :is(:scope, :scope *):is(.read:hover),
+    :is(:scope, :scope *):is(.read[aria-expanded="true"]) {
       background: var(--hover);
     }
-    .tempo.keys {
+    :is(:scope, :scope *):is(.tempo.keys) {
       display: block;
       padding: 8px;
       width: min(340px, calc(100vw - 16px));
     }
-    .tempo {
+    :is(:scope, :scope *):is(.tempo) {
       position: fixed;
       z-index: 60;
       display: flex;
@@ -81,24 +81,24 @@
       background: var(--ground);
       border: 1px solid var(--edge);
     }
-    .tempo button {
+    :is(:scope, :scope *):is(.tempo button) {
       height: 36px;
       min-width: 40px;
       padding: 0 8px;
       border-color: var(--line);
     }
-    .tempo .now {
+    :is(:scope, :scope *):is(.tempo .now) {
       min-width: 4ch;
       text-align: center;
       font: var(--ui-strong);
       font-variant-numeric: tabular-nums;
     }
     @media (pointer: coarse) {
-      .bl,
-      .br {
+      :is(:scope, :scope *):is(.bl),
+    :is(:scope, :scope *):is(.br) {
         height: var(--h-big);
       }
-      .tempo button {
+      :is(:scope, :scope *):is(.tempo button) {
         height: 44px;
         min-width: 44px;
       }

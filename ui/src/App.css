@@ -2,21 +2,21 @@
    elements marked data-s="App" down to the next part's. */
 @scope ([data-s="App"]) to ([data-s]) {
 
-    .failed {
+    :is(:scope, :scope *):is(.failed) {
       padding: 24px;
       max-width: 60ch;
     }
-    .shell {
+    :is(:scope, :scope *):is(.shell) {
       height: 100%;
       display: grid;
       grid-template-rows: auto minmax(0, 1fr) auto auto;
       grid-template-columns: minmax(0, 1fr);
       padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
     }
-    .shell.wide {
+    :is(:scope, :scope *):is(.shell.wide) {
       grid-template-columns: minmax(0, 1fr) 320px;
     }
-    .bar {
+    :is(:scope, :scope *):is(.bar) {
       grid-column: 1 / -1;
       display: flex;
       align-items: center;
@@ -25,80 +25,80 @@
       border-bottom: 1px solid var(--line);
       min-height: var(--row);
     }
-    .app {
+    :is(:scope, :scope *):is(.app) {
       font: var(--ui-strong);
     }
-    .nav {
+    :is(:scope, :scope *):is(.nav) {
       display: flex;
       flex: 1;
       min-width: 0;
     }
-    .tab {
+    :is(:scope, :scope *):is(.tab) {
       padding: 0 10px;
       color: var(--soft);
     }
-    .tab[aria-selected="true"] {
+    :is(:scope, :scope *):is(.tab[aria-selected="true"]) {
       background: none;
       color: var(--ink);
       border-color: transparent;
       box-shadow: inset 0 -1px 0 var(--ink);
     }
-    .work {
+    :is(:scope, :scope *):is(.work) {
       display: grid;
       grid-template-rows: minmax(72px, 13vh) minmax(0, 1fr);
       min-height: 0;
     }
     @media (max-width: 520px) {
-      .work {
+      :is(:scope, :scope *):is(.work) {
         grid-template-rows: 72px minmax(0, 1fr);
       }
     }
-    .face {
+    :is(:scope, :scope *):is(.face) {
       position: relative;
       min-height: 0;
       overflow: hidden;
     }
-    .history button {
+    :is(:scope, :scope *):is(.history button) {
       display: inline-flex;
       align-items: center;
       gap: 4px;
     }
-    .status button {
+    :is(:scope, :scope *):is(.status button) {
       display: inline-flex;
       align-items: center;
       gap: 6px;
     }
     @media (max-width: 420px) {
-      .history .word {
+      :is(:scope, :scope *):is(.history .word) {
         display: none;
       }
     }
-    .tools {
+    :is(:scope, :scope *):is(.tools) {
       display: inline-flex;
       align-items: center;
       justify-content: center;
     }
-    .fill {
+    :is(:scope, :scope *):is(.fill) {
       height: 100%;
     }
-    .lit {
+    :is(:scope, :scope *):is(.lit) {
       display: inline-flex;
       align-items: center;
       justify-content: center;
       gap: 8px;
     }
-    .panel {
+    :is(:scope, :scope *):is(.panel) {
       border-left: 1px solid var(--line);
       min-height: 0;
       overflow: hidden;
     }
-    .punchbar {
+    :is(:scope, :scope *):is(.punchbar) {
       grid-column: 1 / -1;
       grid-row: 3;
       min-width: 0;
       overflow: hidden;
     }
-    .status {
+    :is(:scope, :scope *):is(.status) {
       grid-column: 1 / -1;
       grid-row: 4;
       display: flex;
@@ -107,7 +107,7 @@
       padding: 4px 16px;
       border-top: 1px solid var(--line);
     }
-    .sentence {
+    :is(:scope, :scope *):is(.sentence) {
       flex: 1;
       min-width: 0;
       overflow: hidden;
@@ -115,38 +115,38 @@
       white-space: nowrap;
       color: var(--soft);
     }
-    .sentence.warn {
+    :is(:scope, :scope *):is(.sentence.warn) {
       color: var(--ink);
     }
-    .history {
+    :is(:scope, :scope *):is(.history) {
       display: flex;
       flex: none;
     }
-    .slim {
+    :is(:scope, :scope *):is(.slim) {
       padding: 0 6px;
       color: var(--soft);
     }
-    .primary {
+    :is(:scope, :scope *):is(.primary) {
       min-width: 72px;
     }
     /* a phone has no room for the name beside four faces and the way back */
     @media (max-width: 460px) {
-      .app {
+      :is(:scope, :scope *):is(.app) {
         display: none;
       }
-      .bar {
+      :is(:scope, :scope *):is(.bar) {
         gap: 4px;
         padding: 0 8px;
       }
-      .tab {
+      :is(:scope, :scope *):is(.tab) {
         padding: 0 8px;
       }
     }
     @media (pointer: coarse) {
-      .status button {
+      :is(:scope, :scope *):is(.status button) {
         height: 44px;
       }
-      .primary {
+      :is(:scope, :scope *):is(.primary) {
         min-width: 96px;
       }
     }

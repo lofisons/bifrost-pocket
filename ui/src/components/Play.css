@@ -10,15 +10,15 @@
   }
 @scope ([data-s="Play"]) to ([data-s]) {
 
-    .play {
+    :is(:scope, :scope *):is(.play) {
       position: relative;
       display: flex;
       flex-direction: column;
       height: 100%;
       min-height: 0;
     }
-    .bar,
-    .playbar {
+    :is(:scope, :scope *):is(.bar),
+    :is(:scope, :scope *):is(.playbar) {
       flex: none;
       display: flex;
       align-items: center;
@@ -27,17 +27,17 @@
       padding: 0 16px;
       min-width: 0;
     }
-    .bar {
+    :is(:scope, :scope *):is(.bar) {
       border-bottom: 1px solid var(--line);
     }
-    .playbar {
+    :is(:scope, :scope *):is(.playbar) {
       border-top: 1px solid var(--line);
     }
-    .grow {
+    :is(:scope, :scope *):is(.grow) {
       flex: 1;
       min-width: 0;
     }
-    .tool {
+    :is(:scope, :scope *):is(.tool) {
       flex: none;
       display: inline-flex;
       align-items: center;
@@ -47,41 +47,41 @@
       border-color: var(--line);
       font-variant-numeric: tabular-nums;
     }
-    .tool .label {
+    :is(:scope, :scope *):is(.tool .label) {
       color: inherit;
       opacity: 0.62;
     }
-    .tool.sq {
+    :is(:scope, :scope *):is(.tool.sq) {
       width: 32px;
       padding: 0;
       justify-content: center;
     }
     /* the bar being played, when another is on screen */
-    .tool.now {
+    :is(:scope, :scope *):is(.tool.now) {
       box-shadow: inset 0 -2px 0 var(--ink);
     }
-    .pages {
+    :is(:scope, :scope *):is(.pages) {
       display: inline-flex;
       gap: 4px;
     }
-    .what {
+    :is(:scope, :scope *):is(.what) {
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
     }
 
-    .stage {
+    :is(:scope, :scope *):is(.stage) {
       position: relative;
       flex: 0 1 auto;
       min-height: 96px;
       max-height: 48%;
       display: flex;
     }
-    .stage.tall {
+    :is(:scope, :scope *):is(.stage.tall) {
       flex: 1 1 0;
       max-height: none;
     }
-    .lanes {
+    :is(:scope, :scope *):is(.lanes) {
       flex: 1;
       min-height: 0;
       overflow-y: auto;
@@ -91,13 +91,13 @@
       gap: 3px;
       overscroll-behavior: contain;
     }
-    .lane {
+    :is(:scope, :scope *):is(.lane) {
       display: grid;
       grid-template-columns: 64px repeat(16, minmax(0, 1fr));
       gap: 2px;
       align-items: stretch;
     }
-    .who {
+    :is(:scope, :scope *):is(.who) {
       height: 32px;
       padding: 0 6px;
       border-color: transparent;
@@ -107,12 +107,12 @@
       text-overflow: ellipsis;
       touch-action: none;
     }
-    .who[aria-pressed="true"] {
+    :is(:scope, :scope *):is(.who[aria-pressed="true"]) {
       background: none;
       color: var(--ink);
       border-color: var(--line);
     }
-    .step {
+    :is(:scope, :scope *):is(.step) {
       position: relative;
       height: 32px;
       min-width: 0;
@@ -120,15 +120,15 @@
       border-color: var(--line);
     }
     /* the beats are told apart by their first step, and by a breath before it */
-    .step.beat {
+    :is(:scope, :scope *):is(.step.beat) {
       border-color: var(--edge);
       margin-left: 3px;
     }
-    .lane .step:nth-child(2) {
+    :is(:scope, :scope *):is(.lane .step:nth-child(2)) {
       margin-left: 0;
     }
     /* the step whose detail is on screen */
-    .step.picked::after {
+    :is(:scope, :scope *):is(.step.picked)::after {
       content: "";
       position: absolute;
       right: 2px;
@@ -139,18 +139,18 @@
       outline: 1px solid var(--ink);
     }
     /* the step being played: a line at its foot */
-    .step.head {
+    :is(:scope, :scope *):is(.step.head) {
       box-shadow: inset 0 -2px 0 var(--ink);
     }
-    .step.head[aria-pressed="true"] {
+    :is(:scope, :scope *):is(.step.head[aria-pressed="true"]) {
       box-shadow: inset 0 -2px 0 var(--ground);
     }
-    .hint {
+    :is(:scope, :scope *):is(.hint) {
       margin: 6px 0 0;
       color: var(--faint);
     }
 
-    .veil {
+    :is(:scope, :scope *):is(.veil) {
       position: absolute;
       inset: 52px 0 0;
       z-index: 3;
@@ -161,7 +161,7 @@
       background: color-mix(in srgb, var(--ground) 55%, transparent);
       cursor: default;
     }
-    .sheet {
+    :is(:scope, :scope *):is(.sheet) {
       position: absolute;
       left: 0;
       right: 0;
@@ -176,34 +176,34 @@
       animation: drop-Play var(--dur-fast) var(--ease);
     }
 
-    .line {
+    :is(:scope, :scope *):is(.line) {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       gap: 6px;
       padding: 10px 16px;
     }
-    .line + .line {
+    :is(:scope, :scope *):is(.line + .line) {
       border-top: 1px solid var(--line);
     }
-    .line > .label {
+    :is(:scope, :scope *):is(.line > .label) {
       flex: none;
       width: 100%;
     }
-    .opt {
+    :is(:scope, :scope *):is(.opt) {
       height: 36px;
       min-width: 40px;
       padding: 0 10px;
       border-color: var(--line);
     }
-    .sep {
+    :is(:scope, :scope *):is(.sep) {
       width: 1px;
       height: 20px;
       margin: 0 4px;
       background: var(--line);
     }
 
-    .pads {
+    :is(:scope, :scope *):is(.pads) {
       flex: 1 0 auto;
       /* the pads keep a size a finger can play, however many lanes there are */
       min-height: min(42%, 220px);
@@ -214,7 +214,7 @@
       gap: 4px;
       touch-action: none;
     }
-    .pad {
+    :is(:scope, :scope *):is(.pad) {
       height: auto;
       min-height: 0;
       padding: 8px;
@@ -230,71 +230,71 @@
         color var(--dur-base) var(--ease);
       touch-action: none;
     }
-    .pad .n {
+    :is(:scope, :scope *):is(.pad .n) {
       font: var(--tick);
       color: var(--soft);
     }
-    .pad .name {
+    :is(:scope, :scope *):is(.pad .name) {
       font: var(--ui-strong);
       white-space: normal;
       overflow: hidden;
       max-height: 36px;
     }
-    .pad.root .name::after {
+    :is(:scope, :scope *):is(.pad.root .name)::after {
       content: " ·";
     }
-    .pad.sel {
+    :is(:scope, :scope *):is(.pad.sel) {
       border-color: var(--ink);
     }
-    .pad.hit {
+    :is(:scope, :scope *):is(.pad.hit) {
       background: var(--ink);
       color: var(--ground);
       border-color: var(--ink);
       transition: none;
     }
-    .pad.hit .n {
+    :is(:scope, :scope *):is(.pad.hit .n) {
       color: var(--ground);
     }
     @media (pointer: coarse) {
-      .tool {
+      :is(:scope, :scope *):is(.tool) {
         height: var(--h-big);
       }
-      .tool.sq {
+      :is(:scope, :scope *):is(.tool.sq) {
         width: var(--h-big);
       }
-      .opt {
+      :is(:scope, :scope *):is(.opt) {
         height: 44px;
         min-width: 44px;
       }
-      .who,
-      .step {
+      :is(:scope, :scope *):is(.who),
+    :is(:scope, :scope *):is(.step) {
         height: var(--h-big);
       }
     }
     @media (max-width: 420px) {
-      .bar,
-      .playbar {
+      :is(:scope, :scope *):is(.bar),
+    :is(:scope, :scope *):is(.playbar) {
         padding: 0 12px;
       }
-      .lanes {
+      :is(:scope, :scope *):is(.lanes) {
         padding: 8px 12px;
       }
-      .lane {
+      :is(:scope, :scope *):is(.lane) {
         grid-template-columns: 52px repeat(16, minmax(0, 1fr));
         gap: 1px;
       }
-      .who {
+      :is(:scope, :scope *):is(.who) {
         padding: 0 2px;
       }
-      .pads {
+      :is(:scope, :scope *):is(.pads) {
         padding: 0 12px 12px;
       }
-      .line {
+      :is(:scope, :scope *):is(.line) {
         padding: 10px 12px;
       }
     }
     @media (min-width: 860px) {
-      .play {
+      :is(:scope, :scope *):is(.play) {
         max-width: 860px;
         margin: 0 auto;
         width: 100%;

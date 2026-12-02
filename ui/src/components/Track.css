@@ -2,20 +2,20 @@
    elements marked data-s="Track" down to the next part's. */
 @scope ([data-s="Track"]) to ([data-s]) {
 
-    .track {
+    :is(:scope, :scope *):is(.track) {
       display: grid;
       grid-template-rows: auto minmax(0, 1fr);
       grid-template-columns: minmax(0, 1fr);
       height: 100%;
     }
-    .head {
+    :is(:scope, :scope *):is(.head) {
       display: flex;
       align-items: stretch;
       border-bottom: 1px solid var(--line);
       min-height: 41px;
       min-width: 0;
     }
-    .back {
+    :is(:scope, :scope *):is(.back) {
       flex: none;
       display: inline-flex;
       align-items: center;
@@ -25,12 +25,12 @@
       padding: 0 12px 0 16px;
       height: auto;
     }
-    .tabs {
+    :is(:scope, :scope *):is(.tabs) {
       display: flex;
       flex: 1;
       min-width: 0;
     }
-    .tab {
+    :is(:scope, :scope *):is(.tab) {
       flex: 1 1 0;
       min-width: 0;
       height: auto;
@@ -43,39 +43,39 @@
     }
     /* the selected track wears its colour as a line, not as a fill: the fill
        belongs to what is switched on */
-    .tab[aria-selected="true"] {
+    :is(:scope, :scope *):is(.tab[aria-selected="true"]) {
       background: none;
       color: var(--ink);
       border-color: transparent;
       border-right-color: var(--line);
       box-shadow: inset 0 -2px 0 var(--tone, var(--ink));
     }
-    .chip {
+    :is(:scope, :scope *):is(.chip) {
       width: 6px;
       height: 6px;
       flex: none;
       background: var(--tone);
     }
-    .tname {
+    :is(:scope, :scope *):is(.tname) {
       overflow: hidden;
       text-overflow: ellipsis;
     }
     /* on a phone the other tracks are their colours; the one on screen has its name */
     @media (max-width: 520px) {
-      .tab:not(.narrow):not([aria-selected="true"]) {
+      :is(:scope, :scope *):is(.tab:not(.narrow):not([aria-selected="true"])) {
         flex: 0 0 34px;
         justify-content: center;
         padding: 0;
       }
-      .tab:not(.narrow):not([aria-selected="true"]) .tname {
+      :is(:scope, :scope *):is(.tab:not(.narrow):not([aria-selected="true"]) .tname) {
         display: none;
       }
     }
-    .back .word {
+    :is(:scope, :scope *):is(.back .word) {
       margin-left: 6px;
     }
-    .sec,
-    .pane {
+    :is(:scope, :scope *):is(.sec),
+    :is(:scope, :scope *):is(.pane) {
       flex: none;
       height: auto;
       border: 0;
@@ -85,23 +85,23 @@
       align-items: center;
       gap: 6px;
     }
-    .pane.on {
+    :is(:scope, :scope *):is(.pane.on) {
       background: var(--ink);
       color: var(--ground);
     }
-    .sec .label {
+    :is(:scope, :scope *):is(.sec .label) {
       color: inherit;
       opacity: 0.62;
     }
     @media (max-width: 520px) {
-      .back {
+      :is(:scope, :scope *):is(.back) {
         padding: 0 12px;
       }
-      .back .word,
-      .sec .label {
+      :is(:scope, :scope *):is(.back .word),
+    :is(:scope, :scope *):is(.sec .label) {
         display: none;
       }
-      .sec {
+      :is(:scope, :scope *):is(.sec) {
         min-width: 44px;
         justify-content: center;
       }

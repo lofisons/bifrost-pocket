@@ -2,7 +2,7 @@
    elements marked data-s="Sound" down to the next part's. */
 @scope ([data-s="Sound"]) to ([data-s]) {
 
-    .sound {
+    :is(:scope, :scope *):is(.sound) {
       display: flex;
       flex-direction: column;
       gap: 16px;
@@ -10,70 +10,70 @@
       height: 100%;
       overflow-y: auto;
     }
-    .name {
+    :is(:scope, :scope *):is(.name) {
       font: var(--title);
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
     }
-    .shelves {
+    :is(:scope, :scope *):is(.shelves) {
       display: flex;
       flex-wrap: wrap;
       border-bottom: 1px solid var(--line);
       margin-bottom: -8px;
     }
-    .shelves button {
+    :is(:scope, :scope *):is(.shelves button) {
       border: 0;
       color: var(--soft);
       padding: 0 10px;
     }
-    .shelves button[aria-selected="true"] {
+    :is(:scope, :scope *):is(.shelves button[aria-selected="true"]) {
       background: none;
       color: var(--ink);
       box-shadow: inset 0 -1px 0 var(--ink);
     }
-    .shelf {
+    :is(:scope, :scope *):is(.shelf) {
       display: grid;
       grid-template-columns: repeat(auto-fill, minmax(128px, 1fr));
       gap: 4px;
     }
-    .tname {
+    :is(:scope, :scope *):is(.tname) {
       flex: 1 1 120px;
       min-width: 96px;
     }
-    .yours {
+    :is(:scope, :scope *):is(.yours) {
       display: flex;
       flex-direction: column;
       gap: 8px;
     }
-    .lit {
+    :is(:scope, :scope *):is(.lit) {
       display: inline-flex;
       align-items: center;
       gap: 8px;
     }
-    .shelf button {
+    :is(:scope, :scope *):is(.shelf button) {
       text-align: left;
       overflow: hidden;
       text-overflow: ellipsis;
     }
-    .knobs {
+    :is(:scope, :scope *):is(.knobs) {
       display: grid;
       grid-template-columns: repeat(auto-fill, minmax(64px, 1fr));
       gap: 12px 4px;
     }
-    .knobs.small {
+    :is(:scope, :scope *):is(.knobs.small) {
       grid-template-columns: repeat(auto-fill, minmax(72px, 1fr));
     }
-    .tools {
+    :is(:scope, :scope *):is(.tools) {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       gap: 4px 8px;
     }
-    .grow {
+    :is(:scope, :scope *):is(.grow) {
       flex: 1;
     }
-    .group {
+    :is(:scope, :scope *):is(.group) {
       font: var(--ui-strong);
       padding-bottom: 4px;
       margin-bottom: 12px;

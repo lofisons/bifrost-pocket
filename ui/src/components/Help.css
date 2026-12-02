@@ -2,7 +2,7 @@
    elements marked data-s="Help" down to the next part's. */
 @scope ([data-s="Help"]) to ([data-s]) {
 
-    .veil {
+    :is(:scope, :scope *):is(.veil) {
       position: fixed;
       inset: 0;
       z-index: 50;
@@ -13,7 +13,7 @@
       padding: 24px 16px;
       overflow-y: auto;
     }
-    .sheet {
+    :is(:scope, :scope *):is(.sheet) {
       width: min(560px, 100%);
       background: var(--ground);
       border: 1px solid var(--edge);
@@ -22,27 +22,27 @@
       flex-direction: column;
       gap: 16px;
     }
-    .top {
+    :is(:scope, :scope *):is(.top) {
       display: flex;
       align-items: center;
       justify-content: space-between;
     }
-    .title {
+    :is(:scope, :scope *):is(.title) {
       font: var(--title);
     }
-    .group {
+    :is(:scope, :scope *):is(.group) {
       font: var(--ui-strong);
       padding-bottom: 4px;
       margin-bottom: 4px;
       border-bottom: 1px solid var(--line);
     }
-    .row {
+    :is(:scope, :scope *):is(.row) {
       display: grid;
       grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.4fr);
       gap: 12px;
       padding: 3px 0;
     }
-    .does {
+    :is(:scope, :scope *):is(.does) {
       color: var(--soft);
     }
 }

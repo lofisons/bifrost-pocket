@@ -2,7 +2,7 @@
    elements marked data-s="Export" down to the next part's. */
 @scope ([data-s="Export"]) to ([data-s]) {
 
-    .veil {
+    :is(:scope, :scope *):is(.veil) {
       position: fixed;
       inset: 0;
       z-index: 50;
@@ -12,7 +12,7 @@
       align-items: flex-start;
       padding: 15vh 16px 24px;
     }
-    .sheet {
+    :is(:scope, :scope *):is(.sheet) {
       width: min(480px, 100%);
       background: var(--ground);
       border: 1px solid var(--edge);
@@ -21,28 +21,28 @@
       flex-direction: column;
       gap: 16px;
     }
-    .top {
+    :is(:scope, :scope *):is(.top) {
       display: flex;
       align-items: center;
       justify-content: space-between;
     }
-    .title {
+    :is(:scope, :scope *):is(.title) {
       font: var(--title);
     }
-    .line {
+    :is(:scope, :scope *):is(.line) {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       gap: 4px;
     }
-    .line .label {
+    :is(:scope, :scope *):is(.line .label) {
       width: 40px;
     }
-    .end {
+    :is(:scope, :scope *):is(.end) {
       justify-content: space-between;
       gap: 12px;
     }
-    .note {
+    :is(:scope, :scope *):is(.note) {
       color: var(--soft);
     }
 }

@@ -2,7 +2,7 @@
    elements marked data-s="Song" down to the next part's. */
 @scope ([data-s="Song"]) to ([data-s]) {
 
-    .song {
+    :is(:scope, :scope *):is(.song) {
       display: grid;
       grid-template-rows: auto minmax(0, 1fr) auto;
       grid-template-columns: minmax(0, 1fr);
@@ -10,26 +10,26 @@
       padding: 8px 16px 12px;
       height: 100%;
     }
-    .tools {
+    :is(:scope, :scope *):is(.tools) {
       display: flex;
       flex-wrap: wrap;
       gap: 4px;
       align-items: center;
       min-height: var(--row);
     }
-    .tools > .label {
+    :is(:scope, :scope *):is(.tools > .label) {
       margin-right: 4px;
     }
-    .quiet {
+    :is(:scope, :scope *):is(.quiet) {
       color: var(--faint);
     }
-    .foot {
+    :is(:scope, :scope *):is(.foot) {
       gap: 4px 8px;
     }
-    .grow {
+    :is(:scope, :scope *):is(.grow) {
       flex: 1;
     }
-    select {
+    :is(:scope, :scope *):is(select) {
       font: inherit;
       color: inherit;
       background: var(--ground);
@@ -38,26 +38,26 @@
       height: 24px;
       max-width: 100%;
     }
-    .foot label {
+    :is(:scope, :scope *):is(.foot label) {
       display: inline-flex;
       align-items: center;
       gap: 6px;
     }
-    .body {
+    :is(:scope, :scope *):is(.body) {
       display: grid;
       grid-template-columns: 96px minmax(0, 1fr);
       min-height: 0;
       overflow-y: auto;
       border: 1px solid var(--line);
     }
-    .corner {
+    :is(:scope, :scope *):is(.corner) {
       height: 24px;
       display: flex;
       align-items: center;
       padding: 0 6px;
       border-bottom: 1px solid var(--line);
     }
-    .head {
+    :is(:scope, :scope *):is(.head) {
       display: flex;
       flex-direction: column;
       justify-content: center;
@@ -67,40 +67,40 @@
       border-left: 3px solid var(--tone);
       min-width: 0;
     }
-    .head.sel {
+    :is(:scope, :scope *):is(.head.sel) {
       background: var(--hover);
     }
-    .tname {
+    :is(:scope, :scope *):is(.tname) {
       height: 100%;
       padding: 0;
       text-align: left;
       overflow: hidden;
       text-overflow: ellipsis;
     }
-    .scroll {
+    :is(:scope, :scope *):is(.scroll) {
       overflow-x: auto;
       overflow-y: hidden;
       border-left: 1px solid var(--line);
       overscroll-behavior-x: contain;
     }
-    .canvas {
+    :is(:scope, :scope *):is(.canvas) {
       position: relative;
     }
-    .ruler {
+    :is(:scope, :scope *):is(.ruler) {
       position: absolute;
       inset: 0 0 auto 0;
       height: 24px;
       border-bottom: 1px solid var(--line);
       cursor: pointer;
     }
-    .tick {
+    :is(:scope, :scope *):is(.tick) {
       position: absolute;
       bottom: 4px;
       padding-left: 3px;
       border-left: 1px solid var(--edge);
     }
     /* where playback starts */
-    .marker {
+    :is(:scope, :scope *):is(.marker) {
       position: absolute;
       bottom: 0;
       width: 7px;
@@ -109,7 +109,7 @@
       background: var(--ink);
       clip-path: polygon(0 0, 100% 0, 50% 100%);
     }
-    .lane {
+    :is(:scope, :scope *):is(.lane) {
       position: absolute;
       left: 0;
       right: 0;
@@ -119,10 +119,10 @@
         linear-gradient(to right, var(--line) 1px, transparent 1px), linear-gradient(to right, var(--edge) 1px, transparent 1px);
       cursor: copy;
     }
-    .lane.sel {
+    :is(:scope, :scope *):is(.lane.sel) {
       background-color: var(--hover);
     }
-    .clip {
+    :is(:scope, :scope *):is(.clip) {
       position: absolute;
       background: color-mix(in srgb, var(--tone) 82%, var(--ground));
       color: var(--ground);
@@ -132,21 +132,21 @@
       touch-action: none;
       user-select: none;
     }
-    .clip.picked {
+    :is(:scope, :scope *):is(.clip.picked) {
       outline: 1px solid var(--ink);
       z-index: 1;
     }
-    .clip.ghost {
+    :is(:scope, :scope *):is(.clip.ghost) {
       opacity: 0.6;
     }
-    .tag {
+    :is(:scope, :scope *):is(.tag) {
       position: absolute;
       left: 3px;
       top: 1px;
       font: var(--tick);
       pointer-events: none;
     }
-    .handle {
+    :is(:scope, :scope *):is(.handle) {
       position: absolute;
       top: 0;
       bottom: 0;
@@ -156,17 +156,17 @@
       border-right: 3px solid color-mix(in srgb, var(--ground) 45%, transparent);
       touch-action: none;
     }
-    .fades {
+    :is(:scope, :scope *):is(.fades) {
       position: absolute;
       left: 0;
       top: 0;
       pointer-events: none;
     }
-    .fades polygon {
+    :is(:scope, :scope *):is(.fades polygon) {
       fill: var(--ground);
       opacity: 0.55;
     }
-    .play {
+    :is(:scope, :scope *):is(.play) {
       position: absolute;
       top: 0;
       bottom: 0;
@@ -177,7 +177,7 @@
       z-index: 2;
     }
     /* the section in hand: letters, the chosen one inverted */
-    .hand {
+    :is(:scope, :scope *):is(.hand) {
       display: inline-flex;
       gap: 4px;
       flex: 0 1 auto;
@@ -186,23 +186,23 @@
       scrollbar-width: none;
     }
     /* the top row never wraps: picking a clip must not push the lanes down */
-    .tools:not(.foot) {
+    :is(:scope, :scope *):is(.tools:not(.foot)) {
       flex-wrap: nowrap;
     }
-    .tools:not(.foot) > button,
-    .hand > button {
+    :is(:scope, :scope *):is(.tools:not(.foot) > button),
+    :is(:scope, :scope *):is(.hand > button) {
       flex: none;
       white-space: nowrap;
     }
-    .sq {
+    :is(:scope, :scope *):is(.sq) {
       min-width: 36px;
       padding: 0;
     }
     /* a track with no loop in the section in hand: its lane has nothing to place */
-    .head.none .tname {
+    :is(:scope, :scope *):is(.head.none .tname) {
       color: var(--faint);
     }
-    .time {
+    :is(:scope, :scope *):is(.time) {
       font-variant-numeric: tabular-nums;
       min-width: 4ch;
     }

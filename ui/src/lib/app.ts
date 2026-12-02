@@ -11,7 +11,7 @@ import { connected as connectedMidi, heard as heardMidi, loadLayouts } from "./c
 import { TICKS_PER_STEP, barTicks } from "./api";
 import * as engine from "./engine";
 import * as library from "./library";
-import { reactive } from "./store";
+import { reactive, streaming } from "./store";
 
 export type Face = "loops" | "song" | "mix" | "set";
 export type Pane = "notes" | "sound";
@@ -178,8 +178,10 @@ export async function start(): Promise<void> {
     void listenMidi();
     await refreshPads();
     engine.onStatus((s, scope) => {
-      app.status = s;
-      app.awake = true;
+      streaming(() => {
+        app.status = s;
+        app.awake = true;
+      });
       signal.scope = scope;
       signal.level = s.master_level;
       pushLevels(s.tracks.map((t) => t.level), s.master_level, s.lufs, s.lufs_short, s.true_peak);

@@ -2,28 +2,28 @@
    elements marked data-s="KeyPicker" down to the next part's. */
 @scope ([data-s="KeyPicker"]) to ([data-s]) {
 
-    .key {
+    :is(:scope, :scope *):is(.key) {
       display: grid;
       gap: 8px;
     }
-    .roots {
+    :is(:scope, :scope *):is(.roots) {
       display: grid;
       grid-template-columns: repeat(6, minmax(0, 1fr));
       gap: 4px;
     }
-    .kinds {
+    :is(:scope, :scope *):is(.kinds) {
       display: flex;
       flex-wrap: wrap;
       gap: 4px;
     }
-    button {
+    :is(:scope, :scope *):is(button) {
       height: 32px;
       padding: 0 8px;
       min-width: 0;
       border-color: var(--line);
     }
     @media (pointer: coarse) {
-      button {
+      :is(:scope, :scope *):is(button) {
         height: 40px;
       }
     }

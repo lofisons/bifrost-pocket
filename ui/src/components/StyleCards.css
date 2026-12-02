@@ -2,13 +2,13 @@
    elements marked data-s="StyleCards" down to the next part's. */
 @scope ([data-s="StyleCards"]) to ([data-s]) {
 
-    .cards {
+    :is(:scope, :scope *):is(.cards) {
       display: grid;
       grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
       gap: var(--s2);
       width: 100%;
     }
-    .card {
+    :is(:scope, :scope *):is(.card) {
       height: auto;
       min-height: 56px;
       display: flex;
@@ -20,14 +20,14 @@
       white-space: normal;
       text-align: left;
     }
-    .do {
+    :is(:scope, :scope *):is(.do) {
       font: var(--ui-strong);
     }
-    .what {
+    :is(:scope, :scope *):is(.what) {
       font: var(--tick);
       opacity: 0.8;
     }
-    .go {
+    :is(:scope, :scope *):is(.go) {
       margin-top: var(--s3);
       width: 100%;
     }

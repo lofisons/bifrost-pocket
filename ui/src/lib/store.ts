@@ -10,19 +10,36 @@ const proxies = new WeakMap<object, object>();
 const raws = new WeakMap<object, object>();
 const listeners = new Set<() => void>();
 let version = 0;
-let queued = false;
+let microQueued = false;
+let frameQueued = false;
+let streamingNow = false;
 
 function changed() {
   version++;
-  if (queued) return;
-  queued = true;
-  const flush = () => {
-    queued = false;
-    for (const l of [...listeners]) l();
-  };
-  // once a frame where there are frames; at once where there are none (a test, a worker)
-  if (typeof requestAnimationFrame === "function" && typeof document !== "undefined" && document.visibilityState !== "hidden") requestAnimationFrame(flush);
-  else queueMicrotask(flush);
+  // Every change is drawn at once (in a microtask), as Svelte drew it: what a
+  // hand, a key or a controller did is on screen before the next one reads
+  // it. The engine's status stream alone (`streaming`) is drawn once a frame;
+  // a hand's change while such a frame is pending is still drawn at once.
+  const frames = typeof requestAnimationFrame === "function" && typeof document !== "undefined" && document.visibilityState !== "hidden";
+  if (streamingNow && frames) {
+    if (frameQueued || microQueued) return;
+    frameQueued = true;
+    requestAnimationFrame(() => {
+      frameQueued = false;
+      notify();
+    });
+    return;
+  }
+  if (microQueued) return;
+  microQueued = true;
+  queueMicrotask(() => {
+    microQueued = false;
+    notify();
+  });
+}
+
+function notify() {
+  for (const l of [...listeners]) l();
 }
 
 const wrappable = (v: unknown): v is object =>
@@ -56,6 +73,16 @@ export function reactive<T extends object>(target: T): T {
   proxies.set(target, p);
   raws.set(p, target);
   return p;
+}
+
+/** Changes that come many times a second (the engine's status): drawn once a frame, not each time. */
+export function streaming(f: () => void): void {
+  streamingNow = true;
+  try {
+    f();
+  } finally {
+    streamingNow = false;
+  }
 }
 
 /** Mark the store changed by hand: for state that lives outside it (a Map, a typed array). */

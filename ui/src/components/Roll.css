@@ -2,16 +2,16 @@
    elements marked data-s="Roll" down to the next part's. */
 @scope ([data-s="Roll"]) to ([data-s]) {
 
-    .roll {
+    :is(:scope, :scope *):is(.roll) {
       height: 100%;
       overflow: auto;
       overscroll-behavior: contain;
     }
-    .sheet {
+    :is(:scope, :scope *):is(.sheet) {
       display: flex;
       min-width: 100%;
     }
-    .names {
+    :is(:scope, :scope *):is(.names) {
       position: sticky;
       left: 0;
       z-index: 2;
@@ -20,7 +20,7 @@
       background: var(--ground);
       border-right: 1px solid var(--line);
     }
-    .name {
+    :is(:scope, :scope *):is(.name) {
       display: flex;
       align-items: center;
       justify-content: flex-end;
@@ -28,10 +28,10 @@
       font: var(--tick);
       color: var(--faint);
     }
-    .name.root {
+    :is(:scope, :scope *):is(.name.root) {
       color: var(--ink);
     }
-    .grid {
+    :is(:scope, :scope *):is(.grid) {
       position: relative;
       flex: 1;
       touch-action: pan-x pan-y;
@@ -42,7 +42,7 @@
         linear-gradient(to right, var(--line) 1px, transparent 1px),
         linear-gradient(to right, var(--edge) 1px, transparent 1px);
     }
-    .note {
+    :is(:scope, :scope *):is(.note) {
       position: absolute;
       background: var(--tone);
       cursor: grab;
@@ -51,17 +51,17 @@
       border-right: 3px solid color-mix(in srgb, var(--tone) 60%, var(--ground));
     }
     @media (pointer: coarse) {
-      .note {
+      :is(:scope, :scope *):is(.note) {
         border-right-width: 6px;
       }
-      .name {
+      :is(:scope, :scope *):is(.name) {
         font: var(--ui);
       }
     }
-    .note.held {
+    :is(:scope, :scope *):is(.note.held) {
       outline: 1px solid var(--ink);
     }
-    .head {
+    :is(:scope, :scope *):is(.head) {
       position: absolute;
       top: 0;
       bottom: 0;

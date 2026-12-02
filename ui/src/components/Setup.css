@@ -2,7 +2,7 @@
    elements marked data-s="Setup" down to the next part's. */
 @scope ([data-s="Setup"]) to ([data-s]) {
 
-    .set {
+    :is(:scope, :scope *):is(.set) {
       display: flex;
       flex-direction: column;
       gap: 20px;
@@ -10,42 +10,42 @@
       height: 100%;
       overflow-y: auto;
     }
-    .group {
+    :is(:scope, :scope *):is(.group) {
       font: var(--ui-strong);
       padding-bottom: 4px;
       margin-bottom: 12px;
       border-bottom: 1px solid var(--line);
     }
-    .line {
+    :is(:scope, :scope *):is(.line) {
       display: flex;
       gap: 4px 8px;
       align-items: center;
       margin-top: 8px;
     }
-    .line.wrap {
+    :is(:scope, :scope *):is(.line.wrap) {
       flex-wrap: wrap;
     }
-    .line input {
+    :is(:scope, :scope *):is(.line input) {
       flex: 1;
     }
-    .readings {
+    :is(:scope, :scope *):is(.readings) {
       gap: 4px 20px;
     }
-    .sets {
+    :is(:scope, :scope *):is(.sets) {
       display: flex;
       flex-direction: column;
     }
-    .row {
+    :is(:scope, :scope *):is(.row) {
       display: flex;
       align-items: center;
       gap: 4px;
       border-bottom: 1px solid var(--line);
       min-height: 44px;
     }
-    .row.open {
+    :is(:scope, :scope *):is(.row.open) {
       box-shadow: inset 2px 0 0 var(--ink);
     }
-    .pick {
+    :is(:scope, :scope *):is(.pick) {
       flex: 1;
       min-width: 0;
       height: auto;
@@ -55,28 +55,28 @@
       align-items: flex-start;
       text-align: left;
     }
-    .sname {
+    :is(:scope, :scope *):is(.sname) {
       max-width: 100%;
       overflow: hidden;
       text-overflow: ellipsis;
     }
-    .row.open .sname {
+    :is(:scope, :scope *):is(.row.open .sname) {
       font: var(--ui-strong);
     }
-    .knobs {
+    :is(:scope, :scope *):is(.knobs) {
       display: flex;
       flex-wrap: wrap;
       gap: 12px 20px;
       align-items: center;
       margin-top: 12px;
     }
-    .tempo {
+    :is(:scope, :scope *):is(.tempo) {
       display: flex;
       align-items: center;
       gap: 8px;
       margin-left: auto;
     }
-    .big {
+    :is(:scope, :scope *):is(.big) {
       font: var(--title);
       min-width: 3ch;
       text-align: center;

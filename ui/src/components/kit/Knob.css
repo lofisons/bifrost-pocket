@@ -2,7 +2,7 @@
    elements marked data-s="kit-Knob" down to the next part's. */
 @scope ([data-s="kit-Knob"]) to ([data-s]) {
 
-    .knob {
+    :is(:scope, :scope *):is(.knob) {
       display: flex;
       justify-content: center;
       min-width: 0;

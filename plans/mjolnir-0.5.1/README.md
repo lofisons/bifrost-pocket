@@ -7,6 +7,11 @@ left, to be done after 0.5.0b and released as 0.5.1. Each line points at its
 ticket in `../mjolnir-0.5.0/issues/`, where the spec, the checks and the
 comments of what was already found are; work them as `../README.md` says.
 
+**The interface is React** since 0.5.0b (`plans/adr/0007`): where a ticket
+says Svelte, a `.svelte` file or a rune, read React, the `.tsx` beside it and
+the store (`ui/src/lib/store.ts`). A component's styles are `Name.css`,
+scoped by `data-s="Name"`.
+
 **Read "audio/ui" in those tickets as "lofisounds"**: where a ticket says to
 take a part from audio/ui, the part is lofisounds' (from the standard's
 repository), and a part lofisounds does not have yet is drawn there first,

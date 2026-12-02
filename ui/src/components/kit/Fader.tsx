@@ -7,6 +7,7 @@ import { useAction } from "../../lib/action";
 import { Fader as LofiFader } from "../lofisounds/react/Fader";
 import { dbTaper, dbText } from "../lofisounds/core/geometry";
 import type { LevelSource } from "../lofisounds/core/level";
+import { drawnWhenShownChanges } from "../../lib/memo";
 import "./Fader.css";
 
 export type FaderProps = {
@@ -24,7 +25,7 @@ export type FaderProps = {
   onend?: () => void;
 };
 
-export default function Fader({ value, label, name, k = 1.4, showValue = false, meter, onchange, onstart = () => {}, onend = () => {} }: FaderProps) {
+function Fader({ value, label, name, k = 1.4, showValue = false, meter, onchange, onstart = () => {}, onend = () => {} }: FaderProps) {
   const taper = dbTaper(k);
   const db = taper.scale.from(value);
   const learn = useAction(learnable, undefined);
@@ -45,3 +46,5 @@ export default function Fader({ value, label, name, k = 1.4, showValue = false, 
     </div>
   );
 }
+
+export default drawnWhenShownChanges(Fader);

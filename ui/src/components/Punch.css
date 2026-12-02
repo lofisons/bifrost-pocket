@@ -2,7 +2,7 @@
    elements marked data-s="Punch" down to the next part's. */
 @scope ([data-s="Punch"]) to ([data-s]) {
 
-    .punch {
+    :is(:scope, :scope *):is(.punch) {
       display: grid;
       grid-template-columns: repeat(8, minmax(0, 1fr));
       gap: 4px;
@@ -10,7 +10,7 @@
       border-top: 1px solid var(--line);
       touch-action: none;
     }
-    .key {
+    :is(:scope, :scope *):is(.key) {
       position: relative;
       height: calc(var(--row) + 8px);
       padding: 8px 0 0;
@@ -19,23 +19,23 @@
       touch-action: none;
       transition: none;
     }
-    .key .n {
+    :is(:scope, :scope *):is(.key .n) {
       position: absolute;
       top: 2px;
       right: 4px;
       font: var(--tick);
       color: var(--soft);
     }
-    .key.held {
+    :is(:scope, :scope *):is(.key.held) {
       background: var(--ink);
       color: var(--ground);
       border-color: var(--ink);
     }
-    .key.held .n {
+    :is(:scope, :scope *):is(.key.held .n) {
       color: var(--ground);
     }
     @media (max-width: 520px) {
-      .punch {
+      :is(:scope, :scope *):is(.punch) {
         grid-template-columns: repeat(4, minmax(0, 1fr));
       }
     }

@@ -5,6 +5,7 @@
 import { learnable } from "../../lib/controllers/index";
 import { useAction } from "../../lib/action";
 import { Knob as LofiKnob } from "../lofisounds/react/Knob";
+import { drawnWhenShownChanges } from "../../lib/memo";
 import "./Knob.css";
 
 export type KnobProps = {
@@ -24,7 +25,7 @@ export type KnobProps = {
   onend?: () => void;
 };
 
-export default function Knob({ value, label, name, size = 44, reset, bipolar = false, showValue = false, format, range = [0, 100], onchange, onstart = () => {}, onend = () => {} }: KnobProps) {
+function Knob({ value, label, name, size = 44, reset, bipolar = false, showValue = false, format, range = [0, 100], onchange, onstart = () => {}, onend = () => {} }: KnobProps) {
   const [lo, hi] = range;
   const toUnit = (v: number) => lo + v * (hi - lo);
   const fromUnit = (u: number) => Math.min(1, Math.max(0, (u - lo) / (hi - lo)));
@@ -48,3 +49,5 @@ export default function Knob({ value, label, name, size = 44, reset, bipolar = f
     </div>
   );
 }
+
+export default drawnWhenShownChanges(Knob);

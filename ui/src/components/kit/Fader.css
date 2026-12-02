@@ -2,7 +2,7 @@
    elements marked data-s="kit-Fader" down to the next part's. */
 @scope ([data-s="kit-Fader"]) to ([data-s]) {
 
-    .fader {
+    :is(:scope, :scope *):is(.fader) {
       width: 100%;
       min-width: 64px;
     }
