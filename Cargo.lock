@@ -504,6 +504,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "mjolnir-lf"
+version = "0.4.0"
+
+[[package]]
 name = "mjolnir-sounds"
 version = "0.4.0"
 dependencies = [
