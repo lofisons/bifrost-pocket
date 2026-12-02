@@ -3,6 +3,38 @@ export { Knob, type KnobProps } from "./Knob";
 export { Fader, type FaderProps } from "./Fader";
 export { Level, type LevelProps } from "./Level";
 export { Icon, type IconProps } from "./Icon";
-export { dbTaper, dbText, knob, knobSize, levelMarks, levelShare, keyboard, tuning } from "../core/geometry";
+export { Keys, type KeysProps } from "./Keys";
+export { PianoRoll, type PianoRollProps, type RollNote } from "./PianoRoll";
+export { Timeline, type TimelineProps, type TimelineClip } from "./Timeline";
+export { Pads, type PadsProps } from "./Pads";
+export { StepLanes, type StepLanesProps } from "./StepLanes";
+export { Tuner, type TunerProps } from "./Tuner";
+export { Scope, type ScopeProps } from "./Scope";
+export {
+  dbTaper,
+  dbText,
+  knob,
+  knobSize,
+  levelMarks,
+  levelShare,
+  keyboard,
+  tuning,
+  blackKey,
+  strike,
+  computerKey,
+  COMPUTER_KEYS,
+  COMPUTER_PADS,
+  pitchName,
+  isRoot,
+  rollSizes,
+  rollStep,
+  rulerMarks,
+  padPlace,
+  hertz,
+  ease,
+  trigger,
+  zoomBy,
+  barBeat,
+} from "../core/geometry";
 export { ICONS, TUNING_FORK, type IconName } from "../core/icons";
 export type { LevelSource } from "../core/level";

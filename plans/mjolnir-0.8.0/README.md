@@ -34,6 +34,12 @@ crate · 09a the instrument, the mixing engine and the tuner in the tree ·
 of 226 loops · 22 start a beat from a style. Plus: lofisounds' knob, fader,
 level and icons, and icons on the transport, undo, redo, the tuner and back.
 
+## Done in 0.8.0
+
+07a the surfaces in lofisounds (keys, roll, timeline, pads, step lanes,
+tuner, scope; 07 was split, 07b below) · 09b the sampler, the three effects
+and their core in the tree.
+
 ## Started, not finished
 
 | Ticket | What is left |
@@ -46,17 +52,16 @@ level and icons, and icons on the transport, undo, redo, the tuner and back.
 
 | Ticket | Blocked by | Note |
 |---|---|---|
+| [07b transport and readouts](../mjolnir-0.5.0/issues/07b-transport-and-readouts.md) | — | The transport bar and the LCD are lofisounds proposals: draw them there first. Then the screenshots at 1440 and 1920. |
 | [06b every part named](../mjolnir-0.5.0/issues/06b-every-part-named.md) | — | `data-mjolnir` on every interactive element, tests by it, keys and sheets on ui-sdk. |
-| [07 surfaces](../mjolnir-0.5.0/issues/07-surfaces-on-audio-ui.md) | — | Now: **extract** Mjolnir's keys, roll, timeline, pads, scope and tuner into lofisounds (the look stays; behaviour on primitives), and use them back from there, with what the DAW review asked of each (lofisounds `ROADMAP.md`, "What a DAW asks of each part"): velocity, scale shading, C names, playhead, zoom, ghosts, Hz and A4 on the tuner, a scope trigger. |
-| [09b Volundr's crates](../mjolnir-0.5.0/issues/09b-vendor-volundr.md) | access to lofisons/volundr | The session could not attach that repository. |
 | [11 four knobs](../mjolnir-0.5.0/issues/11-sound-knobs.md) | 10 | The XY pad is a lofisounds proposal: draw it there first. |
-| [12 sampler](../mjolnir-0.5.0/issues/12-sampler.md) | 09b, 07 | The waveform with handles is a lofisounds proposal. |
-| [13 effects](../mjolnir-0.5.0/issues/13-effects.md) | 09b | The device panel and the effect chain are lofisounds proposals. |
+| [12 sampler](../mjolnir-0.5.0/issues/12-sampler.md) | 07a | The waveform with handles is a lofisounds proposal. |
+| [13 effects](../mjolnir-0.5.0/issues/13-effects.md) | — | The device panel and the effect chain are lofisounds proposals. |
 | [15 mix it](../mjolnir-0.5.0/issues/15-mix-it.md) | 13 | The plot (EQ curve) is a lofisounds proposal. |
 | [16 compare](../mjolnir-0.5.0/issues/16-compare.md) | 15 | |
 | [19 `.lf` as the project](../mjolnir-0.5.0/issues/19-model-takes-lf-shape.md) | 10, 12, 13 | The container is done (18); the model's reshaping is the release's biggest risk. |
 | [20 Bifrost's projects](../mjolnir-0.5.0/issues/20-play-what-bifrost-made.md) | 19 | Fixtures written by Bifrost's own `lf.ts` are in `tests/fixtures/lf/`. |
-| [23 hints](../mjolnir-0.5.0/issues/23-hints-and-words.md) | 06b, 07 | |
+| [23 hints](../mjolnir-0.5.0/issues/23-hints-and-words.md) | 06b | |
 | [24 lessons](../mjolnir-0.5.0/issues/24-lessons.md) | 22, 23, 11, 15, 29 | |
 | [25 desktop shell](../mjolnir-0.5.0/issues/25-desktop-shell.md) | 19 | |
 | [26 Android and installed web](../mjolnir-0.5.0/issues/26-android-and-installed-web.md) | 19 | `android/build.sh` could not reach Maven Central (429) from the session. |
@@ -66,6 +71,5 @@ level and icons, and icons on the transport, undo, redo, the tuner and back.
 
 ## What a person must do
 
-The reference phone's number for ticket 10; access to lofisons/volundr for
-09b; the FM-1 checklist (27); fixtures saved from Bifrost; and, at the end,
+The reference phone's number for ticket 10; the FM-1 checklist (27); fixtures saved from Bifrost; and, at the end,
 ticket 30's checks.

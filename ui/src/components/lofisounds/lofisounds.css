@@ -269,3 +269,545 @@
   flex: none;
   vertical-align: -3px;
 }
+
+/* ================================================================ the surfaces
+   Mjolnir's keys, piano roll, timeline, pads and step lanes, tuner and scope,
+   extracted as they were drawn (its 0.8.0). Buttons inside them are drawn
+   here, whatever the app's own buttons look like. */
+
+/* ---------------------------------------------------------------- keys */
+.lofi-keys {
+  position: relative;
+  display: flex;
+  height: 100%;
+  min-height: 96px;
+  touch-action: none;
+  user-select: none;
+}
+.lofi-keys > button {
+  font: inherit;
+  color: inherit;
+  border: 1px solid var(--edge);
+  border-radius: 0;
+  cursor: pointer;
+  touch-action: none;
+}
+.lofi-keys [data-slot="keys-white"] {
+  flex: 1 1 0;
+  min-width: 0;
+  height: 100%;
+  padding: 0 0 6px;
+  margin-right: -1px;
+  background: var(--ground);
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 2px;
+  transition: background var(--dur-base) var(--ease), color var(--dur-base) var(--ease);
+}
+.lofi-keys [data-slot="keys-black"] {
+  position: absolute;
+  top: 0;
+  height: 58%;
+  padding: 0 0 4px;
+  background: var(--screen);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  z-index: 1;
+  transition: background var(--dur-base) var(--ease);
+}
+.lofi-keys > button[data-lit] {
+  background: var(--ink);
+  color: var(--ground);
+  transition: none;
+}
+.lofi-keys .mark,
+.lofi-keys .n {
+  font: var(--tick);
+  height: 12px;
+}
+.lofi-keys .n {
+  color: var(--soft);
+}
+.lofi-keys [data-lit] .n {
+  color: var(--ground);
+}
+
+/* ---------------------------------------------------------------- piano roll */
+.lofi-roll {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+.lofi-roll-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.lofi-roll-sheet {
+  display: flex;
+  min-width: 100%;
+}
+.lofi-roll-names {
+  position: sticky;
+  left: 0;
+  z-index: 3;
+  width: var(--names);
+  flex: none;
+  background: var(--ground);
+  border-right: 1px solid var(--line);
+}
+.lofi-roll-names > span {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  padding-right: 4px;
+  font: var(--tick);
+  color: var(--faint);
+}
+.lofi-roll-names > span[data-root] {
+  color: var(--ink);
+}
+.lofi-roll-names > span[data-out] {
+  opacity: 0.6;
+}
+.lofi-roll-grid {
+  position: relative;
+  flex: 1;
+  touch-action: pan-x pan-y;
+  cursor: crosshair;
+  /* a hairline under every row, a line on every beat, a stronger one on every bar */
+  background-image:
+    linear-gradient(to bottom, transparent calc(100% - 1px), var(--line) calc(100% - 1px)),
+    linear-gradient(to right, var(--line) 1px, transparent 1px),
+    linear-gradient(to right, var(--edge) 1px, transparent 1px);
+}
+/* a row outside the key, shaded */
+.lofi-roll-grid > .out {
+  position: absolute;
+  left: 0;
+  right: 0;
+  background: var(--hover);
+  pointer-events: none;
+}
+.lofi-roll-grid > .ghost {
+  position: absolute;
+  border: 1px solid var(--edge);
+  opacity: 0.5;
+  pointer-events: none;
+}
+.lofi-roll [data-slot="roll-note"] {
+  position: absolute;
+  z-index: 1;
+  /* how hard a note is played: how much of its colour shows */
+  background: color-mix(in oklab, var(--tone, var(--ink)) calc(var(--strength, 1) * 100%), var(--ground));
+  cursor: grab;
+  touch-action: none;
+  /* the right edge stretches */
+  border-right: 3px solid color-mix(in oklab, var(--tone, var(--ink)) 60%, var(--ground));
+}
+.lofi-roll [data-slot="roll-note"][data-picked] {
+  outline: 1px solid var(--ink);
+}
+.lofi-roll-grid > .head {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 1px;
+  z-index: 2;
+  background: var(--ink);
+  pointer-events: none;
+}
+.lofi-roll-lane {
+  position: relative;
+  flex: none;
+  overflow: hidden;
+  border-top: 1px solid var(--line);
+  margin-left: var(--names);
+}
+.lofi-roll-lane-bars {
+  position: relative;
+  height: 100%;
+}
+.lofi-roll [data-slot="roll-velocity"] {
+  position: absolute;
+  bottom: 0;
+  width: 3px;
+  background: var(--tone, var(--ink));
+  cursor: ns-resize;
+  touch-action: none;
+}
+/* a finger gets a wider grip on a bar */
+.lofi-roll [data-slot="roll-velocity"]::before {
+  content: "";
+  position: absolute;
+  inset: 0 -6px;
+}
+.lofi-roll [data-slot="roll-velocity"][data-picked] {
+  outline: 1px solid var(--ink);
+}
+@media (pointer: coarse) {
+  .lofi-roll [data-slot="roll-note"] {
+    border-right-width: 6px;
+  }
+  .lofi-roll-names > span {
+    font: var(--ui);
+  }
+}
+
+/* ---------------------------------------------------------------- timeline */
+.lofi-timeline {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr);
+  min-height: 0;
+  overflow-y: auto;
+  border: 1px solid var(--line);
+}
+.lofi-timeline-heads .corner {
+  display: flex;
+  align-items: center;
+  padding: 0 6px;
+  border-bottom: 1px solid var(--line);
+  font: var(--legend);
+}
+.lofi-timeline-heads .head {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+  padding: 0 6px;
+  border-bottom: 1px solid var(--line);
+  border-left: 3px solid var(--tone, var(--ink));
+  min-width: 0;
+}
+.lofi-timeline-heads .head[data-picked] {
+  background: var(--hover);
+}
+.lofi-timeline-scroll {
+  overflow-x: auto;
+  overflow-y: hidden;
+  border-left: 1px solid var(--line);
+  overscroll-behavior-x: contain;
+}
+.lofi-timeline-canvas {
+  position: relative;
+}
+.lofi-timeline .ruler {
+  position: absolute;
+  inset: 0 0 auto 0;
+  border-bottom: 1px solid var(--line);
+  cursor: pointer;
+}
+.lofi-timeline .ruler .mark {
+  position: absolute;
+  bottom: 4px;
+  padding-left: 3px;
+  border-left: 1px solid var(--edge);
+  font: var(--legend);
+  color: var(--soft);
+}
+/* a section named where it starts */
+.lofi-timeline .ruler .mark[data-section] {
+  border-left-color: var(--ink);
+  color: var(--ink);
+  font-weight: 600;
+}
+/* where playing starts */
+.lofi-timeline .ruler .start {
+  position: absolute;
+  bottom: 0;
+  width: 7px;
+  height: 7px;
+  margin-left: -3px;
+  background: var(--ink);
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+}
+.lofi-timeline [data-slot="timeline-lane"] {
+  position: absolute;
+  left: 0;
+  right: 0;
+  border-bottom: 1px solid var(--line);
+  /* a hairline on every bar, a stronger one every four */
+  background-image: linear-gradient(to right, var(--line) 1px, transparent 1px), linear-gradient(to right, var(--edge) 1px, transparent 1px);
+  cursor: copy;
+}
+.lofi-timeline [data-slot="timeline-lane"][data-picked] {
+  background-color: var(--hover);
+}
+.lofi-timeline [data-slot="timeline-clip"] {
+  position: absolute;
+  background: color-mix(in oklab, var(--tone, var(--ink)) 82%, var(--ground));
+  color: var(--ground);
+  border: 1px solid var(--ground);
+  overflow: hidden;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+.lofi-timeline [data-slot="timeline-clip"][data-picked] {
+  outline: 1px solid var(--ink);
+  z-index: 1;
+}
+.lofi-timeline [data-slot="timeline-clip"][data-ghost] {
+  opacity: 0.6;
+}
+.lofi-timeline [data-slot="timeline-clip"] .handle {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  right: 0;
+  width: 9px;
+  cursor: ew-resize;
+  border-right: 3px solid color-mix(in oklab, var(--ground) 45%, transparent);
+  touch-action: none;
+}
+.lofi-timeline .fades {
+  position: absolute;
+  left: 0;
+  top: 0;
+  pointer-events: none;
+}
+.lofi-timeline .fades polygon {
+  fill: var(--ground);
+  opacity: 0.55;
+}
+/* the playhead, through every lane */
+.lofi-timeline .play {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 1px;
+  background: var(--ink);
+  pointer-events: none;
+  z-index: 2;
+}
+
+/* ---------------------------------------------------------------- pads */
+.lofi-pads {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  grid-template-rows: repeat(4, 1fr);
+  gap: 4px;
+  touch-action: none;
+}
+.lofi-pads [data-slot="pad"] {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 1px solid var(--edge);
+  border-radius: 0;
+  cursor: pointer;
+  height: auto;
+  min-height: 0;
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: flex-start;
+  text-align: left;
+  overflow: hidden;
+  /* a hit lights at once and lets go over a moment */
+  transition: background var(--dur-base) var(--ease), color var(--dur-base) var(--ease);
+  touch-action: none;
+  user-select: none;
+}
+.lofi-pads [data-slot="pad"] .n {
+  font: var(--tick);
+  color: var(--soft);
+}
+.lofi-pads [data-slot="pad"] .name {
+  font: var(--ui-strong);
+  white-space: normal;
+  overflow: hidden;
+  max-height: 36px;
+}
+.lofi-pads [data-slot="pad"][data-root] .name::after {
+  content: " ·";
+}
+.lofi-pads [data-slot="pad"][data-picked] {
+  border-color: var(--ink);
+}
+/* lit as hard as it was struck */
+.lofi-pads [data-slot="pad"][data-lit] {
+  background: color-mix(in oklab, var(--ink) calc(var(--strike, 1) * 100%), var(--ground));
+  color: var(--ground);
+  border-color: var(--ink);
+  transition: none;
+}
+.lofi-pads [data-slot="pad"][data-lit] .n {
+  color: var(--ground);
+}
+
+/* ---------------------------------------------------------------- step lanes */
+.lofi-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.lofi-steps .lane {
+  display: grid;
+  grid-template-columns: 64px repeat(var(--steps, 16), minmax(0, 1fr));
+  gap: 2px;
+  align-items: stretch;
+}
+.lofi-steps button {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 1px solid var(--line);
+  border-radius: 0;
+  cursor: pointer;
+  height: 32px;
+  min-width: 0;
+}
+.lofi-steps .who {
+  padding: 0 6px;
+  border-color: transparent;
+  color: var(--soft);
+  text-align: left;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  touch-action: none;
+}
+.lofi-steps .who[aria-pressed="true"] {
+  background: none;
+  color: var(--ink);
+  border-color: var(--line);
+}
+.lofi-steps [data-slot="step"] {
+  position: relative;
+  padding: 0;
+}
+.lofi-steps [data-slot="step"][aria-pressed="true"] {
+  background: var(--on, var(--ink));
+  border-color: var(--on, var(--ink));
+}
+/* the beats are told apart by their first step, and by a breath before it */
+.lofi-steps [data-slot="step"][data-beat] {
+  border-color: var(--edge);
+  margin-left: 3px;
+}
+.lofi-steps .lane > [data-slot="step"]:nth-child(2) {
+  margin-left: 0;
+}
+/* the step whose detail is on screen */
+.lofi-steps [data-slot="step"][data-picked]::after {
+  content: "";
+  position: absolute;
+  right: 2px;
+  top: 2px;
+  width: 4px;
+  height: 4px;
+  background: var(--ground);
+  outline: 1px solid var(--ink);
+}
+/* the step being played: a line at its foot */
+.lofi-steps [data-slot="step"][data-head] {
+  box-shadow: inset 0 -2px 0 var(--ink);
+}
+.lofi-steps [data-slot="step"][data-head][aria-pressed="true"] {
+  box-shadow: inset 0 -2px 0 var(--ground);
+}
+@media (pointer: coarse) {
+  .lofi-steps button {
+    height: var(--h-big);
+  }
+}
+@media (max-width: 420px) {
+  .lofi-steps .lane {
+    grid-template-columns: 52px repeat(var(--steps, 16), minmax(0, 1fr));
+    gap: 1px;
+  }
+  .lofi-steps .who {
+    padding: 0 2px;
+  }
+}
+
+/* ---------------------------------------------------------------- tuner */
+.lofi-tuner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--s2);
+  padding: var(--s4) 0;
+}
+.lofi-tuner .note {
+  font: 600 var(--t-reading, 72px) / 1 var(--font-heading);
+  min-height: var(--t-reading, 72px);
+}
+.lofi-tuner[data-in-tune] .note,
+.lofi-tuner[data-in-tune] .verdict {
+  color: var(--go);
+}
+.lofi-tuner .cents,
+.lofi-tuner .verdict {
+  color: var(--soft);
+  min-height: 18px;
+  font-variant-numeric: tabular-nums;
+}
+.lofi-tuner .reference {
+  font: var(--legend);
+  color: var(--faint);
+}
+.lofi-tuner .ruler {
+  position: relative;
+  width: min(100%, 480px);
+  height: 32px;
+  border-bottom: 1px solid var(--edge);
+}
+.lofi-tuner .tick {
+  position: absolute;
+  bottom: 0;
+  width: 1px;
+  height: 12px;
+  background: var(--edge);
+}
+.lofi-tuner .tick[data-zero] {
+  height: 24px;
+  background: var(--ink);
+}
+.lofi-tuner .needle {
+  position: absolute;
+  bottom: 0;
+  width: 3px;
+  height: 32px;
+  margin-left: -1px;
+  background: var(--ink);
+}
+.lofi-tuner[data-in-tune] .needle {
+  background: var(--go);
+}
+
+/* ---------------------------------------------------------------- scope */
+.lofi-scope {
+  position: relative;
+  overflow: hidden;
+  background: var(--ground);
+}
+.lofi-scope > canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+/* the readout beside what is being dragged: where it is going */
+.lofi-roll .readout,
+.lofi-timeline .readout {
+  position: absolute;
+  z-index: 4;
+  padding: 0 4px;
+  font: var(--tick);
+  color: var(--ground);
+  background: var(--ink);
+  white-space: nowrap;
+  pointer-events: none;
+}

@@ -8,7 +8,7 @@
       min-height: 72px;
       overflow: hidden;
     }
-    :is(:scope, :scope *):is(canvas) {
+    :is(:scope, :scope *):is(.sand) {
       position: absolute;
       inset: 0;
       width: 100%;

@@ -6,7 +6,7 @@ import { expect, test, type Page } from "@playwright/test";
 const tab = (page: Page, name: string) => page.locator(".bar .tab", { hasText: new RegExp(`^${name}$`) }).click();
 const sentence = (page: Page) => page.locator(".sentence");
 const hit = async (page: Page, pad: number) => {
-  const p = page.locator(".pad").nth(pad);
+  const p = page.locator('[data-mjolnir="pad"]').nth(pad);
   await p.dispatchEvent("pointerdown", { pointerId: 1 });
   await p.dispatchEvent("pointerup", { pointerId: 1 });
 };
@@ -73,25 +73,25 @@ test("steps write a drum loop; a step shows its level, chance and repeats", asyn
   await page.locator(".cell").nth(4 * 5).click();
   await expect(page.locator(".track")).toBeVisible();
   await hit(page, 0);
-  for (const s of [0, 4, 8, 12]) await page.locator(".step").nth(s).click();
-  await expect(page.locator('.step[aria-pressed="true"]')).toHaveCount(4);
+  for (const s of [0, 4, 8, 12]) await page.locator('[data-slot="step"]').nth(s).click();
+  await expect(page.locator('[data-slot="step"][aria-pressed="true"]')).toHaveCount(4);
   // writing does not open a step's detail; holding it (or the right button) does, in the header's own line
   await expect(page.locator(".detail")).toHaveCount(0);
   const pads = (await page.locator(".pads").boundingBox())!;
-  await page.locator(".step").nth(4).click({ button: "right" });
+  await page.locator('[data-slot="step"]').nth(4).click({ button: "right" });
   await expect(page.locator(".detail .lofi-knob-name")).toHaveText(["level", "chance", "repeat"]);
   expect((await page.locator(".pads").boundingBox())!.y).toBe(pads.y);
   await page.getByRole("button", { name: "done" }).click();
-  await expect(page.locator('.step[aria-pressed="true"]')).toHaveCount(4);
+  await expect(page.locator('[data-slot="step"][aria-pressed="true"]')).toHaveCount(4);
   // undo takes the last step back
   await page.getByRole("button", { name: "undo" }).click();
-  await expect(page.locator('.step[aria-pressed="true"]')).toHaveCount(3);
+  await expect(page.locator('[data-slot="step"][aria-pressed="true"]')).toHaveCount(3);
   await page.getByRole("button", { name: "redo" }).click();
-  await expect(page.locator('.step[aria-pressed="true"]')).toHaveCount(4);
+  await expect(page.locator('[data-slot="step"][aria-pressed="true"]')).toHaveCount(4);
   // the whole beat is on screen: a lane for each of the kit's main pads, written without changing pad
-  await page.locator(".lane").nth(1).locator(".step").nth(4).click();
-  await page.locator(".lane").nth(3).locator(".step").nth(2).click();
-  await expect(page.locator('.step[aria-pressed="true"]')).toHaveCount(6);
+  await page.locator(".lofi-steps .lane").nth(1).locator('[data-slot="step"]').nth(4).click();
+  await page.locator(".lofi-steps .lane").nth(3).locator('[data-slot="step"]').nth(2).click();
+  await expect(page.locator('[data-slot="step"][aria-pressed="true"]')).toHaveCount(6);
   // two bars: what was there repeats, and the bars can be paged
   await page.getByRole("button", { name: /^bars: 1/ }).click();
   await page.locator(".sheet .opt", { hasText: /^2$/ }).click();
@@ -102,45 +102,45 @@ test("steps write a drum loop; a step shows its level, chance and repeats", asyn
   await expect(page.locator(".track")).toBeVisible();
   await page.getByRole("button", { name: "edit", exact: true }).click();
   await page.getByRole("button", { name: "boom bap" }).click();
-  await expect.poll(() => page.locator('.step[aria-pressed="true"]').count()).toBeGreaterThan(6);
+  await expect.poll(() => page.locator('[data-slot="step"][aria-pressed="true"]').count()).toBeGreaterThan(6);
 });
 
 test("the roll writes notes and chords; keys and pads play", async ({ page }) => {
   // the piano's row e is empty
   await page.locator(".cell").nth(4 * 5 + 3).click();
-  await expect(page.locator(".sheet")).toBeVisible();
+  await expect(page.locator('[data-mjolnir="roll"] .lofi-roll-sheet')).toBeVisible();
   const roll = (await page.locator(".roll").boundingBox())!;
   // the roll is what the screen is for
   expect(roll.height).toBeGreaterThan(page.viewportSize()!.height * 0.4);
   await page.mouse.click(roll.x + 80, roll.y + 30);
   await page.mouse.click(roll.x + roll.width * 0.6, roll.y + 70);
-  await expect(page.locator(".roll .note")).toHaveCount(2);
+  await expect(page.locator('[data-mjolnir="roll"] [data-slot="roll-note"]')).toHaveCount(2);
   // chords are chosen from a sheet over the roll; choosing closes it
   await page.getByRole("button", { name: /^chords: off/ }).click();
   await page.getByRole("button", { name: "triad", exact: true }).click();
   await expect(page.locator(".veil")).toHaveCount(0);
   await page.mouse.click(roll.x + roll.width * 0.8, roll.y + 110);
-  await expect(page.locator(".roll .note")).toHaveCount(5);
+  await expect(page.locator('[data-mjolnir="roll"] [data-slot="roll-note"]')).toHaveCount(5);
   // an open sheet shields the roll: a touch behind it closes it and writes nothing
   await page.getByRole("button", { name: /^note length/ }).click();
   await page.mouse.click(roll.x + roll.width * 0.3, roll.y + roll.height - 30);
   await expect(page.locator(".veil")).toHaveCount(0);
-  await expect(page.locator(".roll .note")).toHaveCount(5);
+  await expect(page.locator('[data-mjolnir="roll"] [data-slot="roll-note"]')).toHaveCount(5);
   // what plays by hand folds in and out
   // (with chords on they are pads; on a wide screen they are already out)
-  if (!(await page.locator(".melodic .pad").count())) await page.getByRole("button", { name: "pads", exact: true }).click();
-  await expect(page.locator(".melodic .pad")).toHaveCount(16);
+  if (!(await page.locator('.melodic [data-mjolnir="pad"]').count())) await page.getByRole("button", { name: "pads", exact: true }).click();
+  await expect(page.locator('.melodic [data-mjolnir="pad"]')).toHaveCount(16);
   await page.getByRole("button", { name: "keys", exact: true }).click();
-  await expect(page.locator(".keys .white").first()).toBeVisible();
+  await expect(page.locator('[data-mjolnir="keys"] [data-slot="keys-white"]').first()).toBeVisible();
   await page.getByRole("button", { name: "keys", exact: true }).click();
-  await expect(page.locator(".keys")).toHaveCount(0);
+  await expect(page.locator('[data-mjolnir="keys"]')).toHaveCount(0);
   // a note picked puts its detail in the bar, where nothing moves, and can be removed
   const before = (await page.locator(".roll").boundingBox())!;
-  await page.locator(".roll .note").first().click();
+  await page.locator('[data-mjolnir="roll"] [data-slot="roll-note"]').first().click();
   await expect(page.locator(".detail")).toBeVisible();
   expect((await page.locator(".roll").boundingBox())!.height).toBe(before.height);
   await page.locator(".detail").getByRole("button", { name: "remove" }).click();
-  await expect(page.locator(".roll .note")).toHaveCount(4);
+  await expect(page.locator('[data-mjolnir="roll"] [data-slot="roll-note"]')).toHaveCount(4);
 });
 
 test("a held press or the right button on a loop offers to delete it", async ({ page, isMobile }) => {
@@ -237,28 +237,28 @@ test("the punch strip holds effects while a key is down", async ({ page }) => {
 
 test("the song places, moves and exports", async ({ page }) => {
   await tab(page, "timeline");
-  const before = await page.locator(".clip").count();
+  const before = await page.locator('[data-slot="timeline-clip"]').count();
   expect(before).toBeGreaterThan(10);
   // the empty bars after the end of the song
-  await page.locator(".scroll").evaluate((e) => e.scrollTo({ left: e.scrollWidth, behavior: "instant" }));
-  const view = (await page.locator(".scroll").boundingBox())!;
-  const lane = (await page.locator(".lane").first().boundingBox())!;
+  await page.locator(".lofi-timeline-scroll").evaluate((e) => e.scrollTo({ left: e.scrollWidth, behavior: "instant" }));
+  const view = (await page.locator(".lofi-timeline-scroll").boundingBox())!;
+  const lane = (await page.locator('[data-slot="timeline-lane"]').first().boundingBox())!;
   // well inside the last bar, not on the edge of the lane
   const at = Math.min(view.x + view.width, lane.x + lane.width) - 24;
   // the drums have no loop in section a, the one in hand: nothing is placed, and the line says why
   await page.mouse.click(at, lane.y + 20);
-  await expect(page.locator(".clip")).toHaveCount(before);
+  await expect(page.locator('[data-slot="timeline-clip"]')).toHaveCount(before);
   await expect(sentence(page)).toContainText("no loop in section a");
   await page.getByRole("button", { name: "section C", exact: true }).click();
   await page.mouse.click(at, lane.y + 20);
   await page.waitForTimeout(800);
-  await expect(page.locator(".clip")).toHaveCount(before + 1);
-  await expect(page.locator(".clip.picked")).toHaveCount(1);
+  await expect(page.locator('[data-slot="timeline-clip"]')).toHaveCount(before + 1);
+  await expect(page.locator('[data-slot="timeline-clip"][data-picked]')).toHaveCount(1);
   await page.getByRole("button", { name: "remove clip" }).click();
-  await expect(page.locator(".clip")).toHaveCount(before);
+  await expect(page.locator('[data-slot="timeline-clip"]')).toHaveCount(before);
   // a whole section goes to the end in one touch
   await page.getByRole("button", { name: "add to the end" }).click();
-  await expect(page.locator(".clip")).toHaveCount(before + 5);
+  await expect(page.locator('[data-slot="timeline-clip"]')).toHaveCount(before + 5);
   await page.getByRole("button", { name: "undo" }).click();
   // export the mix and the midi: they arrive together as one zip
   await page.getByRole("button", { name: "export", exact: true }).click();
@@ -307,8 +307,8 @@ test("the help sheet opens on ? and closes on escape", async ({ page }) => {
 test("a finger that scrolls the roll writes nothing; a tap still does", async ({ page, isMobile }) => {
   test.skip(!isMobile, "touch only");
   await page.locator(".cell").nth(4 * 5 + 3).click();
-  await expect(page.locator(".sheet")).toBeVisible();
-  const box = page.locator(".roll");
+  await expect(page.locator('[data-mjolnir="roll"] .lofi-roll-sheet')).toBeVisible();
+  const box = page.locator('[data-mjolnir="roll"] .lofi-roll-scroll');
   const roll = (await box.boundingBox())!;
   const cdp = await page.context().newCDPSession(page);
   const x = roll.x + roll.width * 0.5;
@@ -328,18 +328,18 @@ test("a finger that scrolls the roll writes nothing; a tap still does", async ({
   expect(await box.evaluate((el) => el.scrollTop)).not.toBe(before);
   await drag(roll.y + roll.height - 20, roll.y + 30);
   await page.waitForTimeout(300);
-  await expect(page.locator(".roll .note")).toHaveCount(0);
+  await expect(page.locator('[data-mjolnir="roll"] [data-slot="roll-note"]')).toHaveCount(0);
   await page.touchscreen.tap(x, roll.y + 40);
-  await expect(page.locator(".roll .note")).toHaveCount(1);
+  await expect(page.locator('[data-mjolnir="roll"] [data-slot="roll-note"]')).toHaveCount(1);
 });
 
 test("a loop is carried to another octave or note, and doubled at an interval", async ({ page }) => {
   await page.locator(".cell").nth(4 * 5 + 3).click();
-  await expect(page.locator(".sheet")).toBeVisible();
+  await expect(page.locator('[data-mjolnir="roll"] .lofi-roll-sheet')).toBeVisible();
   const roll = (await page.locator(".roll").boundingBox())!;
   await page.mouse.click(roll.x + 80, roll.y + 30);
   await page.mouse.click(roll.x + roll.width * 0.6, roll.y + 70);
-  const notes = page.locator(".roll .note");
+  const notes = page.locator('[data-mjolnir="roll"] [data-slot="roll-note"]');
   const names = () => notes.evaluateAll((els) => els.map((e) => e.getAttribute("aria-label")!.split(" ")[0]).sort());
   await expect(notes).toHaveCount(2);
   const first = await names();
@@ -482,6 +482,8 @@ test("the key is changed on the screen; a section is renamed from its letter", a
 });
 
 test("the master says how loud the song is, and notes says what to fix", async ({ page }) => {
+  // notes bounces the whole song and each track: half a minute on one slow core
+  test.slow();
   await page.locator(".cell.filled").first().click();
   await tab(page, "mix");
   const line = page.locator('[data-mjolnir="master-loudness"]');
@@ -489,7 +491,7 @@ test("the master says how loud the song is, and notes says what to fix", async (
   // the integrated reading takes a few hundred milliseconds to form
   await expect(line).not.toHaveText(/^– LUFS/, { timeout: 8000 });
   await page.locator('[data-mjolnir="mix-notes"]').click();
-  await expect(page.locator('[data-mjolnir="mix-notes-list"]')).toBeVisible({ timeout: 30000 });
+  await expect(page.locator('[data-mjolnir="mix-notes-list"]')).toBeVisible({ timeout: 120000 });
   await expect(page.locator('[data-mjolnir="mix-notes-list"] header')).toContainText("LUFS");
 });
 
@@ -498,13 +500,13 @@ test("the tuner hears an A string from the microphone, and gives it back", async
   await page.locator(".cell.filled").first().click();
   await page.locator('[data-mjolnir="tools-tuner"]').click();
   await expect(page.locator('[data-mjolnir="tuner"]')).toBeVisible();
-  await expect(page.locator('[data-mjolnir="tuner-note"]')).toHaveText("a", { timeout: 10000 });
+  await expect(page.locator('[data-mjolnir="tuner-reading"] [data-slot="tuner-note"]')).toHaveText("a", { timeout: 10000 });
   // the A string of a guitar is the second from the top
   await expect(page.locator('[data-mjolnir="tuner-string"]').nth(1)).toHaveAttribute("aria-pressed", "true");
   await expect(page.locator('[data-mjolnir="tuner-reading"]')).toHaveAttribute("data-in-tune", "");
   // the song stopped while it listens
   expect(await page.evaluate(() => (window as unknown as { mjolnir: { status: () => { playing: boolean } } }).mjolnir.status().playing)).toBe(false);
-  const size = await page.locator('[data-mjolnir="tuner-note"]').evaluate((e) => parseFloat(getComputedStyle(e).fontSize));
+  const size = await page.locator('[data-mjolnir="tuner-reading"] [data-slot="tuner-note"]').evaluate((e) => parseFloat(getComputedStyle(e).fontSize));
   expect(size).toBeGreaterThanOrEqual(64);
   await page.locator('[data-mjolnir="tuner-close"]').click();
   await expect(page.locator('[data-mjolnir="tuner"]')).toHaveCount(0);

@@ -1,14 +1,13 @@
 // Inside a melodic track: the piano roll above, and below it something to
 // play: a keyboard, or pads of the key's notes (chords, when chords are on).
-import { useEffect, useReducer, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { tx } from "../lib/i18n";
-import { capture } from "../lib/api";
-import Roll from "./Roll";
-import Keys from "./Keys";
+import Roll from "./kit/Roll";
+import Keys from "./kit/Keys";
+import Pads from "./kit/Pads";
 import NoteDetail from "./NoteDetail";
-import { app, act, live, refreshPads, track, pattern, setBars, pasteLoop, capture as keep } from "../lib/app";
+import { app, act, refreshPads, track, pattern, setBars, pasteLoop, capture as keep } from "../lib/app";
 import { INTERVALS, intervalFrom, shiftInKey, type ChordKind, type Note } from "../lib/api";
-import { css, cx } from "../lib/dom";
 import "./Melodic.css";
 
 const LENGTHS: [number, string][] = [[1, "1/16"], [2, "1/8"], [4, "1/4"], [8, "1/2"], [16, "1"]];
@@ -32,8 +31,6 @@ function firstKeys(): boolean {
 export default function Melodic() {
   const t = track();
   // which pads are down: changed in place, each change draws again
-  const held = useRef<Record<number, boolean>>({}).current;
-  const [, redraw] = useReducer((n: number) => n + 1, 0);
 
   // ---- the whole loop at once: carried to another note or octave, or doubled at an interval
   const pat = pattern();
@@ -110,22 +107,6 @@ export default function Melodic() {
     if (!t) return;
     await act({ type: "set_octave", track: app.track, octave: t.octave + by });
     await refreshPads();
-  }
-
-  function down(e: React.PointerEvent<HTMLButtonElement>, i: number) {
-    capture(e as unknown as PointerEvent);
-    app.pad = i;
-    held[i] = true;
-    redraw();
-    const r = (e.currentTarget as Element).getBoundingClientRect();
-    const height = 1 - Math.min(1, Math.max(0, (e.clientY - r.top) / r.height));
-    live({ type: "pad_on", track: app.track, pad: i, velocity: 0.5 + 0.5 * height });
-  }
-  function up(i: number) {
-    if (!held[i]) return;
-    held[i] = false;
-    redraw();
-    live({ type: "pad_off", track: app.track, pad: i });
   }
 
   if (!t) return null;
@@ -324,21 +305,7 @@ export default function Melodic() {
           {app.surface === "keys" ? (
             <Keys />
           ) : (
-            <div className="pads" role="group" aria-label="pads">
-              {app.pads.map((pad, i) => (
-                <button
-                  key={i}
-                  className={cx("pad", { hit: held[i], root: pad.root })}
-                  style={css(`grid-row: ${4 - Math.floor(i / 4)}; grid-column: ${(i % 4) + 1}`)}
-                  onPointerDown={(e) => down(e, i)}
-                  onPointerUp={() => up(i)}
-                  onPointerCancel={() => up(i)}
-                  onContextMenu={(e) => e.preventDefault()}
-                >
-                  <span className="name">{pad.label.toLowerCase()}</span>
-                </button>
-              ))}
-            </div>
+            <Pads numbered={false} />
           )}
         </div>
       )}

@@ -6,21 +6,16 @@ import { useEffect, useRef, useState } from "react";
 import { tx } from "../lib/i18n";
 import NotePreview from "./NotePreview";
 import { app, act, openCell, trackStyle } from "../lib/app";
-import { barTicks, type SongClip, capture } from "../lib/api";
-import { css, cx } from "../lib/dom";
+import { barTicks, type SongClip } from "../lib/api";
+import { css } from "../lib/dom";
+import { Timeline } from "./lofisounds/react/Timeline";
 import "./Song.css";
-
-type Drag = { index: number; mode: "move" | "stretch"; copy: boolean; x0: number; start: number; bars: number; moved: boolean };
 
 export default function Song() {
   const tracks = app.project?.tracks ?? [];
   const scenes = app.project?.scenes ?? [];
   const song = app.project?.song;
   const clips = song?.clips ?? [];
-  // a finger needs a clip and the ruler at least 40 high
-  const [coarse] = useState(() => typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches);
-  const LANE = coarse ? 48 : 44;
-  const RULER = coarse ? 40 : 24;
   const [barW, setBarW] = useState(22);
 
   const songBars = clips.reduce((m, c) => Math.max(m, c.start + c.bars), 0);
@@ -31,6 +26,12 @@ export default function Song() {
     const n = scenes[slot]?.name ?? "";
     return n && n.length <= 3 ? n.toLowerCase() : String(slot + 1);
   };
+  // the sections named on the ruler where the song first plays them
+  const markers: { bar: number; name: string }[] = [];
+  for (const c of [...clips].sort((a, b) => a.start - b.start)) {
+    const name = scenes[c.slot]?.name;
+    if (name && !markers.some((m) => m.name === name.toLowerCase()) && !markers.some((m) => m.bar === c.start)) markers.push({ bar: c.start, name: name.toLowerCase() });
+  }
   const used = scenes.map((sc, i) => ({ i, name: sc.name })).filter((s) => tracks.some((t) => t.slots[s.i]));
 
   // ---- one section in hand: a touch on a lane places that track's loop of it,
@@ -60,56 +61,13 @@ export default function Song() {
     app.track = ti;
     if (await act({ type: "add_clip", track: ti, slot, start: bar, bars: null })) setPicked({ track: tracks[ti].id, start: bar });
   }
-  function laneClick(e: React.MouseEvent, ti: number) {
-    const r = (e.currentTarget as Element).getBoundingClientRect();
-    void place(ti, Math.max(0, Math.floor((e.clientX - r.left) / barW)));
-  }
-  function seek(e: React.PointerEvent) {
-    const r = (e.currentTarget as Element).getBoundingClientRect();
-    void act({ type: "seek", bar: Math.max(0, Math.floor((e.clientX - r.left) / barW)) });
-  }
-
-  // ---- move, stretch, copy
-  // the drag is read by the next pointer event before React draws: kept in a ref, drawn from state
-  const dragRef = useRef<Drag | null>(null);
-  const [drag, setDragState] = useState<Drag | null>(null);
-  const setDrag = (d: Drag | null) => {
-    dragRef.current = d;
-    setDragState(d);
-  };
-  function clipDown(e: React.PointerEvent, index: number, mode: "move" | "stretch") {
-    e.stopPropagation();
-    capture(e.nativeEvent);
-    const c = clips[index];
-    setDrag({ index, mode, copy: e.ctrlKey || e.altKey, x0: e.clientX, start: c.start, bars: c.bars, moved: false });
-    setPicked({ track: c.track, start: c.start });
-  }
-  function clipMove(e: React.PointerEvent) {
-    const d = dragRef.current;
-    if (!d) return;
-    const c = clips[d.index];
-    const delta = Math.round((e.clientX - d.x0) / barW);
-    const next = { ...d };
-    if (delta !== 0) next.moved = true;
-    if (next.mode === "move") next.start = Math.max(0, c.start + delta);
-    else next.bars = Math.max(1, c.bars + delta);
-    setDrag(next);
-  }
-  async function clipUp() {
-    const d = dragRef.current;
-    if (!d) return;
-    setDrag(null);
-    if (!d.moved) return;
-    const c = clips[d.index];
+  async function moved(c: SongClip, to: { start: number; bars: number; copy: boolean }) {
+    const index = clips.indexOf(c);
     const ti = laneOf(c.track);
-    if (d.copy && d.mode === "move") await act({ type: "add_clip", track: ti, slot: c.slot, start: d.start, bars: c.bars });
-    else await act({ type: "edit_clip", index: d.index, track: ti, start: d.start, bars: d.bars });
-    setPicked({ track: c.track, start: d.mode === "move" ? d.start : c.start });
+    if (to.copy) await act({ type: "add_clip", track: ti, slot: c.slot, start: to.start, bars: c.bars });
+    else await act({ type: "edit_clip", index, track: ti, start: to.start, bars: to.bars });
+    setPicked({ track: c.track, start: to.start });
   }
-  const view = (c: SongClip, i: number) =>
-    drag && drag.index === i
-      ? { start: drag.mode === "move" ? drag.start : c.start, bars: drag.mode === "stretch" ? drag.bars : c.bars }
-      : c;
 
   async function remove() {
     if (pickedIndex < 0) return;
@@ -162,91 +120,40 @@ export default function Song() {
         {pickedIndex >= 0 && <button onClick={remove}>{tx("remove clip")}</button>}
       </div>
 
-      <div className="body">
-        <div className="heads">
-          <div className="corner label" style={{ height: `${RULER}px` }}>
-            {songBars} bars
-          </div>
-          {tracks.map((t, ti) => (
-            <div key={ti} className={cx("head", { sel: app.track === ti, none: hand == null || !t.slots[hand] })} style={css(`height: ${LANE}px; ${trackStyle(t)}`)}>
-              <button className="plain tname" onClick={() => (app.track = ti)}>
-                {t.name.toLowerCase()}
-              </button>
-            </div>
-          ))}
-        </div>
-
-        <div className="scroll">
-          <div className="canvas" style={{ width: `${shownBars * barW}px`, height: `${RULER + tracks.length * LANE}px` }}>
-            <div className="ruler" style={{ height: `${RULER}px` }} onPointerDown={seek} role="slider" tabIndex={-1} aria-label="start position" aria-valuenow={startBar + 1}>
-              {Array.from({ length: shownBars }, (_, b) =>
-                b % 4 === 0 ? (
-                  <span key={b} className="tick label" style={{ left: `${b * barW}px` }}>
-                    {b + 1}
-                  </span>
-                ) : null,
-              )}
-              <span className="marker" style={{ left: `${startBar * barW}px` }}></span>
-            </div>
-            {tracks.map((t, ti) => (
-              <div
-                key={ti}
-                className={cx("lane", { sel: app.track === ti })}
-                style={{ top: `${RULER + ti * LANE}px`, height: `${LANE}px`, backgroundSize: `${barW}px 100%, ${barW * 4}px 100%` }}
-                role="button"
-                tabIndex={-1}
-                aria-label={`${t.name}: place its loop of the section in hand`}
-                onClick={(e) => laneClick(e, ti)}
-                onKeyDown={() => {}}
-              ></div>
-            ))}
-            {clips.map((c, i) => {
-              const ti = laneOf(c.track);
-              const v = view(c, i);
-              const p = patternOf(c);
-              if (ti < 0) return null;
-              return (
-                <div
-                  key={i}
-                  className={cx("clip", { picked: pickedIndex === i, ghost: drag?.index === i && drag.copy })}
-                  style={css(`left: ${v.start * barW}px; width: ${v.bars * barW - 1}px; top: ${RULER + ti * LANE + 3}px; height: ${LANE - 6}px; ${trackStyle(tracks[ti])}`)}
-                  role="button"
-                  tabIndex={-1}
-                  aria-label={`${tracks[ti].name}, loop ${letter(c.slot)}, bar ${c.start + 1}, ${c.bars} bars`}
-                  title="drag: move · right edge: length · ctrl drag: copy · double click: open"
-                  onPointerDown={(e) => clipDown(e, i, "move")}
-                  onPointerMove={clipMove}
-                  onPointerUp={clipUp}
-                  onPointerCancel={() => setDrag(null)}
-                  onDoubleClick={() => openCell(ti, c.slot)}
-                >
-                  {p && <NotePreview pattern={p} drums={tracks[ti].kind === "drums"} repeat={v.bars / p.bars} />}
-                  <span className="tag">{letter(c.slot)}</span>
-                  <span
-                    className="handle"
-                    role="separator"
-                    aria-label="length"
-                    onPointerDown={(e) => clipDown(e, i, "stretch")}
-                    onPointerMove={clipMove}
-                    onPointerUp={clipUp}
-                  ></span>
-                </div>
-              );
-            })}
-            {songBars > 0 && (song?.fade_in || song?.fade_out) ? (
-              <svg className="fades" width={songBars * barW} height={RULER + tracks.length * LANE} aria-hidden="true">
-                {song?.fade_in ? <polygon points={`0,${RULER} 0,${RULER + tracks.length * LANE} ${song.fade_in * barW},${RULER}`} /> : null}
-                {song?.fade_out ? (
-                  <polygon
-                    points={`${songBars * barW},${RULER} ${songBars * barW},${RULER + tracks.length * LANE} ${(songBars - song.fade_out) * barW},${RULER}`}
-                  />
-                ) : null}
-              </svg>
-            ) : null}
-            {playX >= 0 && <span className="play" style={{ transform: `translateX(${playX}px)` }}></span>}
-          </div>
-        </div>
-      </div>
+      <Timeline<SongClip & { lane: number }>
+        className="body"
+        lanes={tracks.map((t, ti) => ({ name: t.name.toLowerCase(), style: css(trackStyle(t)), picked: app.track === ti, dim: hand == null || !t.slots[hand] }))}
+        clips={clips.map((c) => ({ ...c, lane: laneOf(c.track) })).filter((c) => c.lane >= 0)}
+        bars={shownBars}
+        barWidth={barW}
+        sections={markers}
+        playhead={playX}
+        start={startBar}
+        fades={{ in: song?.fade_in ?? 0, out: song?.fade_out ?? 0, end: songBars }}
+        isPicked={(c) => !!picked && c.track === picked.track && c.start === picked.start}
+        clipLabel={(c) => `loop ${letter(c.slot)}, bar ${c.start + 1}, ${c.bars} bars`}
+        corner={<span className="label">{songBars} bars</span>}
+        head={(ti) => (
+          <button className="plain tname" onClick={() => (app.track = ti)}>
+            {tracks[ti].name.toLowerCase()}
+          </button>
+        )}
+        onPlace={(ti, bar) => void place(ti, bar)}
+        onSeek={(bar) => void act({ type: "seek", bar })}
+        onPick={(c) => setPicked({ track: c.track, start: c.start })}
+        onMove={(c, to) => void moved(clips[clips.findIndex((x) => x.track === c.track && x.start === c.start && x.slot === c.slot)], to)}
+        onOpen={(c) => openCell(c.lane, c.slot)}
+      >
+        {(c, v) => {
+          const p = patternOf(c);
+          return (
+            <>
+              {p && <NotePreview pattern={p} drums={tracks[c.lane].kind === "drums"} repeat={v.bars / p.bars} />}
+              <span className="tag">{letter(c.slot)}</span>
+            </>
+          );
+        }}
+      </Timeline>
 
       <div className="tools foot">
         <span className="time">

@@ -43,33 +43,6 @@
       align-items: center;
       gap: 6px;
     }
-    :is(:scope, :scope *):is(.body) {
-      display: grid;
-      grid-template-columns: 96px minmax(0, 1fr);
-      min-height: 0;
-      overflow-y: auto;
-      border: 1px solid var(--line);
-    }
-    :is(:scope, :scope *):is(.corner) {
-      height: 24px;
-      display: flex;
-      align-items: center;
-      padding: 0 6px;
-      border-bottom: 1px solid var(--line);
-    }
-    :is(:scope, :scope *):is(.head) {
-      display: flex;
-      flex-direction: column;
-      justify-content: center;
-      gap: 2px;
-      padding: 0 6px;
-      border-bottom: 1px solid var(--line);
-      border-left: 3px solid var(--tone);
-      min-width: 0;
-    }
-    :is(:scope, :scope *):is(.head.sel) {
-      background: var(--hover);
-    }
     :is(:scope, :scope *):is(.tname) {
       height: 100%;
       padding: 0;
@@ -77,104 +50,12 @@
       overflow: hidden;
       text-overflow: ellipsis;
     }
-    :is(:scope, :scope *):is(.scroll) {
-      overflow-x: auto;
-      overflow-y: hidden;
-      border-left: 1px solid var(--line);
-      overscroll-behavior-x: contain;
-    }
-    :is(:scope, :scope *):is(.canvas) {
-      position: relative;
-    }
-    :is(:scope, :scope *):is(.ruler) {
-      position: absolute;
-      inset: 0 0 auto 0;
-      height: 24px;
-      border-bottom: 1px solid var(--line);
-      cursor: pointer;
-    }
-    :is(:scope, :scope *):is(.tick) {
-      position: absolute;
-      bottom: 4px;
-      padding-left: 3px;
-      border-left: 1px solid var(--edge);
-    }
-    /* where playback starts */
-    :is(:scope, :scope *):is(.marker) {
-      position: absolute;
-      bottom: 0;
-      width: 7px;
-      height: 7px;
-      margin-left: -3px;
-      background: var(--ink);
-      clip-path: polygon(0 0, 100% 0, 50% 100%);
-    }
-    :is(:scope, :scope *):is(.lane) {
-      position: absolute;
-      left: 0;
-      right: 0;
-      border-bottom: 1px solid var(--line);
-      /* a hairline on every bar, a stronger one every four */
-      background-image:
-        linear-gradient(to right, var(--line) 1px, transparent 1px), linear-gradient(to right, var(--edge) 1px, transparent 1px);
-      cursor: copy;
-    }
-    :is(:scope, :scope *):is(.lane.sel) {
-      background-color: var(--hover);
-    }
-    :is(:scope, :scope *):is(.clip) {
-      position: absolute;
-      background: color-mix(in srgb, var(--tone) 82%, var(--ground));
-      color: var(--ground);
-      border: 1px solid var(--ground);
-      overflow: hidden;
-      cursor: grab;
-      touch-action: none;
-      user-select: none;
-    }
-    :is(:scope, :scope *):is(.clip.picked) {
-      outline: 1px solid var(--ink);
-      z-index: 1;
-    }
-    :is(:scope, :scope *):is(.clip.ghost) {
-      opacity: 0.6;
-    }
     :is(:scope, :scope *):is(.tag) {
       position: absolute;
       left: 3px;
       top: 1px;
       font: var(--tick);
       pointer-events: none;
-    }
-    :is(:scope, :scope *):is(.handle) {
-      position: absolute;
-      top: 0;
-      bottom: 0;
-      right: 0;
-      width: 9px;
-      cursor: ew-resize;
-      border-right: 3px solid color-mix(in srgb, var(--ground) 45%, transparent);
-      touch-action: none;
-    }
-    :is(:scope, :scope *):is(.fades) {
-      position: absolute;
-      left: 0;
-      top: 0;
-      pointer-events: none;
-    }
-    :is(:scope, :scope *):is(.fades polygon) {
-      fill: var(--ground);
-      opacity: 0.55;
-    }
-    :is(:scope, :scope *):is(.play) {
-      position: absolute;
-      top: 0;
-      bottom: 0;
-      left: 0;
-      width: 1px;
-      background: var(--ink);
-      pointer-events: none;
-      z-index: 2;
     }
     /* the section in hand: letters, the chosen one inverted */
     :is(:scope, :scope *):is(.hand) {
@@ -199,7 +80,7 @@
       padding: 0;
     }
     /* a track with no loop in the section in hand: its lane has nothing to place */
-    :is(:scope, :scope *):is(.head.none .tname) {
+    :is(:scope, :scope *):is([data-dim] .tname) {
       color: var(--faint);
     }
     :is(:scope, :scope *):is(.time) {

@@ -143,29 +143,17 @@
       gap: 4px;
       touch-action: none;
     }
-    :is(:scope, :scope *):is(.pad) {
-      height: auto;
-      min-height: 0;
+    /* an instrument's pads are its notes: no numbers, the root outlined in ink */
+    :is(:scope, :scope *):is(.pads [data-slot="pad"]:not([data-numbered]) .n) {
+      display: none;
+    }
+    :is(:scope, :scope *):is(.pads [data-slot="pad"]:not([data-numbered])) {
       padding: 4px 8px;
-      display: flex;
+      flex-direction: row;
       align-items: flex-end;
-      text-align: left;
-      overflow: hidden;
-      transition:
-        background var(--dur-base) var(--ease),
-        color var(--dur-base) var(--ease);
-      touch-action: none;
     }
-    :is(:scope, :scope *):is(.pad .name) {
-      font: var(--ui-strong);
-    }
-    :is(:scope, :scope *):is(.pad.root) {
+    :is(:scope, :scope *):is(.pads [data-slot="pad"][data-root]) {
       border-color: var(--ink);
-    }
-    :is(:scope, :scope *):is(.pad.hit) {
-      background: var(--ink);
-      color: var(--ground);
-      transition: none;
     }
     @media (pointer: coarse) {
       :is(:scope, :scope *):is(.tool) {

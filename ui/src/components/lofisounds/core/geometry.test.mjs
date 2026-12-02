@@ -86,3 +86,86 @@ test("a fader in dB: square-law travel, unity where it belongs, readable values"
   assert.equal(dbText(1.2), "+1.2");
   assert.equal(dbText(-60), "−∞");
 });
+
+// ------------------------------------------------------------ the surfaces
+import { barBeat, blackKey, strike, computerKey, COMPUTER_KEYS, COMPUTER_PADS, pitchName, isRoot, rollSizes, zoomBy, rollStep, rollAt, rollNote, rulerMarks, padPlace, hertz, ease, trigger } from "./geometry.ts";
+
+test("black keys sit between their white keys, narrower than them", () => {
+  const { whites, blacks } = keyboard(48, 2);
+  assert.equal(whites.length, 15);
+  const k = blackKey(blacks[0].at, whites.length);
+  assert.ok(k.left > 0 && k.left < 1 / 15, "c♯ sits over the line between c and d");
+  assert.ok(k.width < 1 / 15);
+});
+
+test("a key struck harder at its far end, never silent", () => {
+  assert.equal(strike(1), 1);
+  assert.equal(strike(0), 0.35);
+  assert.equal(strike(0, 0.5), 0.5);
+  assert.equal(strike(NaN), 1);
+  assert.equal(strike(7), 1);
+});
+
+test("the computer keyboard plays from the keyboard's lowest key", () => {
+  assert.equal(computerKey("a", 48), 48);
+  assert.equal(computerKey("W", 48), 49);
+  assert.equal(computerKey("k", 48), 60, "k is the octave above a");
+  assert.equal(computerKey("x", 48), -1);
+  assert.equal(COMPUTER_KEYS.length, 17);
+  assert.equal(COMPUTER_PADS.length, 16);
+});
+
+test("pitches are named with their octave, middle c being c4", () => {
+  assert.equal(pitchName(60), "c4");
+  assert.equal(pitchName(54), "f♯3");
+  assert.ok(isRoot(57, 9) && isRoot(45, 9) && !isRoot(58, 9));
+});
+
+test("the roll is bigger under a finger, zooms within bounds and finds a touch inside", () => {
+  assert.ok(rollSizes(true).row > rollSizes(false).row);
+  assert.equal(zoomBy(1, 0), 1);
+  assert.ok(zoomBy(1, -100) > 1 && zoomBy(1, 100) < 1);
+  assert.equal(zoomBy(4, -1000), 4);
+  assert.equal(zoomBy(0.25, 1000), 0.25);
+  assert.equal(rollStep(358, 38, 16, 10), 20);
+  assert.equal(rollStep(100, 38, 64, 10), 10, "never under the smallest step");
+  assert.equal(rollStep(358, 38, 16, 10, 2), 40);
+  assert.deepEqual(rollAt(-5, 999, 20, 20, 16, 10), { step: 0, row: 9 });
+  const n = rollNote(4, 2, 3, 1, 20, 20);
+  assert.deepEqual([n.left, n.width, n.top, n.height, n.strength], [80, 39, 61, 18, 1]);
+  assert.equal(rollNote(0, 0.01, 0, 0, 20, 20).width, 4, "a note is never thinner than a grip");
+});
+
+test("the ruler numbers every fourth bar and names the sections where they start", () => {
+  const m = rulerMarks(9, 4, [{ bar: 4, name: "b" }]);
+  assert.deepEqual(m.map((x) => x.text), ["1", "b", "9"]);
+  assert.ok(m[1].section);
+});
+
+test("pads go up from the bottom left, as on a controller", () => {
+  assert.deepEqual(padPlace(0), { row: 4, column: 1 });
+  assert.deepEqual(padPlace(15), { row: 1, column: 4 });
+});
+
+test("the tuner says Hz from the note and the cents, and eases its needle", () => {
+  assert.equal(hertz(69, 0), 440);
+  assert.ok(Math.abs(hertz(69, 0, 432) - 432) < 1e-9);
+  assert.ok(Math.abs(hertz(69, 100) - hertz(70, 0)) < 1e-9);
+  assert.equal(ease(0, 10, 0), 0);
+  assert.ok(Math.abs(ease(0, 10, 100) - 10 * (1 - Math.exp(-1))) < 1e-9);
+  assert.ok(ease(0, 10, 1000) > 9.99);
+});
+
+test("the scope starts on a rising zero crossing", () => {
+  const s = Array.from({ length: 200 }, (_, i) => Math.sin((i + 13) * 0.2));
+  const at = trigger(s);
+  assert.ok(s[at - 1] <= 0 && s[at] > 0);
+  assert.equal(trigger(new Float32Array(64)), 0, "silence starts at the start");
+});
+
+test("a dragged time reads as bar.beat, with the sixteenth off the beat", () => {
+  assert.equal(barBeat(0), "1.1");
+  assert.equal(barBeat(4), "1.2");
+  assert.equal(barBeat(17), "2.1.2");
+  assert.equal(barBeat(6, 2, 3), "2.1", "six eighths in 3/4 is the second bar");
+});

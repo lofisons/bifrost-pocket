@@ -40,54 +40,6 @@
       color: var(--warn);
       margin: 0;
     }
-    :is(:scope, :scope *):is(.reading) {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: var(--s2);
-      padding: var(--s4) 0;
-    }
-    :is(:scope, :scope *):is(.note) {
-      font: 600 var(--t-reading) / 1 var(--font-heading);
-      min-height: var(--t-reading);
-    }
-    :is(:scope, :scope *):is([data-in-tune] .note),
-    :is(:scope, :scope *):is([data-in-tune] .verdict) {
-      color: var(--go);
-    }
-    :is(:scope, :scope *):is(.cents),
-    :is(:scope, :scope *):is(.verdict) {
-      color: var(--soft);
-      min-height: 18px;
-    }
-    :is(:scope, :scope *):is(.ruler) {
-      position: relative;
-      width: min(100%, 480px);
-      height: 32px;
-      border-bottom: 1px solid var(--edge);
-    }
-    :is(:scope, :scope *):is(.tick) {
-      position: absolute;
-      bottom: 0;
-      width: 1px;
-      height: 12px;
-      background: var(--edge);
-    }
-    :is(:scope, :scope *):is(.tick:nth-child(3)) {
-      height: 24px;
-      background: var(--ink);
-    }
-    :is(:scope, :scope *):is(.needle) {
-      position: absolute;
-      bottom: 0;
-      width: 3px;
-      height: 32px;
-      margin-left: -1px;
-      background: var(--ink);
-    }
-    :is(:scope, :scope *):is([data-in-tune] .needle) {
-      background: var(--go);
-    }
     :is(:scope, :scope *):is(.strings),
     :is(:scope, :scope *):is(.more) {
       display: flex;

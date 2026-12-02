@@ -6,6 +6,7 @@ import { app, act, engine } from "../lib/app";
 import { NOTE_NAMES, type Tuning } from "../lib/api";
 import { lang, tx } from "../lib/i18n";
 import Knob from "./kit/Knob";
+import { Tuner as LofiTuner } from "./lofisounds/react/Tuner";
 import "./Tuner.css";
 
 const KEY = "mjolnir.tuner";
@@ -108,17 +109,12 @@ export default function Tuner() {
       {refused && <p className="refused">{refused}</p>}
 
       <div className="reading" data-mjolnir="tuner-reading" data-in-tune={inTune ? "" : undefined} data-heard={heard ? "" : undefined}>
-        <span className="note" data-mjolnir="tuner-note">
-          {heard ? name(reading!.note) : "–"}
-        </span>
-        <span className="cents">{heard ? `${reading!.cents > 0 ? "+" : ""}${reading!.cents.toFixed(0)} ct` : tx("play a string")}</span>
-        <div className="ruler" aria-hidden="true">
-          {[-50, -25, 0, 25, 50].map((c) => (
-            <span key={c} className="tick" style={{ left: `${50 + c}%` }}></span>
-          ))}
-          {heard && <span className="needle" style={{ left: `${50 + Math.max(-50, Math.min(50, reading!.cents))}%` }}></span>}
-        </div>
-        <span className="verdict">{inTune ? tx("in tune") : heard ? (reading!.cents < 0 ? tx("tighten") : tx("loosen")) : ""}</span>
+        <LofiTuner
+          reading={heard ? { note: reading!.note, cents: reading!.cents } : null}
+          a4={a4 || 440}
+          name={name}
+          words={{ idle: tx("play a string"), inTune: tx("in tune"), low: tx("tighten"), high: tx("loosen") }}
+        />
       </div>
 
       <div className="strings" role="group" aria-label={tx("string")}>

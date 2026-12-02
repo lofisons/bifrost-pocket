@@ -27,9 +27,9 @@ the app. Then write the `AGENTS.md` block of `docs/02-agents.md` into the app.
 
 | Module | Interface | What it hides |
 |---|---|---|
-| `core/geometry.ts` | `knob(size, fraction, anchor)`, `knobSize`, `levelShare(db)`, `levelMarks`, `dbTaper(k)`, `dbText`, `keyboard(low, octaves)`, `tuning(cents)` | every number the look is drawn from: tested once, shared by every adapter |
+| `core/geometry.ts` | `knob(size, fraction, anchor)`, `knobSize`, `levelShare(db)`, `levelMarks`, `dbTaper(k)`, `dbText`, `keyboard(low, octaves)`, `blackKey`, `strike`, `rollStep`, `rollNote`, `rulerMarks`, `barBeat`, `padPlace`, `tuning(cents)`, `hertz`, `ease`, `trigger` | every number the look is drawn from: tested once, shared by every adapter |
 | `primitives/` | the headless `Knob`, `Fader` parts (`Root`, `Control`, `Thumb`, `Value`…) | pointer and touch, wheel, keys, scales, reset, typed values, ARIA, change vs commit |
-| `react/` (React on `@ui-sdk/react`) | `<Knob value onValueChange onValueCommitted label …>`, `<Fader … taper level>`, `<Level source>`, `<Icon name>` | the joining of the two: a component is small to use and deep inside |
+| `react/` (React on `@ui-sdk/react`) | `<Knob value onValueChange onValueCommitted label …>`, `<Fader … taper level>`, `<Level source>`, `<Icon name>`, `<Keys>`, `<PianoRoll>`, `<Timeline>`, `<Pads>`, `<StepLanes>`, `<Tuner>`, `<Scope>` | the joining of the two: a component is small to use and deep inside |
 
 An app copies lofisounds in (`node tools/lofisounds.mjs <checkout>`) and owns
 the copy. It wraps each part once in its own `kit/` (Mjolnir's
@@ -62,11 +62,11 @@ the copy. It wraps each part once in its own `kit/` (Mjolnir's
 | a level set and watched | `Fader` with `taper={dbTaper(k)}` (in dB, unity marked) and `level` | in the library |
 | a live level alone | `Level` | in the library |
 | an icon | `Icon name=…` (named by what it does) | in the library |
-| notes from a keyboard | keys | in Mjolnir, extracted in 0.5.1 |
-| notes over time | piano roll | in Mjolnir, extracted in 0.5.1 |
-| an arrangement | timeline | in Mjolnir, extracted in 0.5.1 |
-| tuning | tuner | in Mjolnir, extracted in 0.5.1 |
-| the sound as it plays | scope | in Mjolnir, extracted in 0.5.1 |
+| notes from a keyboard | `Keys` (velocity from where it is struck, the computer keyboard) | in the library |
+| notes over time | `PianoRoll` (velocity lane, rows out of key shaded, ghosts, playhead, zoom) | in the library |
+| an arrangement | `Timeline` (sections on the ruler, the playhead through every lane, zoom) | in the library |
+| tuning | `Tuner` (cents and Hz, A4 said, an eased needle) | in the library |
+| the sound as it plays | `Scope` (held still on a rising zero crossing) | in the library |
 | two settings at once | xy pad | proposed |
 | a shape over time | envelope | proposed |
 | an EQ or filter curve | plot | proposed |
@@ -76,7 +76,7 @@ the copy. It wraps each part once in its own `kit/` (Mjolnir's
 | a number typed or dragged (tempo, swing, bars) | number box | proposed |
 | a master's left and right, a compressor's reduction | stereo meter · gain reduction | proposed |
 | each note's velocity, a setting drawn over time | velocity and automation lanes | proposed |
-| drums by hand and by step | pads · step lanes | in Mjolnir, extracted in 0.5.1 |
+| drums by hand and by step | `Pads` · `StepLanes` | in the library |
 | an effect | device panel; a track's effects as a chain | proposed |
 | play, stop, record, loop | transport | proposed |
 

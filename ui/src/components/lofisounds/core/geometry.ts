@@ -117,3 +117,105 @@ export function keyboard(low: number, octaves: number) {
 
 /** Cents off as a needle's place on a ±50 ruler (0..1), and whether it is in tune (±5). */
 export const tuning = (cents: number) => ({ share: 0.5 + Math.max(-50, Math.min(50, cents)) / 100, inTune: Math.abs(cents) <= 5 });
+
+// ------------------------------------------------------------ the surfaces
+// Extracted from Mjolnir (its 0.8.0, ticket 07): the keys, the piano roll,
+// the timeline, the pads and step lanes, the tuner and the scope, as numbers.
+
+/** A black key between white keys `at - 1` and `at`, as a share of the keyboard's width (0..1). */
+export function blackKey(at: number, whites: number) {
+  return { left: (at - 0.32) / whites, width: 0.64 / whites };
+}
+
+/**
+ * How hard a key or a pad was struck from where it was touched: `share` is
+ * how far along the strike's direction (0 the soft end, 1 the hard end);
+ * the softest a touch plays is `floor`.
+ */
+export const strike = (share: number, floor = 0.35) => {
+  const s = Number.isFinite(share) ? Math.min(1, Math.max(0, share)) : 1;
+  return floor + (1 - floor) * s;
+};
+
+/** The computer keyboard as a piano: a row of white keys, the black ones above (from a C). */
+export const COMPUTER_KEYS = "awsedftgyhujkolp;";
+/** The pitch a computer key plays on a keyboard from `low`, or −1. */
+export const computerKey = (key: string, low: number) => {
+  const i = COMPUTER_KEYS.indexOf(key.toLowerCase());
+  return i < 0 ? -1 : low + i;
+};
+/** The computer keyboard as pads, laid out as they are on screen (bottom row first). */
+export const COMPUTER_PADS = "zxcvasdfqwer1234";
+
+/** A note's name with its octave, C4 being middle C: "c4", "f♯3". */
+const NAMES = ["c", "c♯", "d", "d♯", "e", "f", "f♯", "g", "g♯", "a", "a♯", "b"];
+export const pitchName = (pitch: number) => `${NAMES[((pitch % 12) + 12) % 12]}${Math.floor(pitch / 12) - 1}`;
+/** Whether `pitch` is the root of a key rooted on pitch class `root`. */
+export const isRoot = (pitch: number, root: number) => (((pitch - root) % 12) + 12) % 12 === 0;
+
+/** The roll's sizes: a finger needs taller rows, wider steps and a bigger edge to grab. */
+export const rollSizes = (coarse: boolean) => ({ row: coarse ? 26 : 20, minStep: coarse ? 15 : 10, grab: coarse ? 16 : 7, names: 38 });
+
+/** The zoom after a ctrl-wheel or a pinch of `by` (a wheel's deltaY, or a pinch's ratio as −log), between ¼ and 4. */
+export const zoomBy = (zoom: number, deltaY: number) => Math.min(4, Math.max(0.25, zoom * Math.exp(-deltaY / 300)));
+
+/** One step's width in the roll: the view's width shared by the steps, never under `minStep`, times the zoom. */
+export const rollStep = (width: number, names: number, steps: number, minStep: number, zoom = 1) =>
+  Math.max(minStep, (width - names) / Math.max(1, steps)) * zoom;
+
+/** Where a touch is in the roll's grid: its step and row, kept inside. */
+export const rollAt = (x: number, y: number, stepW: number, row: number, steps: number, rows: number) => ({
+  step: Math.max(0, Math.min(steps - 1, Math.floor(x / stepW))),
+  row: Math.max(0, Math.min(rows - 1, Math.floor(y / row))),
+});
+
+/** A note's box in the roll (start and length in steps), its strength as how much of its colour shows. */
+export const rollNote = (start: number, length: number, rowIndex: number, velocity: number, stepW: number, row: number) => ({
+  left: start * stepW,
+  width: Math.max(4, length * stepW - 1),
+  top: rowIndex * row + 1,
+  height: row - 2,
+  strength: 0.55 + Math.min(1, Math.max(0, velocity)) * 0.45,
+});
+
+/** The bars of a timeline worth a number on the ruler (every `every`), and the sections' names where they start. */
+export function rulerMarks(bars: number, every = 4, sections: { bar: number; name: string }[] = []) {
+  const marks: { bar: number; text: string; section: boolean }[] = [];
+  const at = new Map(sections.map((s) => [s.bar, s.name]));
+  for (let b = 0; b < bars; b++) {
+    if (at.has(b)) marks.push({ bar: b, text: at.get(b)!, section: true });
+    else if (b % every === 0) marks.push({ bar: b, text: String(b + 1), section: false });
+  }
+  return marks;
+}
+
+/** Sixteen pads as on a pad controller: the first at the bottom left, rows going up. */
+export const padPlace = (i: number, columns = 4, rows = 4) => ({ row: rows - Math.floor(i / columns), column: (i % columns) + 1 });
+
+/** A reading's frequency: `note` (MIDI) and `cents` off, with A4 at `a4` Hz. */
+export const hertz = (note: number, cents: number, a4 = 440) => a4 * Math.pow(2, (note - 69 + cents / 100) / 12);
+
+/**
+ * The needle eased toward a new reading over about `tau` ms, so it reads
+ * still: the share of the way it moves after `dt` ms.
+ */
+export const ease = (from: number, to: number, dt: number, tau = 100) => from + (to - from) * (1 - Math.exp(-Math.max(0, dt) / tau));
+
+/**
+ * Where a scope starts drawing so the picture holds still: the first rising
+ * zero crossing in the first half of the samples (0 when there is none).
+ */
+export function trigger(samples: ArrayLike<number>) {
+  const n = samples.length;
+  for (let i = 1; i < n / 2; i++) if (samples[i - 1] <= 0 && samples[i] > 0) return i;
+  return 0;
+}
+
+/** Where a time is, read as bar.beat (and .sixteenth when it is not on a beat), counting from 1. */
+export function barBeat(steps: number, stepsPerBeat = 4, beatsPerBar = 4) {
+  const s = Math.max(0, Math.round(steps));
+  const bar = Math.floor(s / (stepsPerBeat * beatsPerBar)) + 1;
+  const beat = Math.floor(s / stepsPerBeat) % beatsPerBar + 1;
+  const sixteenth = (s % stepsPerBeat) + 1;
+  return sixteenth === 1 ? `${bar}.${beat}` : `${bar}.${beat}.${sixteenth}`;
+}
