@@ -1,0 +1,9 @@
+[package]
+name = "heimdall"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+rust-version = "1.80"
+description = "Offline reference tones and monophonic pitch detection; no dependencies"
+
+[dependencies]

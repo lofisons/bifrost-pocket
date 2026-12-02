@@ -6,7 +6,7 @@ Then: a melodic track plays an instance of the instrument and keeps its whole st
 
 The piano's recordings leave the wasm module: a separate file fetched on the first piano, decoded off the audio path, cached for offline, carried inside the desktop and Android packages; the track shows "loading" until it sounds.
 
-**Blocked by:** 09
+**Blocked by:** 09a
 
 **Status:** ready-for-agent
 

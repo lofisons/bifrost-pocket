@@ -6,7 +6,7 @@ The shared echo becomes the vendored tape echo: time or a note value that follow
 
 Pitch shift's smooth mode adds a window of latency: the track is compensated so it stays in time.
 
-**Blocked by:** 09, 06a
+**Blocked by:** 09b, 06a
 
 **Status:** ready-for-agent
 

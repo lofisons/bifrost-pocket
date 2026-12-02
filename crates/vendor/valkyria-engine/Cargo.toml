@@ -1,0 +1,14 @@
+[package]
+name = "valkyria-engine"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+description = "Valkyria's sound: a wavetable synth, a piano, an organ and Mjolnir's sounds behind one set of parameters"
+
+[features]
+default = ["mjolnir"]
+# The sounds of Mjolnir as the fourth section.
+mjolnir = ["dep:mjolnir-sounds"]
+
+[dependencies]
+mjolnir-sounds = { path = "../../sounds", optional = true }

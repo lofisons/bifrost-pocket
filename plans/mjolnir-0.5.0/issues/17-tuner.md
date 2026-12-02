@@ -4,7 +4,7 @@
 
 The engine takes the microphone, runs the vendored detector and sends the reading about thirty times a second; the view draws it without re-rendering the app. Instrument and tuning (twelve, English and Spanish), string *auto* or chosen, A4 from 430 to 450 Hz, a reference tone with its level. The song pauses while the tuner is open and the microphone is released when it closes. On Android it asks for the microphone the first time, and says what to do if refused.
 
-**Blocked by:** 09, 06a
+**Blocked by:** 09a, 06a
 
 **Status:** ready-for-agent
 

@@ -1,0 +1,14 @@
+# id<TAB>name<TAB>name in Spanish<TAB>MIDI notes, string order from thick to thin (ukulele: physical G C E A)
+electric6	electric guitar · 6 strings	guitarra eléctrica · 6 cuerdas	40 45 50 55 59 64
+electric7	electric guitar · 7 strings	guitarra eléctrica · 7 cuerdas	35 40 45 50 55 59 64
+acoustic	acoustic guitar	guitarra acústica	40 45 50 55 59 64
+dropd	guitar · drop D	guitarra · drop D	38 45 50 55 59 64
+dropcs	guitar · drop C#	guitarra · drop C#	37 44 49 54 58 63
+dropc	guitar · drop C	guitarra · drop C	36 43 48 53 57 62
+dropb	guitar · drop B	guitarra · drop B	35 42 47 52 56 61
+dropa7	7-string guitar · drop A	guitarra 7 cuerdas · drop A	33 40 45 50 55 59 64
+ukulele	ukulele · high G	ukelele · G alto	67 60 64 69
+bass4	electric bass · 4 strings	bajo eléctrico · 4 cuerdas	28 33 38 43
+bassdropd	bass · drop D	bajo · drop D	26 33 38 43
+bass5	electric bass · 5 strings	bajo eléctrico · 5 cuerdas	23 28 33 38 43
+bass6	electric bass · 6 strings	bajo eléctrico · 6 cuerdas	23 28 33 38 43 48

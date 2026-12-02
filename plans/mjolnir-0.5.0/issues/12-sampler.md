@@ -6,7 +6,7 @@ Its page is audio/ui's waveform with handles for start, end and loop and the hit
 
 New sampler sounds use it; `SampleMelodic` and `SampleKit` sounds in old sets open in it with the same sound.
 
-**Blocked by:** 09, 07
+**Blocked by:** 09b, 07
 
 **Status:** ready-for-agent
 
