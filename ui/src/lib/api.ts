@@ -257,7 +257,6 @@ export type Action =
   | { type: "set_bars"; track: number; slot: number; bars: number }
   | { type: "quantize"; track: number; slot: number }
   | { type: "set_notes"; track: number; slot: number; notes: Note[] }
-  | { type: "mcp"; message: string }
   | { type: "clear_pattern"; track: number; slot: number }
   | { type: "rename_pattern"; track: number; slot: number; name: string }
   | { type: "load_groove"; track: number; slot: number; groove: string }
@@ -280,6 +279,95 @@ export type Action =
   | { type: "snapshot" }
   | { type: "open_project"; json: string }
   | { type: "midi"; bytes: number[] };
+
+/** Every action's name: the one door, as `window.mjolnir.actions` lists it. A missing or stale name fails the types. */
+const ACTION_SET: Record<Action["type"], true> = {
+  get_project: true,
+  select_track: true,
+  set_metronome: true,
+  move_note: true,
+  set_velocity: true,
+  info: true,
+  new_project: true,
+  open_demo: true,
+  add_chord: true,
+  play: true,
+  stop: true,
+  set_bpm: true,
+  set_meter: true,
+  design_sound: true,
+  set_sound_param: true,
+  rename_sound: true,
+  set_swing: true,
+  set_name: true,
+  set_scale: true,
+  clear_track_scale: true,
+  set_count_in: true,
+  set_record: true,
+  undo: true,
+  redo: true,
+  checkpoint: true,
+  set_solo: true,
+  set_pan: true,
+  set_humanize: true,
+  parts: true,
+  set_part: true,
+  set_master: true,
+  set_song_mode: true,
+  set_groove_mode: true,
+  seek: true,
+  add_clip: true,
+  edit_clip: true,
+  delete_clip: true,
+  append_scene: true,
+  clear_song: true,
+  set_song_looping: true,
+  set_song_fades: true,
+  add_track: true,
+  remove_track: true,
+  rename_track: true,
+  set_mute: true,
+  swap: true,
+  set_octave: true,
+  set_chord_mode: true,
+  pads: true,
+  pad_on: true,
+  pad_off: true,
+  note_on: true,
+  note_off: true,
+  create_pattern: true,
+  delete_pattern: true,
+  duplicate_pattern: true,
+  toggle_step: true,
+  add_note: true,
+  remove_note: true,
+  set_bars: true,
+  quantize: true,
+  set_notes: true,
+  clear_pattern: true,
+  rename_pattern: true,
+  load_groove: true,
+  launch: true,
+  launch_scene: true,
+  stop_all: true,
+  rename_scene: true,
+  add_section: true,
+  delete_section: true,
+  capture: true,
+  add_sample: true,
+  punch: true,
+  set_macro: true,
+  touch: true,
+  set_automation: true,
+  clear_automation: true,
+  sound_file: true,
+  load_sound_file: true,
+  save_project: true,
+  snapshot: true,
+  open_project: true,
+  midi: true,
+};
+export const ACTIONS = Object.keys(ACTION_SET) as Action["type"][];
 
 export const NOTE_NAMES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
 export const noteName = (p: number) => `${NOTE_NAMES[p % 12]}${Math.floor(p / 12) - 1}`;

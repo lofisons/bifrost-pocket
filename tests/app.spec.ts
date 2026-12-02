@@ -252,7 +252,6 @@ test("the song places, moves and exports", async ({ page }) => {
   await page.getByRole("button", { name: "section C", exact: true }).click();
   await page.mouse.click(at, lane.y + 20);
   await page.waitForTimeout(800);
-  console.log("DBG", await page.locator(".clip").count(), before, JSON.stringify(lane), JSON.stringify(await page.locator(".lane").first().boundingBox()), await page.evaluate(([x, y]) => { const e = document.elementFromPoint(x, y)!; return e.className + "|" + e.getAttribute("aria-label") + "|" + document.activeElement?.className; }, [at, lane.y + 20]));
   await expect(page.locator(".clip")).toHaveCount(before + 1);
   await expect(page.locator(".clip.picked")).toHaveCount(1);
   await page.getByRole("button", { name: "remove clip" }).click();
@@ -387,30 +386,33 @@ test("one loop of a playing row stops at the bar; a second touch stops it at onc
   await expect(page.locator(".cell.live")).toHaveCount(3);
 });
 
-test("an agent's messages write music the screen follows", async ({ page }) => {
-  // the door a host opens for the Model Context Protocol
-  const rpc = (method: string, params: unknown = {}) =>
-    page.evaluate(async ([m, p]) => JSON.parse((await (window as unknown as { mjolnirMcp: (s: string) => Promise<string> }).mjolnirMcp(JSON.stringify({ jsonrpc: "2.0", id: 1, method: m, params: p })))!), [method, params] as const);
-  const tool = async (name: string, args: unknown = {}) => {
-    const r = (await rpc("tools/call", { name, arguments: args })).result;
-    expect(r.isError, r.content[0].text).toBe(false);
-    return r.content[0].text as string;
-  };
-  expect((await rpc("initialize", { protocolVersion: "2025-06-18" })).result.serverInfo.name).toBe("mjolnir");
-  expect((await rpc("tools/list")).result.tools.length).toBeGreaterThan(15);
-  await tool("new_set", { name: "From an agent", bpm: 90 });
-  await expect(page.locator(".th .tname")).toHaveCount(0);
-  await tool("add_track", { sound: "kit:shadow" });
-  await tool("add_track", { sound: "macro:solina", name: "Strings" });
-  await expect(page.locator(".th .tname")).toHaveText(["shadow", "strings"]);
-  await tool("drum_groove", { track: 0, section: "A", groove: "boom_bap" });
-  await tool("write_loop", { track: 1, section: "A", bars: 2, notes: [{ pitch: "A3", start: 0, length: 8 }, { pitch: "C4", start: 0, length: 8 }] });
+test("a script's actions at the one door write music the screen follows", async ({ page }) => {
+  const run = (name: string, args: Record<string, unknown> = {}) =>
+    page.evaluate(([n, a]) => (window as unknown as { mjolnir: { run: (n: string, a: unknown) => Promise<unknown> } }).mjolnir.run(n, a), [name, args] as const);
+  const project = () => page.evaluate(() => (window as unknown as { mjolnir: { project: () => { tracks: unknown[]; bpm: number } } }).mjolnir.project());
+  expect(await page.evaluate(() => (window as unknown as { mjolnir: { actions: string[] } }).mjolnir.actions)).toContain("get_project");
+  expect(((await run("get_project")) as { tracks: unknown[] }).tracks.length).toBe(5);
+  await run("new_project");
+  const fresh = (await project()).tracks.length;
+  await expect(page.locator(".cell.filled")).toHaveCount(0);
+  await run("set_bpm", { bpm: 90 });
+  await run("add_track", { kind: "melodic" });
+  await expect(page.locator(".th .tname")).toHaveCount(fresh + 1);
+  await run("load_groove", { track: 0, slot: 0, groove: "boom_bap" });
+  await run("create_pattern", { track: fresh, slot: 0, bars: 2 });
+  await run("add_note", { track: fresh, slot: 0, note: { start: 0, length: 192, pitch: 57, velocity: 0.8 } });
   await expect(page.locator(".cell.filled")).toHaveCount(2);
-  await tool("play", { section: "A" });
+  expect((await project()).bpm).toBe(90);
+  await run("launch_scene", { scene: 0 });
+  await run("play");
   await expect(page.locator(".cell.live")).toHaveCount(2);
   await expect(page.locator(".screen .br")).toContainText("90");
-  await tool("stop");
-  // and a person takes it back with the same undo
+  await run("stop");
+  // a refusal is thrown, not swallowed
+  await expect(run("remove_track", { track: 99 })).rejects.toThrow();
+  // and a person takes it back with the same undo, one action a step: the note, then the loop
+  await page.getByRole("button", { name: "undo" }).click();
+  await expect(page.locator(".cell.filled")).toHaveCount(2);
   await page.getByRole("button", { name: "undo" }).click();
   await expect(page.locator(".cell.filled")).toHaveCount(1);
 });

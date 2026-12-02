@@ -2,7 +2,6 @@
 //! JSON out. The browser build, the desktop shell and the plugin all drive the
 //! engine through this one door.
 
-pub mod mcp;
 
 use mjolnir_engine::controller::Controller;
 use mjolnir_engine::engine::EngineEndpoints;
@@ -21,7 +20,7 @@ pub struct App {
     pub ctrl: Controller,
     session: Session,
     /// While set, actions do not open undo steps of their own: whoever set it
-    /// opened one for the whole gesture (an agent's tool is one step).
+    /// opened one for the whole gesture.
     grouped: bool,
 }
 
@@ -415,12 +414,6 @@ pub enum Action {
     Midi {
         bytes: Vec<u8>,
     },
-    /// One Model Context Protocol message from an agent (see `mcp`). The
-    /// answer is `{"reply": "<message>"}`, or `{"reply": null}` when the
-    /// message asked for none.
-    Mcp {
-        message: String,
-    },
 }
 
 impl Action {
@@ -433,7 +426,6 @@ impl Action {
                 | Action::SetMetronome { .. }
                 | Action::SetVelocity { .. }
                 | Action::Info
-                | Action::Mcp { .. }
                 | Action::NewProject
                 | Action::OpenDemo
                 | Action::Play
@@ -511,15 +503,19 @@ impl App {
     /// Execute one UI action and answer with JSON: the project after a change,
     /// `null` after a live gesture.
     pub fn handle(&mut self, action: Action) -> Result<Value, String> {
-        // an agent's message is carried out as actions of its own
-        if let Action::Mcp { message } = &action {
-            let reply = mcp::handle(self, &mut mcp::NoHost, message);
-            return Ok(json!({ "reply": reply }));
+        let stepped = action.undoable() && !self.grouped;
+        if stepped {
+            self.ctrl.checkpoint();
         }
-        let App { ctrl: c, session, grouped } = self;
-        if action.undoable() && !*grouped {
-            c.checkpoint();
+        let out = self.carry_out(action);
+        if stepped {
+            self.ctrl.settle();
         }
+        out
+    }
+
+    fn carry_out(&mut self, action: Action) -> Result<Value, String> {
+        let App { ctrl: c, session, .. } = self;
         match action {
             // ---- high-frequency actions: no project in the response
             Action::PadOn {
@@ -580,8 +576,6 @@ impl App {
                 c.punch(kind, on);
                 return Ok(Value::Null);
             }
-            // answered above, before the controller was borrowed
-            Action::Mcp { .. } => return Ok(Value::Null),
             Action::Midi { bytes } => {
                 c.midi_message(&bytes);
                 return Ok(Value::Null);

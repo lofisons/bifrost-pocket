@@ -8,12 +8,20 @@ Keep the one door. Add the script global `window.mjolnir` (`actions`: the names;
 
 **Blocked by:** none
 
-**Status:** ready-for-agent
+**Status:** done
 
 **Spec:** `../spec.md`
 
-- [ ] `grep -rniE 'vst|mcp|modelcontext|agent' --include='*' .` finds nothing outside `plans/`, `AGENTS.md`, `.agents/`, `CHANGELOG.md` and words like "user agent"
-- [ ] The workspace builds and `cargo test --workspace` passes with three crates (`engine`, `app`, `web`)
-- [ ] The desktop app has no Agent menu and opens no port
-- [ ] `window.mjolnir.run('get_project')` answers in the built app, and the tests use it
-- [ ] The site, the README and the install guide offer no plugin
+- [x] `grep -rniE 'vst|mcp|modelcontext|agent' --include='*' .` finds nothing outside `plans/`, `AGENTS.md`, `.agents/`, `CHANGELOG.md` and words like "user agent"
+- [x] The workspace builds and `cargo test --workspace` passes with three crates (`engine`, `app`, `web`)
+- [x] The desktop app has no Agent menu and opens no port
+- [x] `window.mjolnir.run('get_project')` answers in the built app, and the tests use it
+- [x] The site, the README and the install guide offer no plugin
+
+## Comments
+
+Removed the two crates, the agent tests, the `Mcp` action, `agent()` and `window.mjolnirMcp`, the desktop's Agent menu with its HTTP server and `agent.json`, `guide/AGENTS.md`, the VST 3 build and its lines in the release script, the README, the install guide, the architecture and the site. The changelog's unreleased entry is now the line saying both were removed and why. `docs/` still mentions them until the next `scripts/build-site.sh`, which writes it from `site/` (ticket 30 rebuilds it).
+
+`window.mjolnir` offers `actions` (every action's name, kept honest by the types: a `Record<Action["type"], true>` in `api.ts`), `run(name, args)` (throws a refusal instead of writing it on the status line) and `project()` / `status()`. The test that drove the agent now drives the door.
+
+Found on the way: a refused action left an empty step of undo behind, so the next undo seemed to do nothing. The door now forgets a checkpoint after which nothing changed (`Controller::settle`), with a test in `crates/app/tests/door.rs`.

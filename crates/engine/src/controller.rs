@@ -300,6 +300,15 @@ impl Controller {
         self.redo_stack.clear();
     }
 
+    /// Forget the last checkpoint when nothing changed after it (an action
+    /// that was refused, or that set what was already there): an undo step
+    /// that undoes nothing would make the next undo seem not to work.
+    pub fn settle(&mut self) {
+        if self.undo_stack.last() == Some(&self.project) {
+            self.undo_stack.pop();
+        }
+    }
+
     pub fn can_undo(&self) -> bool {
         !self.undo_stack.is_empty()
     }

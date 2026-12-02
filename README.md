@@ -15,7 +15,6 @@ An open instrument for sketching beats and finishing them: pads, steps, a piano 
 | Windows | An installer, or a portable exe |
 | macOS | A disk image for Apple silicon, one for Intel |
 | Android | An APK |
-| A DAW | A VST 3 instrument for Windows, macOS and Linux: the sounds and the drum loops, played by the DAW |
 
 Every package is built by one script, on one Linux machine: see [INSTALL.md](INSTALL.md) for how to install each and how to build them yourself.
 
@@ -34,10 +33,6 @@ Every package is built by one script, on one Linux machine: see [INSTALL.md](INS
 
 The manual is in [guide/GUIDE.md](guide/GUIDE.md).
 
-## With an agent
-
-Mjolnir speaks the Model Context Protocol: an agent can write loops, shape sounds and arrange a song, inside the desktop app while you listen or on its own as a file. See [guide/AGENTS.md](guide/AGENTS.md).
-
 ## How it is made
 
 | Path | What |
@@ -49,8 +44,6 @@ Mjolnir speaks the Model Context Protocol: an agent can write loops, shape sound
 | `desktop` | The desktop shell (Electron) around the same web app. |
 | `android` | The Android shell (a WebView), built by hand with no Android Studio. |
 | `tools` | The scripts that build the sounds, the demos and the icon. |
-| `crates/mcp` | `mjolnir-mcp`: the instrument with no window, for an agent (Model Context Protocol over stdio). The tools themselves are in `crates/app/src/mcp.rs`. |
-| `crates/plugin` | The sounds as a VST 3 instrument: one track of the engine, played by a host's notes. |
 | `site` | The front page of the public site. |
 | `docs` | The built site, ready for any static host: the front page, and the web app under `app/`. |
 

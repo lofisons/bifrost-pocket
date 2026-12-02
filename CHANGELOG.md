@@ -1,8 +1,8 @@
 # Changelog
 
-## Unreleased
+## Unreleased (0.5.0)
 
-- An agent can make music in Mjolnir through the Model Context Protocol: write loops, build drum parts, shape synths and kits, arrange a song. In the desktop app (**Agent → Let an agent play**), on the set that is open; or as `mjolnir-mcp`, with no window, on a set as a file, with WAV and MIDI out. See [guide/AGENTS.md](guide/AGENTS.md).
+- Mjolnir is only an instrument: the agent door (the Model Context Protocol server, the desktop app's Agent menu and its local port) and the VST 3 build are gone. Making music with an assistant is what Bifrost is for, and Bifrost plays Mjolnir's sounds; each door was a server, a menu and a protocol to keep up on three platforms for a use the sibling serves better.
 - A synth sound can be renamed.
 
 ## 0.4.0

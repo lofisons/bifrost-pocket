@@ -89,15 +89,14 @@ export async function act<T = unknown>(action: Action): Promise<T | undefined> {
 }
 
 /**
- * One message from an agent (the Model Context Protocol), carried out by the
- * engine; the screen then follows whatever it changed. Answers the reply, or
- * null when the message asked for none.
+ * An action by its name, as a script or a test sends it: the same door the
+ * screen uses, followed by the screen. Unlike `act`, a refusal is thrown.
  */
-export async function agent(message: string): Promise<string | null> {
+export async function run<T = unknown>(name: Action["type"], args: Record<string, unknown> = {}): Promise<T> {
   engine.wake();
-  const { reply } = await engine.call<{ reply: string | null }>({ type: "mcp", message });
-  adopt(await engine.call({ type: "get_project" }));
-  await refreshPads();
+  const reply = await engine.call<T>({ ...args, type: name } as Action);
+  adopt(reply);
+  if (name !== "get_project") await refreshPads();
   return reply;
 }
 

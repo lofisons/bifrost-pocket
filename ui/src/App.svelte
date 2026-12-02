@@ -13,7 +13,6 @@
   import Welcome from "./components/Welcome.svelte";
   import Export from "./components/Export.svelte";
   import {
-    agent,
     app,
     act,
     start,
@@ -26,8 +25,10 @@
     saveFile,
     newSet,
     addSample,
+    run,
     type Face,
   } from "./lib/app.svelte";
+  import { ACTIONS } from "./lib/api";
 
   const FACES: Face[] = ["loops", "song", "mix", "set"];
   let wide = $state(false);
@@ -72,9 +73,9 @@
       }
     });
     // the Android app: its back button, and leaving it
-    const host = window as { mjolnirBack?: () => boolean; mjolnirPause?: () => void; mjolnirMcp?: (message: string) => Promise<string | null> };
-    // a host that lets an agent in (the desktop app) hands its messages over here
-    host.mjolnirMcp = agent;
+    const host = window as { mjolnirBack?: () => boolean; mjolnirPause?: () => void; mjolnir?: unknown };
+    // the one door, for a script or a test: every action by name, and what the screen holds
+    host.mjolnir = { actions: ACTIONS, run, project: () => $state.snapshot(app.project), status: () => $state.snapshot(app.status) };
     host.mjolnirBack = () => {
       if (app.help) app.help = false;
       else if (app.open) app.open = false;
