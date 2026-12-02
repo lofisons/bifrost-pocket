@@ -11,7 +11,7 @@ cp -r dist docs/app
 sed "s/@VERSION@/$V/g" site/index.html > docs/index.html
 cp site/img/* docs/img/
 cp guide/img/desk-loops.jpg guide/img/desk-roll.jpg guide/img/desk-song.jpg guide/img/desk-mix.jpg docs/img/
-cp ui/src/assets/fonts/PaperMono-VariableFont_wght.woff2 ui/src/assets/grain.png ui/public/favicon.png docs/img/
+cp ui/src/assets/fonts/PaperMono-VariableFont_wght.woff2 ui/src/assets/grain.png docs/img/
 cp LICENSE docs/LICENSE.txt
 # GitHub Pages: serve the files as they are
 touch docs/.nojekyll

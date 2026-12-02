@@ -1,92 +1,113 @@
 # SPDX-License-Identifier: MIT
-"""The lofisons app icon: two letters in Geist Serif on a VSGARD plate.
+"""A lofisons app's icon: its art, cut to the shape of a macOS and iOS app
+icon. (Bifrost's is the rainbow road of its icon-art.png.)
 
-Every app in the family draws its icon with this same script; only the letters
-change. The plate is ink (#0b0b0a) with square corners and a hairline frame at
-35 % of the paper, so it holds its edge on a dark taskbar. The letters sit at
-the top left in paper (#ededea). Under them, a ruler: one thick stroke and four
-fine ticks. Below 64 px the ticks would turn to mush, so only the stroke and
-the frame remain; each size is drawn on its own, never shrunk from the big one.
+The shape is Apple's: a squircle (a superellipse, whose corners bend
+continuously instead of meeting a quarter circle), not a rounded square. On
+the 1024 grid the body is 824 wide with 100 of room round it and a soft
+shadow under it, as macOS draws its own; the Windows icon and the web page's
+tab use the same squircle filling their square, where a margin would only
+waste the few pixels there are. Each size is cut from the art on its own.
 
-    python3 tools/icon/make_icon.py                 # this app: Yg, into tools/icon/out/ (the app's own set: tools/build_icon.py)
-    python3 tools/icon/make_icon.py Ab out/         # other letters, other folder
-    python3 tools/icon/make_icon.py Ab out/ --raw   # also coverage-NN.bin, for code without image crates
+An app is shown by two smaller marks besides this one: in the app, the corner
+where the program is named says its name in lowercase, in the app's own
+type; in writing about it (the README, the docs, a post) it is one emoji.
 
-It writes icon.png (1024), NxN.png, icon.ico (16 to 256, each size drawn on its own) and icon.icns.
+    python3 make_icon.py ART OUT [FAVICON] [--air=0.78]
+      ART      a square picture, 1024 px or more (PNG, WebP, JPEG)
+      OUT      where icon.png (1024), icon.icns and icon.ico are written
+      FAVICON  where favicon.ico goes, if the app has a web page
+      --air    for art drawn as a figure on paper (Valkyria's wing): the
+               share of the square the figure keeps, the rest its paper,
+               so it breathes inside the squircle instead of touching it.
+               Art that fills its square (Bifrost's road) takes none.
 
-Needs Pillow and fonts/GeistSerif-Regular.ttf next to this script (SIL OFL 1.1,
-from Vercel's `geist` package).
+Needs Pillow and NumPy.
 """
-import sys
 from pathlib import Path
 
-from PIL import Image, ImageDraw, ImageFont
+import numpy as np
+from PIL import Image, ImageFilter
 
-INK = (11, 11, 10)
-PAPER = (237, 237, 234)
-HERE = Path(__file__).resolve().parent
-FONT = HERE / "fonts" / "GeistSerif-Regular.ttf"
-LETTERS = "Yg"
-OUT = HERE / "out"
+import sys
+
+AIR = next((float(a.split("=", 1)[1]) for a in sys.argv[1:] if a.startswith("--air=")), 1.0)
+ARGS = [a for a in sys.argv[1:] if not a.startswith("--air=")]
+ART = Path(ARGS[0]) if len(ARGS) > 0 else Path("icon-art.png")
+HERE = Path(ARGS[1]) if len(ARGS) > 1 else Path(".")
+FAVICON = Path(ARGS[2]) if len(ARGS) > 2 else None
 ICO_SIZES = (16, 20, 24, 32, 40, 48, 64, 128, 256)
-PNG_SIZES = (16, 32, 48, 64, 128, 256, 512)
-RAW_SIZES = (16, 24, 32, 48, 256)
+FAVICON_SIZES = (16, 32, 48)
+ICNS_SIZES = (16, 32, 64, 128, 256, 512, 1024)
+# A superellipse of this power is the squircle macOS draws.
+POWER = 5.0
 SUPERSAMPLE = 4
 
 
-def coverage(letters, size):
-    """How much paper each pixel holds, 0..255, as an 8-bit image."""
+def squircle(size):
+    """The squircle's coverage, 0..255, filling a square of this size."""
     n = size * SUPERSAMPLE
-    img = Image.new("L", (n, n), 0)
-    d = ImageDraw.Draw(img)
-    u = n / 1024
-    small = size < 64
-    # the frame: a hairline at 35 % (45 % when small, so it survives)
-    hair = SUPERSAMPLE if small else max(SUPERSAMPLE, round(6 * u))
-    inset = 0 if size < 48 else round(40 * u)
-    d.rectangle([inset, inset, n - 1 - inset, n - 1 - inset], outline=round(255 * (0.45 if small else 0.35)), width=hair)
-    # the letters, top left; the cap height sets the size
-    pad = round(150 * u)
-    font = ImageFont.truetype(str(FONT), round(560 * u))
-    cap_top = font.getbbox("H")[1]
-    d.text((pad - font.getbbox(letters)[0], pad - cap_top + round(10 * u)), letters, font=font, fill=255)
-    # the ruler: a thick stroke and, when there is room, four fine ticks
-    y = n - pad
-    x1 = pad + round(380 * u)
-    d.rectangle([pad, y - max(SUPERSAMPLE, round(22 * u)), x1, y], fill=255)
-    if not small:
-        tick = max(SUPERSAMPLE, round(6 * u))
-        for i in range(1, 5):
-            x = x1 + i * round(76 * u)
-            d.rectangle([x - tick // 2, y - round(44 * u), x + tick // 2, y], fill=round(255 * 0.45))
-    return img.resize((size, size), Image.LANCZOS)
+    t = (np.arange(n) + 0.5) / n * 2 - 1
+    x, y = np.meshgrid(t, t)
+    inside = (np.abs(x) ** POWER + np.abs(y) ** POWER) <= 1
+    return Image.fromarray((inside * 255).astype(np.uint8), "L").resize((size, size), Image.LANCZOS)
 
 
-def render(letters, size):
-    """The icon at one size, RGBA, ink plate edge to edge."""
-    cov = coverage(letters, size)
-    return Image.composite(Image.new("RGBA", (size, size), PAPER + (255,)),
-                           Image.new("RGBA", (size, size), INK + (255,)), cov)
+def art(size):
+    """The art at this size, a touch stronger when small so its lines still read."""
+    img = Image.open(ART).convert("RGB")
+    # The road meets the sky at the top: keep the whole square, it is drawn for one.
+    if AIR < 1.0:
+        # the figure smaller on its own paper, taken from the art's corner
+        paper = Image.new("RGB", img.size, img.getpixel((4, 4)))
+        inner = img.resize((round(img.width * AIR), round(img.height * AIR)), Image.LANCZOS)
+        paper.paste(inner, ((img.width - inner.width) // 2, (img.height - inner.height) // 2))
+        img = paper
+    img = img.resize((size, size), Image.LANCZOS)
+    if size <= 48:
+        a = np.asarray(img, dtype=np.float64)
+        grey = a.mean(axis=2, keepdims=True)
+        a = np.clip(grey + (a - grey) * 1.25, 0, 255)
+        img = Image.fromarray(a.round().astype(np.uint8), "RGB")
+    return img
 
 
-def write(letters, out, raw=False):
-    out = Path(out)
-    out.mkdir(parents=True, exist_ok=True)
-    big = render(letters, 1024)
-    big.save(out / "icon.png")
-    for s in PNG_SIZES:
-        render(letters, s).save(out / f"{s}x{s}.png")
-    icos = [render(letters, s) for s in ICO_SIZES]
-    icos[-1].save(out / "icon.ico", sizes=[(s, s) for s in ICO_SIZES], append_images=icos[:-1])
-    big.save(out / "icon.icns")
-    if raw:
-        for s in RAW_SIZES:
-            (out / f"coverage-{s}.bin").write_bytes(coverage(letters, s).tobytes())
+def body(size):
+    """The squircle cut from the art, edge to edge: RGBA."""
+    out = art(size).convert("RGBA")
+    out.putalpha(squircle(size))
     return out
 
 
+def mac(size=1024):
+    """The icon on Apple's grid: the body at 824/1024, centred a little high, with its shadow."""
+    canvas = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+    inner = round(size * 824 / 1024)
+    at = (size - inner) // 2
+    if size >= 64:
+        shade = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+        mask = Image.new("L", (size, size), 0)
+        mask.paste(squircle(inner), (at, at + round(size * 10 / 1024)))
+        shade.putalpha(mask.point(lambda v: v * 0.3))
+        canvas = Image.alpha_composite(canvas, shade.filter(ImageFilter.GaussianBlur(size * 10 / 1024)))
+    piece = body(inner)
+    layer = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+    layer.paste(piece, (at, at), piece)
+    return Image.alpha_composite(canvas, layer)
+
+
+def write():
+    HERE.mkdir(parents=True, exist_ok=True)
+    big = mac(1024)
+    big.save(HERE / "icon.png")
+    big.save(HERE / "icon.icns", sizes=[(s, s) for s in ICNS_SIZES])
+    icos = [body(s) for s in ICO_SIZES]
+    icos[-1].save(HERE / "icon.ico", sizes=[(s, s) for s in ICO_SIZES], append_images=icos[:-1])
+    favs = [body(s) for s in FAVICON_SIZES]
+    if FAVICON:
+        favs[-1].save(FAVICON, sizes=[(s, s) for s in FAVICON_SIZES], append_images=favs[:-1])
+    return HERE
+
+
 if __name__ == "__main__":
-    args = [a for a in sys.argv[1:] if a != "--raw"]
-    letters = args[0] if args else LETTERS
-    out = args[1] if len(args) > 1 else OUT
-    print(write(letters, out, raw="--raw" in sys.argv))
+    print(write())

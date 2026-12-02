@@ -60,7 +60,8 @@ h1, h2, h3, p { margin: 0; font-weight: 400; }
 /* the bar */
 .bar { position: sticky; top: 0; z-index: 10; background: var(--bg); border-bottom: 1px solid var(--line); }
 .bar .wrap { display: flex; align-items: center; gap: 4px 20px; min-height: 48px; flex-wrap: wrap; }
-.bar .name { font-weight: 600; margin-right: auto; text-decoration: none; }
+.bar .name { font-weight: 600; margin-right: auto; text-decoration: none; display: inline-flex; align-items: center; gap: 8px; }
+.bar .mark { display: block; }
 .bar a { text-decoration: none; color: var(--fg-muted); }
 .bar a:hover, .bar .name { color: var(--fg); }
 .lang { display: inline-flex; border: 1px solid var(--line); }
@@ -146,7 +147,7 @@ footer .wrap > :first-child { margin-right: auto; }
 
 <header class="bar">
   <div class="wrap">
-    <a class="name" href="#top">mjolnir</a>
+    <a class="name" href="#top"><img class="mark" src="img/icon.png" width="32" height="32" alt="">mjolnir</a>
     <a class="hide-s" href="#inside"><span lang="en">inside</span><span lang="es">qué trae</span></a>
     <a href="#download"><span lang="en">download</span><span lang="es">descargar</span></a>
     <a class="hide-s" href="https://github.com/lofisons/mjolnir"><span lang="en">source</span><span lang="es">código</span></a>

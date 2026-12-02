@@ -1,4 +1,4 @@
-# Mjolnir
+# 🔨 Mjolnir
 
 An open instrument for sketching beats and finishing them: pads, steps, a piano roll, loops and a timeline, the same on a phone, in a browser and on a desktop. Made for slow, dark, dusty music.
 
