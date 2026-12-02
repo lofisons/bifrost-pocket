@@ -1,6 +1,6 @@
 // Copy lofisounds (lofisons' audio parts in React, on the UI SDK) into the
 // app from a checkout of its repository (lofisons/lofisounds, once
-// lofisons/audio-ui-implementations):
+// lofisons/audio-ui-implementations; the checkout may still carry that name):
 //   node tools/lofisounds.mjs [path to the checkout]
 // It writes ui/src/components/lofisounds/ (core, primitives, react, the
 // sheet). The files are ours once copied; copying again overwrites them.

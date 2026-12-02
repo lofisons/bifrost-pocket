@@ -16,7 +16,7 @@
       "computedHash": "d40f025dc1b0f2020663260f38f2bcb8d6ed3523afb11e5fda624b01238677e8"
     },
     "lofisounds": {
-      "source": "lofisons/audio-ui-implementations",
+      "source": "lofisons/lofisounds",
       "sourceType": "github",
       "skillPath": "skills/lofisounds/SKILL.md",
       "note": "lofisons' own; copied from the standard's repository with each lofisounds update"

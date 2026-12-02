@@ -7,6 +7,6 @@ What was good in audio/ui stays, as conventions and as code: the headless primit
 ## Consequences
 
 - ADR 0004's "audio/ui comes as Svelte primitives" now reads: lofisounds comes as Svelte components on its own copy of those primitives; Svelte stays.
-- The tickets of 0.5.0 that say "audio/ui" mean lofisounds (`plans/mjolnir-0.5.1/README.md`).
+- The tickets of 0.5.0 that say "audio/ui" mean lofisounds (`plans/mjolnir-0.8.0/README.md`).
 - A part lofisounds lacks is drawn in lofisounds first (its skill's `new-parts` rule), not in the app.
 - Bifrost, in React, needs lofisounds' React adapter, which is on lofisounds' roadmap.

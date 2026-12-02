@@ -2,7 +2,7 @@
 
 Supersedes ADR 0004 ("Svelte stays").
 
-ADR 0004 kept Mjolnir's interface in Svelte 5 because rewriting it would cost six thousand working lines to arrive at the same pixels. The owner asked for React: lofisons' apps share one audio library, **lofisounds**, and lofisounds is React on the UI SDK (`@ui-sdk/react`) and nothing else. Keeping Mjolnir in Svelte would keep a second set of components alive for one app, and every new part would be drawn twice. So Mjolnir's interface was ported to React in 0.5.0b, before 0.5.1 builds on it.
+ADR 0004 kept Mjolnir's interface in Svelte 5 because rewriting it would cost six thousand working lines to arrive at the same pixels. The owner asked for React: lofisons' apps share one audio library, **lofisounds**, and lofisounds is React on the UI SDK (`@ui-sdk/react`) and nothing else. Keeping Mjolnir in Svelte would keep a second set of components alive for one app, and every new part would be drawn twice. So Mjolnir's interface was ported to React in 0.5.0b, before 0.8.0 (once planned as 0.5.1) builds on it.
 
 The port changes the framework, not the app: the same markup, class names, `data-mjolnir` names, words and behaviour, checked by the same browser tests and by the screenshots of the Svelte interface.
 

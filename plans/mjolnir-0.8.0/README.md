@@ -1,11 +1,18 @@
-# Mjolnir 0.5.1: what 0.5.0 left
+# Mjolnir 0.8.0: what 0.5.0 left
 
 0.5.0 was worked as far as one long session could take it, then stopped at
 **0.5.0b**: the same release drawn with **lofisounds**, lofisons' own audio
 parts, instead of audio/ui's (`plans/adr/0006`). This is the list of what is
-left, to be done after 0.5.0b and released as 0.5.1. Each line points at its
+left, to be done after 0.5.0b and released as **0.8.0**. Each line points at its
 ticket in `../mjolnir-0.5.0/issues/`, where the spec, the checks and the
 comments of what was already found are; work them as `../README.md` says.
+
+**Why 0.8.0 and not 0.5.1.** lofisons' apps now share one set of
+conventions, **lofisounds** (the standard's repository, lofisons/lofisounds,
+once audio-ui-implementations), and their versions move together: the release
+that finishes this list and adopts lofisounds whole is 0.8.0, as the other
+apps' next is. Nothing between 0.5.0b and 0.8.0 is released. The tickets keep
+their numbers and their files in `../mjolnir-0.5.0/issues/`.
 
 **The interface is React** since 0.5.0b (`plans/adr/0007`): where a ticket
 says Svelte, a `.svelte` file or a rune, read React, the `.tsx` beside it and
@@ -55,7 +62,7 @@ level and icons, and icons on the transport, undo, redo, the tuner and back.
 | [26 Android and installed web](../mjolnir-0.5.0/issues/26-android-and-installed-web.md) | 19 | `android/build.sh` could not reach Maven Central (429) from the session. |
 | [28 controllers on Android](../mjolnir-0.5.0/issues/28-android-midi.md) | 27, a phone | |
 | [29 export sheet](../mjolnir-0.5.0/issues/29-export.md) | 19, 15 | |
-| [30 release](../mjolnir-0.5.0/issues/30-release.md) | all | As 0.5.1. |
+| [30 release](../mjolnir-0.5.0/issues/30-release.md) | all | As 0.8.0. |
 
 ## What a person must do
 
