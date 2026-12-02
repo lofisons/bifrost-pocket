@@ -1,5 +1,5 @@
-/* The one global sheet. The theme is the audio/ui preset b3XobEmJ46 (lyra,
-   neutral, Geist Mono with Geist for headings, Remix icons), as the lofisons
+/* The one global sheet. The theme is the lofisons theme (lyra, neutral,
+   Geist Mono with Geist for headings, Remix icons), as the lofisons
    standard writes it in theme.css, here as plain tokens: there is no
    Tailwind in this app. Below it, the standard's scale and the colours a
    thing of its own is drawn in. Components read only these tokens: never a
@@ -33,7 +33,7 @@
   --radius: 0;
   --font-mono: "Geist Mono Variable", ui-monospace, "SFMono-Regular", Menlo, monospace;
   --font-heading: "Geist Variable", system-ui, sans-serif;
-  /* The states audio/ui adds to the shadcn theme (Tailwind's palette, written out). */
+  /* The states the lofisons theme adds to the shadcn theme (Tailwind's palette, written out). */
   --destructive-foreground: oklch(0.444 0.177 26.899);
   --info: oklch(0.606 0.25 292.717);
   --info-foreground: oklch(0.38 0.189 293.745);
