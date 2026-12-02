@@ -1,7 +1,10 @@
 // What the screen knows: the project as the engine last answered it, the
 // transport, and what the person has selected.
 
-import type { Action, Info, Measure, PadInfo, Pattern, Project, Status, Track } from "./api";
+import type { Action, Info, InstrumentSpec, Measure, PadInfo, Pattern, Project, Status, Track } from "./api";
+import type { Style } from "./styles.ts";
+import { loopNamed } from "./loops/index.ts";
+import { place } from "./loops/place.ts";
 import { bandCss, trackHue } from "./bands";
 import { pushLevels } from "./meters";
 import { connected as connectedMidi, heard as heardMidi, loadLayouts } from "./controllers/index.svelte";
@@ -52,6 +55,8 @@ export const app = $state({
   /** The punch strip is out. */
   punch: false,
   help: false,
+  /** The style the set was started in: the add menu offers its bass and keys first. */
+  style: null as Style | null,
   /** The shelf of ready-made loops is open for this cell. */
   shelf: null as { track: number; slot: number } | null,
   /** What each section plays under it, once a loop of chords was kept there: the shelf lists what agrees first. */
@@ -247,6 +252,28 @@ export async function openSet(id: string): Promise<void> {
 }
 
 export const newSet = () => show(null, library.newId());
+
+/**
+ * A new set in a style: its tempo and key, its kit playing its genre's main
+ * beat in the first loop, and the other tracks left for the person to add
+ * (the add menu then offers a bass and keys with the style's sounds).
+ */
+export async function startStyle(style: Style): Promise<void> {
+  await newSet();
+  const p = app.project!;
+  for (let t = p.tracks.length - 1; t > 0; t--) await act({ type: "remove_track", track: t });
+  await act({ type: "swap", track: 0, instrument: { type: "drums", kit: style.kit } as InstrumentSpec });
+  await act({ type: "set_bpm", bpm: style.bpm });
+  await act({ type: "set_scale", root: style.root, kind: style.scale, track: null });
+  const loop = loopNamed(style.loop)!;
+  const placed = place(loop, { beats: app.project?.meter?.beats ?? 4, unit: app.project?.meter?.unit ?? 4, root: style.root, scale: style.scale, bpm: style.bpm });
+  await act({ type: "write_loop", track: 0, slot: 0, bars: placed.bars, notes: placed.notes });
+  await act({ type: "rename_track", track: 0, name: style.en });
+  app.style = style;
+  await refreshPads();
+  await act({ type: "launch_scene", scene: 0 });
+  await act({ type: "play" });
+}
 
 /** Open a project given as text (a file, a demo) as a new set. */
 export const openText = (json: string) => show(json, library.newId());

@@ -273,6 +273,7 @@ test("the song places, moves and exports", async ({ page }) => {
 test("sets are kept, copied, removed and survive a reload", async ({ page }) => {
   await tab(page, "set");
   await page.getByRole("button", { name: "new set" }).click();
+  await page.locator('[data-style="empty"]').click();
   // a new set is looked at from its loops: one quiet row to begin in
   await expect(page.locator(".loops .row")).toHaveCount(1);
   await tab(page, "set");
@@ -445,7 +446,7 @@ test("the tempo is changed on the screen; a row is copied down from its letter",
   await expect(page.getByLabel(/^Drums, section D/)).toHaveClass(/filled/);
 });
 
-test("the first time asks one thing: start a beat, or listen first", async ({ page }) => {
+test("the first time asks one thing: start a beat (empty is 0.4.0's), or listen first", async ({ page }) => {
   await page.evaluate(() => {
     localStorage.clear();
     sessionStorage.setItem("keep-welcome", "1");
@@ -454,6 +455,7 @@ test("the first time asks one thing: start a beat, or listen first", async ({ pa
   const welcome = page.getByRole("dialog", { name: "mjolnir" });
   await expect(welcome).toBeVisible();
   await welcome.getByRole("button", { name: /start a beat/ }).click();
+  await welcome.locator('[data-style="empty"]').click();
   await expect(welcome).toHaveCount(0);
   // an empty set: four tracks, one row, nothing else to read
   await expect(page.locator(".th .tname")).toHaveText(["drums", "shadow sub", "shadow air", "soft piano"]);
@@ -532,4 +534,29 @@ test("a ready-made loop is heard without changing the song, then kept as ordinar
   // one step of undo takes it all back
   await page.getByRole("button", { name: "undo" }).click();
   await expect.poll(async () => (await project()).tracks[keys].slots[0]).toBeNull();
+});
+
+
+test("from a fresh install to a playing beat is two touches", async ({ page }) => {
+  await page.evaluate(() => {
+    localStorage.clear();
+    sessionStorage.setItem("keep-welcome", "1");
+  });
+  await page.reload();
+  const welcome = page.getByRole("dialog", { name: "mjolnir" });
+  await welcome.getByRole("button", { name: /start a beat/ }).click();
+  await welcome.locator('[data-style="boom-bap"]').click();
+  await expect(page.locator(".cell.live")).toHaveCount(1, { timeout: 8000 });
+  // the cards fit without sideways scrolling
+  const [wide, inner] = await page.evaluate(() => [document.documentElement.scrollWidth, innerWidth]);
+  expect(wide).toBeLessThanOrEqual(inner);
+  await welcome.locator('[data-mjolnir="style-start"]').click();
+  await expect(welcome).toHaveCount(0);
+  await expect(page.locator(".th .tname")).toHaveText(["boom bap"]);
+  await expect(page.locator(".screen")).toContainText("90");
+  // add a track offers the style's bass first
+  await page.getByLabel("add a track").click();
+  await page.getByRole("menuitem", { name: /^bass/ }).click();
+  const names = () => page.evaluate(() => (window as unknown as { mjolnir: { project: () => { tracks: { name: string; instrument: { preset?: string } }[] } } }).mjolnir.project().tracks.map((t) => `${t.name}:${t.instrument.preset ?? ""}`));
+  await expect.poll(names).toEqual(["boom bap:", "bass:session_bass"]);
 });

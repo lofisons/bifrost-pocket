@@ -19,6 +19,8 @@
   } from "../lib/app.svelte";
   import { NOTE_NAMES } from "../lib/api";
   import KeyPicker from "./KeyPicker.svelte";
+  import StyleCards from "./StyleCards.svelte";
+  let choosing = $state(false);
   import { controllers, clearLayout, layoutFile, takeLayout } from "../lib/controllers/index.svelte";
 
   function saveLayout(name: string) {
@@ -98,10 +100,11 @@
         {/each}
       </div>
       <div class="line wrap">
-        <button onclick={newSet}>{tx("new set")}</button>
+        <button data-mjolnir="set-new" aria-expanded={choosing} onclick={() => (choosing = !choosing)}>{tx("new set")}</button>
         <button onclick={openFile}>{tx("open a file")}</button>
         <button onclick={saveFile}>{tx("save this set to a file")}</button>
       </div>
+      {#if choosing}<StyleCards ondone={() => (choosing = false)} />{/if}
       <div class="line wrap">
         <span class="label">{tx("listen to a demo")}</span>
         {#each DEMOS as [file, name]}

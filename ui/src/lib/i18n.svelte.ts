@@ -20,6 +20,12 @@ const ES: Record<string, string> = {
   "listening…": "escuchando…",
   aiming: "se busca",
   "nothing to fix": "nada que arreglar",
+  // start a beat
+  empty: "vacío",
+  "drums, a bass, an air and a piano, ready": "batería, un bajo, un aire y un piano, listos",
+  "pick a style and hear it at once, or start empty": "elige un estilo y óyelo al momento, o empieza vacío",
+  start: "empezar",
+  "another instrument": "otro instrumento",
   // the shelf of loops
   "start from a loop": "empezar desde un loop",
   "find: lo-fi, four on the floor, blues…": "buscar: lo-fi, four on the floor, blues…",

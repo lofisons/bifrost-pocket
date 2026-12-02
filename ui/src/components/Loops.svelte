@@ -1,4 +1,5 @@
 <script lang="ts">
+  import type { InstrumentSpec } from "../lib/api";
   import { tx } from "../lib/i18n.svelte";
   // The loops face, where everything starts: tracks across, sections down.
   // A cell is a loop in its track's colour. One click plays it, another
@@ -88,8 +89,11 @@
     };
   }
 
-  async function addTrack(kind: "drums" | "melodic") {
+  async function addTrack(kind: "drums" | "melodic", sound?: InstrumentSpec, name?: string) {
     await act({ type: "add_track", kind });
+    const t = (app.project?.tracks.length ?? 1) - 1;
+    if (sound) await act({ type: "swap", track: t, instrument: sound });
+    if (name) await act({ type: "rename_track", track: t, name });
     await openCell((app.project?.tracks.length ?? 1) - 1, app.section);
     // the first thing a new track wants is its sound
     app.pane = "sound";
@@ -101,8 +105,15 @@
       y: b.bottom + 4,
       title: tx("new track"),
       items: [
+        // a set started in a style offers its bass and keys first
+        ...(app.style
+          ? [
+              { label: tx("bass"), note: tx(app.style.en), pick: () => void addTrack("melodic", app.style!.bass, "bass") },
+              { label: tx("keys"), note: tx(app.style.en), pick: () => void addTrack("melodic", app.style!.keys, "keys") },
+            ]
+          : []),
         { label: tx("drums"), pick: () => void addTrack("drums") },
-        { label: tx("keys"), pick: () => void addTrack("melodic") },
+        { label: tx(app.style ? "another instrument" : "keys"), pick: () => void addTrack("melodic") },
       ],
     };
   }

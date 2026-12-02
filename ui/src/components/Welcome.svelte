@@ -1,7 +1,9 @@
 <script lang="ts">
   import { tx, lang, setLang } from "../lib/i18n.svelte";
   // The first time Mjolnir opens: two ways in, and nothing else to read.
-  import { app, newSet, playRow } from "../lib/app.svelte";
+  import { app, playRow } from "../lib/app.svelte";
+  import StyleCards from "./StyleCards.svelte";
+  let styles = $state(false);
 
   let busy = $state(false);
   // asked once
@@ -12,11 +14,6 @@
       /* private window */
     }
   });
-  async function blank() {
-    busy = true;
-    await newSet();
-    app.welcome = false;
-  }
   async function listen() {
     app.welcome = false;
     // the finished piece is already open: let it be heard
@@ -28,16 +25,20 @@
   <div class="sheet" role="dialog" aria-modal="true" aria-label="mjolnir">
     <div class="name">mjolnir</div>
     <p class="say">{tx("An instrument for sketching beats.")}</p>
+    {#if styles}
+      <StyleCards ondone={() => (app.welcome = false)} />
+    {:else}
     <div class="ways">
-      <button class="way primary" disabled={busy} onclick={blank}>
+      <button class="way primary" data-mjolnir="welcome-start" disabled={busy} onclick={() => (styles = true)}>
         <span class="do">{tx("start a beat")}</span>
-        <span class="what">{tx("an empty set: drums, a bass, an air and a piano, ready")}</span>
+        <span class="what">{tx("pick a style and hear it at once, or start empty")}</span>
       </button>
       <button class="way" disabled={busy} onclick={listen}>
         <span class="do">{tx("listen first")}</span>
         <span class="what">{tx("a finished piece, to hear what it does and take apart")}</span>
       </button>
     </div>
+    {/if}
     <div class="foot">
       <span class="label">{tx("language")}</span>
       <button class="mini" aria-pressed={lang.code === "en"} onclick={() => setLang("en")}>english</button>
