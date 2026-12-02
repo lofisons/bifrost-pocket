@@ -10,9 +10,10 @@
     "preview": "vite preview",
     "check": "svelte-check --tsconfig ./tsconfig.json",
     "test:ui": "playwright test --trace off",
-    "test": "cargo test --workspace && pnpm check && pnpm build && playwright test --trace off",
+    "test": "cargo test --workspace && pnpm check && pnpm test:unit && pnpm build && pnpm test:ui",
     "demos": "node tools/build_demos.mjs",
-    "release": "sh scripts/release.sh"
+    "release": "sh scripts/release.sh",
+    "test:unit": "node scripts/test-unit.mjs"
   },
   "devDependencies": {
     "@playwright/test": "^1.56.1",

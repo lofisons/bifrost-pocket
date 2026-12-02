@@ -13,8 +13,12 @@ The engine knows nothing about screens; the interface knows nothing about audio.
 ```sh
 cargo test --workspace     # the engine: sequencer, DSP, files, no allocation in the audio callback
 pnpm check                 # types
-pnpm build && pnpm test:ui # the built app, driven in a browser at phone and desktop sizes
+pnpm test:unit             # pure modules: every *.test.mjs beside its file under ui/src/lib
+pnpm build && pnpm test:ui # the built app, driven in a browser at 360 × 740, 412 × 800 and 1280 × 800
+pnpm test                  # all of the above, in that order, stopping at the first that fails
 ```
+
+No GitHub Actions: these are run by hand or by the agent.
 
 `cargo run --release -p mjolnir-engine --example parts` prints what each part of the audio path costs; `--example sounds` measures every synth sound's level and pitch; `--example bench -- file.mjolnir` times a whole set.
 

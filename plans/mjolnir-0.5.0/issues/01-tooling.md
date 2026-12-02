@@ -6,12 +6,16 @@ Install the skills (`audio-ui`, `design`, `web-audio`, `ui-sdk`) under `.agents/
 
 **Blocked by:** none
 
-**Status:** ready-for-agent
+**Status:** done
 
 **Spec:** `../spec.md`
 
-- [ ] The four skills are in `.agents/skills/`, linked from `.claude/skills/`, and `skills-lock.json` pins them
-- [ ] `pnpm test:unit` runs every `*.test.mjs` under `ui/src/lib/` without a hand-kept list and fails when one fails
-- [ ] `pnpm test` runs all five checks and stops at the first that fails
-- [ ] Playwright runs at 360 × 740, 412 × 800 and 1280 × 800
-- [ ] `AGENTS.md` and `CONTRIBUTING.md` agree on the commands
+- [x] The four skills are in `.agents/skills/`, linked from `.claude/skills/`, and `skills-lock.json` pins them
+- [x] `pnpm test:unit` runs every `*.test.mjs` under `ui/src/lib/` without a hand-kept list and fails when one fails
+- [x] `pnpm test` runs all five checks and stops at the first that fails
+- [x] Playwright runs at 360 × 740, 412 × 800 and 1280 × 800
+- [x] `AGENTS.md` and `CONTRIBUTING.md` agree on the commands
+
+## Comments
+
+The skills were copied from their sources at the commits the standard's `skills-lock.json` pins (audio-ui, design and web-audio from ouestlabs/audio-ui `20a6f15`; ui-sdk from vercel-labs/ui `e07158c`, the copy Bifrost already carries), and the lock carries the standard's hashes for those four. `scripts/test-unit.mjs` walks `ui/src/lib` for `*.test.mjs` and hands them to `node --test`; Node 22 strips the types, so a test imports the `.ts` module beside it directly. The first test is `api.test.mjs` (meters, note names, the key's notes, chords, moving a line in the key). The 360 × 740 project is called `small`.
