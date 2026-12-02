@@ -29,8 +29,9 @@
   border-radius: 50%;
   outline: none;
 }
+/* the short ticks: between a line and an edge, so the ring reads at a glance */
 .lofi-knob .tick {
-  stroke: var(--line);
+  stroke: color-mix(in oklab, var(--edge) 55%, var(--line));
   stroke-width: 1;
 }
 .lofi-knob .tick.long {

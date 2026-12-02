@@ -220,14 +220,16 @@
     top: 8px;
     right: 16px;
   }
-  .bl {
-    bottom: 8px;
-    left: 16px;
+  /* the bottom two readings share one line: the same box, centred in it,
+     whether the reading on the right is a button (taller under a finger) or not */
+  .bl,
+  .br {
+    bottom: 0;
+    height: 34px;
     align-items: center;
   }
-  .br {
-    bottom: 8px;
-    right: 16px;
+  .bl {
+    left: 16px;
   }
   .quiet {
     color: var(--soft);
@@ -237,15 +239,14 @@
     pointer-events: auto;
     gap: 2px;
     right: 8px;
-    bottom: 4px;
   }
   .read {
-    height: auto;
-    padding: 4px 8px;
+    height: 100%;
+    padding: 0 8px;
     border: 0;
     cursor: pointer;
     display: inline-flex;
-    align-items: baseline;
+    align-items: center;
     gap: 6px;
   }
   .read:hover,
@@ -280,9 +281,9 @@
     font-variant-numeric: tabular-nums;
   }
   @media (pointer: coarse) {
-    .read {
-      min-height: var(--h-big);
-      align-items: center;
+    .bl,
+    .br {
+      height: var(--h-big);
     }
     .tempo button {
       height: 44px;
