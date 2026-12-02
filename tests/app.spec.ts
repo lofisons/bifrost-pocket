@@ -478,3 +478,15 @@ test("the key is changed on the screen; a section is renamed from its letter", a
   await page.keyboard.press("Enter");
   await expect(page.getByLabel("section hi: play the row")).toBeVisible();
 });
+
+test("the master says how loud the song is, and notes says what to fix", async ({ page }) => {
+  await page.locator(".cell.filled").first().click();
+  await tab(page, "mix");
+  const line = page.locator('[data-mjolnir="master-loudness"]');
+  await expect(line).toContainText("LUFS");
+  // the integrated reading takes a few hundred milliseconds to form
+  await expect(line).not.toHaveText(/^– LUFS/, { timeout: 8000 });
+  await page.locator('[data-mjolnir="mix-notes"]').click();
+  await expect(page.locator('[data-mjolnir="mix-notes-list"]')).toBeVisible({ timeout: 30000 });
+  await expect(page.locator('[data-mjolnir="mix-notes-list"] header')).toContainText("LUFS");
+});

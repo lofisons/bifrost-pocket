@@ -167,6 +167,10 @@ pub struct SharedStatus {
     origins: [AtomicU64; MAX_TRACKS],
     levels: [AtomicU32; MAX_TRACKS],
     master_level: AtomicU32,
+    /// The song's loudness while it plays: integrated and short-term LUFS, true peak in dBTP.
+    lufs: AtomicU32,
+    lufs_short: AtomicU32,
+    true_peak: AtomicU32,
     /// Effective (automated) macro values for each track, for animated knobs.
     macros: [[AtomicU32; 7]; MAX_TRACKS],
     pub sample_rate: AtomicU32,
@@ -227,6 +231,9 @@ impl SharedStatus {
             origins: std::array::from_fn(|_| AtomicU64::new(0)),
             levels: std::array::from_fn(|_| AtomicU32::new(0)),
             master_level: AtomicU32::new(0),
+            lufs: AtomicU32::new((-120.0f32).to_bits()),
+            lufs_short: AtomicU32::new((-120.0f32).to_bits()),
+            true_peak: AtomicU32::new((-120.0f32).to_bits()),
             macros: std::array::from_fn(|_| std::array::from_fn(|_| AtomicU32::new(0))),
             sample_rate: AtomicU32::new(48000),
         }
@@ -243,6 +250,11 @@ impl SharedStatus {
     }
     pub fn master_level(&self) -> f32 {
         f32::from_bits(self.master_level.load(Ordering::Relaxed))
+    }
+    /// Integrated loudness, short-term loudness and true peak, as last measured.
+    pub fn loudness(&self) -> (f32, f32, f32) {
+        let f = |a: &AtomicU32| f32::from_bits(a.load(Ordering::Relaxed));
+        (f(&self.lufs), f(&self.lufs_short), f(&self.true_peak))
     }
     pub fn macro_value(&self, track: usize, param: MacroParam) -> f32 {
         f32::from_bits(self.macros[track][param.index()].load(Ordering::Relaxed))
@@ -397,6 +409,7 @@ pub struct Engine {
     #[allow(clippy::vec_box)]
     tracks: Vec<Box<TrackRuntime>>,
     master: MasterBus,
+    loudness: crate::loudness::LiveLoudness,
     space: crate::space::Space,
     pump: crate::space::Pump,
     pump_amount: f32,
@@ -509,6 +522,7 @@ impl Engine {
             free_tick: 0.0,
             tracks: Vec::with_capacity(MAX_TRACKS),
             master: MasterBus::new(sample_rate),
+            loudness: crate::loudness::LiveLoudness::new(sample_rate),
             space: crate::space::Space::new(sample_rate),
             pump: crate::space::Pump::new(sample_rate),
             pump_amount: 0.0,
@@ -583,6 +597,7 @@ impl Engine {
                 self.click.last_beat = -1;
                 if !self.playing {
                     self.playing = true;
+                    self.loudness.reset();
                     if self.song_mode {
                         // the timeline decides what plays, from the start marker
                         self.song_tick = self.start_tick;
@@ -962,6 +977,9 @@ impl Engine {
             for i in 0..n {
                 let g = fade_from + (fade_to - fade_from) * (i as f32 / n as f32);
                 let (l, r) = self.master.process(chunk_l[i] * g, chunk_r[i] * g);
+                if self.playing {
+                    self.loudness.push(l, r);
+                }
                 let click = self.click.next();
                 let (l, r) = ((l + click).clamp(-1.0, 1.0), (r + click).clamp(-1.0, 1.0));
                 peak = peak.max(l.abs()).max(r.abs());
@@ -1000,6 +1018,9 @@ impl Engine {
             }
             s.master_level
                 .store(self.master_level.to_bits(), Ordering::Relaxed);
+            s.lufs.store(self.loudness.integrated().to_bits(), Ordering::Relaxed);
+            s.lufs_short.store(self.loudness.short_term().to_bits(), Ordering::Relaxed);
+            s.true_peak.store(self.loudness.true_peak_db().to_bits(), Ordering::Relaxed);
             self.master_level = 0.0;
         }
         for (i, t) in self.tracks.iter().enumerate() {

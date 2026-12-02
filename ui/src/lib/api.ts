@@ -146,6 +146,10 @@ export interface Status {
   bar: number;
   beat: number;
   master_level: number;
+  /** The song's loudness since it started playing: integrated and short-term LUFS, true peak dBTP. */
+  lufs: number;
+  lufs_short: number;
+  true_peak: number;
   tracks: TrackStatus[];
   song_mode: boolean;
   metronome: boolean;
@@ -280,7 +284,8 @@ export type Action =
   | { type: "save_project" }
   | { type: "snapshot" }
   | { type: "open_project"; json: string }
-  | { type: "midi"; bytes: number[] };
+  | { type: "midi"; bytes: number[] }
+  | { type: "measure" };
 
 /** Every action's name: the one door, as `window.mjolnir.actions` lists it. A missing or stale name fails the types. */
 const ACTION_SET: Record<Action["type"], true> = {
@@ -368,8 +373,18 @@ const ACTION_SET: Record<Action["type"], true> = {
   snapshot: true,
   open_project: true,
   midi: true,
+  measure: true,
 };
 export const ACTIONS = Object.keys(ACTION_SET) as Action["type"][];
+
+/** What `measure` answers: how loud, and what to fix. */
+export interface Measure {
+  lufs: number;
+  true_peak: number;
+  genre: string;
+  target_lufs: number;
+  notes: { code: string; track: number | null; en: string; es: string }[];
+}
 
 export const NOTE_NAMES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
 export const noteName = (p: number) => `${NOTE_NAMES[p % 12]}${Math.floor(p / 12) - 1}`;

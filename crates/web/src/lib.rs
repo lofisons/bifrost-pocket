@@ -112,7 +112,7 @@ pub extern "C" fn mj_process(frames: usize) -> *const f32 {
 }
 
 /// Bounce a project file (JSON text) offline. `what`: 0 the mix as WAV, -1 the
-/// MIDI file, n the stem of track n-1 as WAV. Returns 0 when there is nothing.
+/// MIDI file, -2 the measure of the song and its tracks (JSON), n the stem of track n-1 as WAV. Returns 0 when there is nothing.
 /// Meant for a worker's own instance: it blocks until the song is rendered.
 ///
 /// # Safety
@@ -133,6 +133,11 @@ pub unsafe extern "C" fn mj_render(
         return answer(Vec::new());
     }
     let bytes = match what {
+        // what to fix: the song and each track bounced and measured, as JSON
+        -2 => {
+            let m = mjolnir_app::measure::measure(&ctrl.project, ctrl.samples(), sample_rate);
+            serde_json::to_vec(&m).unwrap_or_default()
+        }
         -1 => export::to_midi(&ctrl.project),
         0 => {
             let mix = export::render(&ctrl.project, ctrl.samples(), sample_rate, None, 2.0);

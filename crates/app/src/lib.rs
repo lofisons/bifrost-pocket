@@ -12,6 +12,8 @@ use mjolnir_engine::model::{
 };
 use mjolnir_engine::session::Session;
 use mjolnir_engine::theory::{ChordKind, Scale, ScaleKind};
+pub mod measure;
+
 use serde::Deserialize;
 use serde_json::{json, Value};
 
@@ -410,6 +412,10 @@ pub enum Action {
         effect: String,
         on: bool,
     },
+    /// Bounce the song and each track, measure them, and say what to fix:
+    /// `{lufs, true_peak, genre, target_lufs, notes: [{code, track, en, es}]}`.
+    /// It renders: a host runs it off the audio path.
+    Measure,
     /// A raw MIDI message from a controller.
     Midi {
         bytes: Vec<u8>,
@@ -459,6 +465,7 @@ impl Action {
                 | Action::Snapshot
                 | Action::OpenProject { .. }
                 | Action::Midi { .. }
+                | Action::Measure
                 | Action::Punch { .. }
         )
     }
@@ -579,6 +586,10 @@ impl App {
             Action::Midi { bytes } => {
                 c.midi_message(&bytes);
                 return Ok(Value::Null);
+            }
+            Action::Measure => {
+                let sr = c.sample_rate() as u32;
+                return serde_json::to_value(measure::measure(&c.project, c.samples(), sr)).map_err(|e| e.to_string());
             }
             Action::SoundFile { track } => return Ok(json!({ "json": c.sound_file(track)? })),
             Action::Snapshot => {

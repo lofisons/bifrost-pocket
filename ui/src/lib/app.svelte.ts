@@ -1,7 +1,7 @@
 // What the screen knows: the project as the engine last answered it, the
 // transport, and what the person has selected.
 
-import type { Action, Info, PadInfo, Pattern, Project, Status, Track } from "./api";
+import type { Action, Info, Measure, PadInfo, Pattern, Project, Status, Track } from "./api";
 import { bandCss, trackHue } from "./bands";
 import { pushLevels } from "./meters";
 import { TICKS_PER_STEP, barTicks } from "./api";
@@ -90,6 +90,13 @@ export async function act<T = unknown>(action: Action): Promise<T | undefined> {
   }
 }
 
+/** Bounce the song and each track off the audio path and say what to fix. */
+export async function measureSong(): Promise<Measure | null> {
+  const json = (await engine.call<{ json: string }>({ type: "snapshot" })).json;
+  const [out] = await engine.render(json, [-2]);
+  return out ? (JSON.parse(new TextDecoder().decode(out)) as Measure) : null;
+}
+
 /**
  * An action by its name, as a script or a test sends it: the same door the
  * screen uses, followed by the screen. Unlike `act`, a refusal is thrown.
@@ -162,7 +169,7 @@ export async function start(): Promise<void> {
       app.awake = true;
       signal.scope = scope;
       signal.level = s.master_level;
-      pushLevels(s.tracks.map((t) => t.level), s.master_level);
+      pushLevels(s.tracks.map((t) => t.level), s.master_level, s.lufs, s.lufs_short, s.true_peak);
       if (s.revision !== revision) {
         revision = s.revision;
         void engine.call<Project>({ type: "get_project" }).then(adopt);

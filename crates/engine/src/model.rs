@@ -732,6 +732,10 @@ pub struct Project {
     /// Time signature; older projects (without it) are 4/4.
     #[serde(default, skip_serializing_if = "Meter::is_default")]
     pub meter: Meter,
+    /// The genre the song is mixed for (the mixing engine's id: `lofi`,
+    /// `trap`…); asked the first time it is mixed.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub mix_genre: Option<String>,
 }
 
 impl Default for Project {
@@ -747,6 +751,7 @@ impl Default for Project {
             master: Master::default(),
             next_track_id: 1,
             meter: Meter::default(),
+            mix_genre: None,
         }
     }
 }

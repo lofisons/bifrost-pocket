@@ -14,6 +14,7 @@ pub mod model;
 pub mod session;
 pub mod space;
 pub mod theory;
+pub mod loudness;
 
 // The sound makers live in `mjolnir-sounds`; their old paths still work.
 pub use mjolnir_sounds::{dsp, granular, instruments, library, macro_synth, piano, sampling, sound};

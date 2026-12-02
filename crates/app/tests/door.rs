@@ -24,3 +24,16 @@ fn a_refused_action_leaves_no_step_of_undo() {
     let p = send(&mut app, json!({ "type": "get_project" })).unwrap();
     assert_ne!(p["bpm"], json!(101.0), "the undo took back the tempo, not the refusal");
 }
+
+#[test]
+fn measure_answers_at_the_door_and_changes_nothing() {
+    let (mut app, _engine) = app();
+    send(&mut app, json!({ "type": "open_demo" })).unwrap();
+    let before = send(&mut app, json!({ "type": "get_project" })).unwrap();
+    let m = send(&mut app, json!({ "type": "measure" })).unwrap();
+    assert!(m["lufs"].as_f64().unwrap() < 0.0);
+    assert!(m["notes"].is_array());
+    assert_eq!(m["genre"], "lofi");
+    let after = send(&mut app, json!({ "type": "get_project" })).unwrap();
+    assert_eq!(before["history"], after["history"], "nothing to undo");
+}

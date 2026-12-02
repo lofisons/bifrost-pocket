@@ -4,9 +4,24 @@
   // the tape.
   import Knob from "./kit/Knob.svelte";
   import Fader from "./kit/Fader.svelte";
-  import { app, act, live, openCell, trackStyle } from "../lib/app.svelte";
-  import type { MacroParam } from "../lib/api";
-  import { masterMeter, trackMeter } from "../lib/meters";
+  import { app, act, live, openCell, trackStyle, measureSong } from "../lib/app.svelte";
+  import type { MacroParam, Measure } from "../lib/api";
+  import { loudnessLine, masterMeter, trackMeter } from "../lib/meters";
+  import { lang, tx } from "../lib/i18n.svelte";
+
+  // what to fix: bounced and measured in a worker, the song playing on
+  let measuring = $state(false);
+  let found = $state<Measure | null>(null);
+  async function notes() {
+    measuring = true;
+    try {
+      found = await measureSong();
+    } catch (e) {
+      app.note = String(e);
+    } finally {
+      measuring = false;
+    }
+  }
 
   const tracks = $derived(app.project?.tracks ?? []);
   const p = $derived(app.project);
@@ -99,6 +114,8 @@
 
     <div class="strip master">
       <span class="name">master</span>
+      <p class="loud" data-mjolnir="master-loudness" use:loudnessLine></p>
+      <button class="notes" data-mjolnir="mix-notes" aria-busy={measuring} disabled={measuring} onclick={notes}>{measuring ? tx("listening…") : tx("notes")}</button>
       <div class="fade">
         <Fader
           value={p.master.volume}
@@ -117,6 +134,16 @@
         <Knob size={32} value={p.master.warmth} label="warmth" reset={0} onchange={(v) => master("warmth", v)} />
       </div>
     </div>
+    {#if found}
+      <section class="found" data-mjolnir="mix-notes-list" aria-live="polite">
+        <header>
+          <span>{found.lufs <= -70 ? "–" : found.lufs.toFixed(1)} LUFS · {tx("aiming")} {found.target_lufs} · peak {found.true_peak.toFixed(1)}</span>
+          <button class="plain" aria-label={tx("close")} onclick={() => (found = null)}>×</button>
+        </header>
+        {#if found.notes.length === 0}<p>{tx("nothing to fix")}</p>{/if}
+        {#each found.notes as n}<p data-code={n.code}>{lang.code === "es" ? n.es : n.en}</p>{/each}
+      </section>
+    {/if}
   </div>
 {/if}
 
@@ -176,6 +203,33 @@
   .master {
     grid-template-columns: minmax(72px, 0.9fr) minmax(88px, 2fr);
     border-bottom: 0;
+  }
+  .loud {
+    margin: 0;
+    font: var(--tick);
+    color: var(--soft);
+    font-variant-numeric: tabular-nums;
+    grid-column: 1 / 2;
+  }
+  .loud:global([data-over]) {
+    color: var(--warn);
+  }
+  .notes {
+    justify-self: end;
+  }
+  .found {
+    border-top: 1px solid var(--line);
+    padding: 8px 0;
+  }
+  .found header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font: var(--tick);
+    color: var(--soft);
+  }
+  .found p {
+    margin: 6px 0;
   }
   .master .name {
     color: var(--ink);

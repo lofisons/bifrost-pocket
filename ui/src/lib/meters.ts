@@ -6,14 +6,18 @@ import type { MeterSource } from "../components/audio-ui/meter/core";
 const listeners = new Set<() => void>();
 let tracks: number[] = [];
 let master = 0;
+let loud = { lufs: -120, short: -120, peak: -120 };
+/** The ceiling no mix may pass, in dBTP. */
+export const CEILING = -1;
 
 /** A level (0..1 of full scale) in dB, floored where a meter stops. */
 export const toDb = (level: number) => (level > 0 ? Math.max(-60, 20 * Math.log10(level)) : -60);
 
 /** Called with every status from the engine. */
-export function pushLevels(trackLevels: number[], masterLevel: number): void {
+export function pushLevels(trackLevels: number[], masterLevel: number, lufs = -120, short = -120, peak = -120): void {
   tracks = trackLevels;
   master = masterLevel;
+  loud = { lufs, short, peak };
   for (const l of listeners) l();
 }
 
@@ -44,3 +48,21 @@ function source(key: string, read: () => number): MeterSource {
 export const trackMeter = (i: number) => source(`t${i}`, () => (tracks[i] ?? 0) * 1.6);
 /** The master's meter. */
 export const masterMeter = () => source("master", () => master * 1.1);
+
+const fmt = (v: number) => (v <= -70 ? "–" : v.toFixed(1).replace("-", "−"));
+
+/**
+ * The master's loudness on one line ("−14.2 LUFS · peak −1.0"), written into
+ * the element straight from the engine's status: nothing re-renders. The
+ * peak is marked `data-over` when it passes the ceiling.
+ */
+export function loudnessLine(node: HTMLElement) {
+  const draw = () => {
+    const text = `${fmt(loud.lufs)} LUFS · peak ${fmt(loud.peak)}`;
+    if (node.textContent !== text) node.textContent = text;
+    node.toggleAttribute("data-over", loud.peak > CEILING);
+  };
+  draw();
+  listeners.add(draw);
+  return { destroy: () => void listeners.delete(draw) };
+}
