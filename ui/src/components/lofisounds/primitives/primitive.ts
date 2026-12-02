@@ -361,8 +361,12 @@ export function createStore<Value>(initial: Value): Store<Value> {
 
 /** What a gesture hears, from the press that started it to its release. */
 export interface GestureHandlers<Data> {
-  /** The pointer lifted, or the browser took it over (`canceled`). */
-  onEnd: (event: PointerEvent, data: Data, canceled: boolean) => void;
+  /**
+   * The pointer lifted, or the browser took it over (`canceled`), or Escape
+   * was pressed (`canceled` and `escaped`: the gesture goes back to where it
+   * started).
+   */
+  onEnd: (event: PointerEvent, data: Data, canceled: boolean, escaped: boolean) => void;
   /** At most once per frame, with the latest pointer event. */
   onMove: (event: PointerEvent, data: Data, sample: PointerSample) => void;
 }
@@ -412,12 +416,23 @@ export function createGestures<Data>(context: {
         stop: () => undefined,
       };
       running = entry;
+      // heard before the drag's own Escape, which ends the gesture as canceled
+      let escaped = false;
+      const doc = el.ownerDocument;
+      const escape = (key: KeyboardEvent) => {
+        if (key.key === "Escape") {
+          escaped = true;
+        }
+      };
+      doc.addEventListener("keydown", escape, true);
       entry.stop = bindDrag(el, event, {
+        cancelOnEscape: true,
         onEnd: (end, canceled) => {
+          doc.removeEventListener("keydown", escape, true);
           if (running === entry) {
             running = null;
           }
-          handlers.onEnd(end, data, canceled);
+          handlers.onEnd(end, data, canceled, canceled && escaped);
         },
         onMove: (sample) => handlers.onMove(sample.event, data, sample),
       });

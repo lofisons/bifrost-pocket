@@ -3,8 +3,8 @@
 // demo, as it is for a person who opens Mjolnir for the first time.
 import { expect, test, type Page } from "@playwright/test";
 
-const tab = (page: Page, name: string) => page.locator(".bar .tab", { hasText: new RegExp(`^${name}$`) }).click();
-const sentence = (page: Page) => page.locator(".sentence");
+const tab = (page: Page, name: string) => page.locator('[data-mjolnir="face"]', { hasText: new RegExp(`^${name}$`) }).click();
+const sentence = (page: Page) => page.locator('[data-mjolnir="status-sentence"]');
 const hit = async (page: Page, pad: number) => {
   const p = page.locator('[data-mjolnir="pad"]').nth(pad);
   await p.dispatchEvent("pointerdown", { pointerId: 1 });
@@ -20,8 +20,8 @@ test.beforeEach(async ({ page }) => {
     if (!sessionStorage.getItem("keep-welcome")) localStorage.setItem("mjolnir.welcomed", "1");
   });
   await page.goto("/");
-  await expect(page.locator(".shell")).toBeVisible();
-  await expect(page.locator(".th .tname").first()).toBeVisible();
+  await expect(page.locator('[data-mjolnir="shell"]')).toBeVisible();
+  await expect(page.locator('[data-mjolnir="loops-track-name"]').first()).toBeVisible();
   (page as Page & { errors: string[] }).errors = errors;
 });
 
@@ -33,54 +33,54 @@ test.afterEach(async ({ page }) => {
 });
 
 test("the first visit opens a finished piece", async ({ page }) => {
-  await expect(page.locator(".th .tname")).toHaveText(["drums", "shadow sub", "shadow air", "soft piano", "dark bell"]);
+  await expect(page.locator('[data-mjolnir="loops-track-name"]')).toHaveText(["drums", "shadow sub", "shadow air", "soft piano", "dark bell"]);
   // the rows in use, and one more to grow into
-  await expect(page.locator(".row")).toHaveCount(5);
-  expect(await page.locator(".cell.filled").count()).toBeGreaterThan(8);
+  await expect(page.locator('[data-mjolnir="loops-row"]')).toHaveCount(5);
+  expect(await page.locator('[data-mjolnir="loops-cell"][data-filled]').count()).toBeGreaterThan(8);
   await tab(page, "set");
-  await expect(page.locator(".row.open .sname")).toHaveText("shadow walk");
+  await expect(page.locator('[data-mjolnir="set-row"][data-open] [data-mjolnir="set-name"]')).toHaveText("shadow walk");
 });
 
 test("a click plays a loop, another stops it, a double click steps inside", async ({ page }) => {
-  const cell = page.locator(".cell.filled").first();
+  const cell = page.locator('[data-mjolnir="loops-cell"][data-filled]').first();
   await cell.click();
   await expect(sentence(page)).toContainText("playing");
-  await expect(page.locator(".cell.live")).toHaveCount(1);
+  await expect(page.locator('[data-mjolnir="loops-cell"][data-live]')).toHaveCount(1);
   // a second click sooner than this would be a double click
   await page.waitForTimeout(450);
   await cell.click();
-  await expect(page.locator(".cell.live")).toHaveCount(0, { timeout: 8000 });
-  await expect(page.locator(".loops")).toBeVisible();
+  await expect(page.locator('[data-mjolnir="loops-cell"][data-live]')).toHaveCount(0, { timeout: 8000 });
+  await expect(page.locator('[data-mjolnir="loops"]')).toBeVisible();
   await page.waitForTimeout(450);
   await cell.dblclick();
-  await expect(page.locator(".track")).toBeVisible();
-  await page.locator(".back").click();
-  await expect(page.locator(".loops")).toBeVisible();
+  await expect(page.locator('[data-mjolnir="track"]')).toBeVisible();
+  await page.locator('[data-mjolnir="track-back"]').click();
+  await expect(page.locator('[data-mjolnir="loops"]')).toBeVisible();
 });
 
 test("a letter plays its row and the meters move", async ({ page }) => {
-  await page.locator(".row").nth(2).click();
-  await expect(page.locator(".cell.live")).toHaveCount(5);
+  await page.locator('[data-mjolnir="loops-row"]').nth(2).click();
+  await expect(page.locator('[data-mjolnir="loops-cell"][data-live]')).toHaveCount(5);
   await expect
-    .poll(() => page.locator(".th .meter").first().evaluate((e) => getComputedStyle(e).transform), { timeout: 8000 })
+    .poll(() => page.locator('[data-mjolnir="loops-track-meter"]').first().evaluate((e) => getComputedStyle(e).transform), { timeout: 8000 })
     .not.toBe("matrix(0, 0, 0, 1, 0, 0)");
-  await page.locator(".status .primary").click();
+  await page.locator('[data-mjolnir="transport-play"]').click();
   await expect(sentence(page)).not.toContainText("playing");
 });
 
 test("steps write a drum loop; a step shows its level, chance and repeats", async ({ page }) => {
   // row e of the drums is empty: one click steps in
-  await page.locator(".cell").nth(4 * 5).click();
-  await expect(page.locator(".track")).toBeVisible();
+  await page.locator('[data-mjolnir="loops-cell"]').nth(4 * 5).click();
+  await expect(page.locator('[data-mjolnir="track"]')).toBeVisible();
   await hit(page, 0);
   for (const s of [0, 4, 8, 12]) await page.locator('[data-slot="step"]').nth(s).click();
   await expect(page.locator('[data-slot="step"][aria-pressed="true"]')).toHaveCount(4);
   // writing does not open a step's detail; holding it (or the right button) does, in the header's own line
-  await expect(page.locator(".detail")).toHaveCount(0);
-  const pads = (await page.locator(".pads").boundingBox())!;
+  await expect(page.locator('[data-mjolnir="note-detail"]')).toHaveCount(0);
+  const pads = (await page.locator('[data-mjolnir="pads"]').boundingBox())!;
   await page.locator('[data-slot="step"]').nth(4).click({ button: "right" });
-  await expect(page.locator(".detail .lofi-knob-name")).toHaveText(["level", "chance", "repeat"]);
-  expect((await page.locator(".pads").boundingBox())!.y).toBe(pads.y);
+  await expect(page.locator('[data-mjolnir="note-detail"] .lofi-knob-name')).toHaveText(["level", "chance", "repeat"]);
+  expect((await page.locator('[data-mjolnir="pads"]').boundingBox())!.y).toBe(pads.y);
   await page.getByRole("button", { name: "done" }).click();
   await expect(page.locator('[data-slot="step"][aria-pressed="true"]')).toHaveCount(4);
   // undo takes the last step back
@@ -89,17 +89,17 @@ test("steps write a drum loop; a step shows its level, chance and repeats", asyn
   await page.getByRole("button", { name: "redo" }).click();
   await expect(page.locator('[data-slot="step"][aria-pressed="true"]')).toHaveCount(4);
   // the whole beat is on screen: a lane for each of the kit's main pads, written without changing pad
-  await page.locator(".lofi-steps .lane").nth(1).locator('[data-slot="step"]').nth(4).click();
-  await page.locator(".lofi-steps .lane").nth(3).locator('[data-slot="step"]').nth(2).click();
+  await page.locator('[data-mjolnir="step-lanes"] .lane').nth(1).locator('[data-slot="step"]').nth(4).click();
+  await page.locator('[data-mjolnir="step-lanes"] .lane').nth(3).locator('[data-slot="step"]').nth(2).click();
   await expect(page.locator('[data-slot="step"][aria-pressed="true"]')).toHaveCount(6);
   // two bars: what was there repeats, and the bars can be paged
   await page.getByRole("button", { name: /^bars: 1/ }).click();
-  await page.locator(".sheet .opt", { hasText: /^2$/ }).click();
+  await page.locator('[data-mjolnir="loop-sheet"] [data-mjolnir="loop-bars"]', { hasText: /^2$/ }).click();
   await expect(page.getByRole("group", { name: "showing bar" }).getByRole("button")).toHaveCount(2);
   // a ready-made beat is one touch away, and Escape closes the sheet without leaving the track
   await page.getByRole("button", { name: "edit", exact: true }).click();
   await page.keyboard.press("Escape");
-  await expect(page.locator(".track")).toBeVisible();
+  await expect(page.locator('[data-mjolnir="track"]')).toBeVisible();
   await page.getByRole("button", { name: "edit", exact: true }).click();
   await page.getByRole("button", { name: "boom bap" }).click();
   await expect.poll(() => page.locator('[data-slot="step"][aria-pressed="true"]').count()).toBeGreaterThan(6);
@@ -107,9 +107,9 @@ test("steps write a drum loop; a step shows its level, chance and repeats", asyn
 
 test("the roll writes notes and chords; keys and pads play", async ({ page }) => {
   // the piano's row e is empty
-  await page.locator(".cell").nth(4 * 5 + 3).click();
+  await page.locator('[data-mjolnir="loops-cell"]').nth(4 * 5 + 3).click();
   await expect(page.locator('[data-mjolnir="roll"] .lofi-roll-sheet')).toBeVisible();
-  const roll = (await page.locator(".roll").boundingBox())!;
+  const roll = (await page.locator('[data-mjolnir="roll"]').boundingBox())!;
   // the roll is what the screen is for
   expect(roll.height).toBeGreaterThan(page.viewportSize()!.height * 0.4);
   await page.mouse.click(roll.x + 80, roll.y + 30);
@@ -118,28 +118,28 @@ test("the roll writes notes and chords; keys and pads play", async ({ page }) =>
   // chords are chosen from a sheet over the roll; choosing closes it
   await page.getByRole("button", { name: /^chords: off/ }).click();
   await page.getByRole("button", { name: "triad", exact: true }).click();
-  await expect(page.locator(".veil")).toHaveCount(0);
+  await expect(page.locator('[data-mjolnir="loop-sheet"]')).toHaveCount(0);
   await page.mouse.click(roll.x + roll.width * 0.8, roll.y + 110);
   await expect(page.locator('[data-mjolnir="roll"] [data-slot="roll-note"]')).toHaveCount(5);
   // an open sheet shields the roll: a touch behind it closes it and writes nothing
   await page.getByRole("button", { name: /^note length/ }).click();
   await page.mouse.click(roll.x + roll.width * 0.3, roll.y + roll.height - 30);
-  await expect(page.locator(".veil")).toHaveCount(0);
+  await expect(page.locator('[data-mjolnir="loop-sheet"]')).toHaveCount(0);
   await expect(page.locator('[data-mjolnir="roll"] [data-slot="roll-note"]')).toHaveCount(5);
   // what plays by hand folds in and out
   // (with chords on they are pads; on a wide screen they are already out)
-  if (!(await page.locator('.melodic [data-mjolnir="pad"]').count())) await page.getByRole("button", { name: "pads", exact: true }).click();
-  await expect(page.locator('.melodic [data-mjolnir="pad"]')).toHaveCount(16);
+  if (!(await page.locator('[data-mjolnir="melodic"] [data-mjolnir="pad"]').count())) await page.getByRole("button", { name: "pads", exact: true }).click();
+  await expect(page.locator('[data-mjolnir="melodic"] [data-mjolnir="pad"]')).toHaveCount(16);
   await page.getByRole("button", { name: "keys", exact: true }).click();
   await expect(page.locator('[data-mjolnir="keys"] [data-slot="keys-white"]').first()).toBeVisible();
   await page.getByRole("button", { name: "keys", exact: true }).click();
   await expect(page.locator('[data-mjolnir="keys"]')).toHaveCount(0);
   // a note picked puts its detail in the bar, where nothing moves, and can be removed
-  const before = (await page.locator(".roll").boundingBox())!;
+  const before = (await page.locator('[data-mjolnir="roll"]').boundingBox())!;
   await page.locator('[data-mjolnir="roll"] [data-slot="roll-note"]').first().click();
-  await expect(page.locator(".detail")).toBeVisible();
-  expect((await page.locator(".roll").boundingBox())!.height).toBe(before.height);
-  await page.locator(".detail").getByRole("button", { name: "remove" }).click();
+  await expect(page.locator('[data-mjolnir="note-detail"]')).toBeVisible();
+  expect((await page.locator('[data-mjolnir="roll"]').boundingBox())!.height).toBe(before.height);
+  await page.locator('[data-mjolnir="note-detail"]').getByRole("button", { name: "remove" }).click();
   await expect(page.locator('[data-mjolnir="roll"] [data-slot="roll-note"]')).toHaveCount(4);
 });
 
@@ -157,7 +157,7 @@ test("a held press or the right button on a loop offers to delete it", async ({ 
   }
   await expect(page.getByRole("menu")).toBeVisible();
   // asking is not playing
-  await expect(page.locator(".cell.live")).toHaveCount(0);
+  await expect(page.locator('[data-mjolnir="loops-cell"][data-live]')).toHaveCount(0);
   // a touch elsewhere puts the menu away and changes nothing
   await page.mouse.click(5, 300);
   await expect(page.getByRole("menu")).toHaveCount(0);
@@ -178,23 +178,23 @@ test("a held press or the right button on a loop offers to delete it", async ({ 
 });
 
 test("sounds are filed by kind and a macro sound opens every knob", async ({ page, isMobile }) => {
-  await page.locator(".th").nth(4).click();
+  await page.locator('[data-mjolnir="loops-track"]').nth(4).click();
   if (isMobile) await page.getByRole("tab", { name: "sound" }).click();
-  await expect(page.locator(".sound > .name")).toHaveText("dark bell");
-  await expect(page.locator(".shelves button")).toHaveText(["bass", "keys", "pads", "leads", "yours"]);
-  await expect(page.locator(".sound .group")).toHaveText(["tone", "envelope", "space"]);
-  await page.locator(".shelves button", { hasText: "pads" }).click();
-  await page.locator(".shelf button", { hasText: "night strings" }).click();
-  await expect(page.locator(".sound > .name")).toHaveText("night strings");
-  await page.locator(".shelves button", { hasText: "keys" }).click();
-  await page.locator(".shelf button", { hasText: "soft piano" }).click();
-  await expect(page.locator(".sound > .name")).toHaveText("soft piano");
+  await expect(page.locator('[data-mjolnir="sound-name"]')).toHaveText("dark bell");
+  await expect(page.locator('[data-mjolnir="sound-shelf"]')).toHaveText(["bass", "keys", "pads", "leads", "yours"]);
+  await expect(page.locator('[data-mjolnir="sound-group"]')).toHaveText(["tone", "envelope", "space"]);
+  await page.locator('[data-mjolnir="sound-shelf"]', { hasText: "pads" }).click();
+  await page.locator('[data-mjolnir="sound-choice-item"]', { hasText: "night strings" }).click();
+  await expect(page.locator('[data-mjolnir="sound-name"]')).toHaveText("night strings");
+  await page.locator('[data-mjolnir="sound-shelf"]', { hasText: "keys" }).click();
+  await page.locator('[data-mjolnir="sound-choice-item"]', { hasText: "soft piano" }).click();
+  await expect(page.locator('[data-mjolnir="sound-name"]')).toHaveText("soft piano");
 });
 
 test("an audio file becomes a sound of your own", async ({ page, isMobile }) => {
-  await page.locator(".th").nth(4).click();
+  await page.locator('[data-mjolnir="loops-track"]').nth(4).click();
   if (isMobile) await page.getByRole("tab", { name: "sound" }).click();
-  await page.locator(".shelves button", { hasText: "yours" }).click();
+  await page.locator('[data-mjolnir="sound-shelf"]', { hasText: "yours" }).click();
   // a second of a decaying 220 Hz tone, as a WAV
   const rate = 22050;
   const wav = Buffer.alloc(44 + rate * 2);
@@ -213,26 +213,27 @@ test("an audio file becomes a sound of your own", async ({ page, isMobile }) => 
   for (let i = 0; i < rate; i++) wav.writeInt16LE(Math.round(Math.sin((2 * Math.PI * 220 * i) / rate) * Math.exp(-i / rate) * 20000), 44 + i * 2);
   const [chooser] = await Promise.all([page.waitForEvent("filechooser"), page.getByRole("button", { name: "from a file" }).click()]);
   await chooser.setFiles({ name: "tone.wav", mimeType: "audio/wav", buffer: wav });
-  await expect(page.locator(".sound > .name")).toHaveText("tone");
+  await expect(page.locator('[data-mjolnir="sound-name"]')).toHaveText("tone");
 });
 
 test("the mix has a strip per track and a master", async ({ page }) => {
   await tab(page, "mix");
-  await expect(page.locator(".mix .strip")).toHaveCount(6);
-  await page.locator(".mix .strip").first().getByRole("button", { name: "mute" }).click();
-  await expect(page.locator(".mix .strip").first().getByRole("button", { name: "mute" })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator('[data-mjolnir="mix-strip"]')).toHaveCount(5);
+  await expect(page.locator('[data-mjolnir="mix-master"]')).toHaveCount(1);
+  await page.locator('[data-mjolnir="mix-strip"]').first().getByRole("button", { name: "mute" }).click();
+  await expect(page.locator('[data-mjolnir="mix-strip"]').first().getByRole("button", { name: "mute" })).toHaveAttribute("aria-pressed", "true");
 });
 
 test("the punch strip holds effects while a key is down", async ({ page }) => {
-  await page.locator(".row").nth(2).click();
+  await page.locator('[data-mjolnir="loops-row"]').nth(2).click();
   await page.getByRole("button", { name: "fx", exact: true }).click();
-  await expect(page.locator(".punch .key")).toHaveCount(8);
-  const key = page.locator(".punch .key").nth(1);
+  await expect(page.locator('[data-mjolnir="punch-key"]')).toHaveCount(8);
+  const key = page.locator('[data-mjolnir="punch-key"]').nth(1);
   await key.dispatchEvent("pointerdown", { pointerId: 3 });
   await expect(key).toHaveClass(/held/);
   await key.dispatchEvent("pointerup", { pointerId: 3 });
   await expect(key).not.toHaveClass(/held/);
-  await page.locator(".status .primary").click();
+  await page.locator('[data-mjolnir="transport-play"]').click();
 });
 
 test("the song places, moves and exports", async ({ page }) => {
@@ -240,8 +241,8 @@ test("the song places, moves and exports", async ({ page }) => {
   const before = await page.locator('[data-slot="timeline-clip"]').count();
   expect(before).toBeGreaterThan(10);
   // the empty bars after the end of the song
-  await page.locator(".lofi-timeline-scroll").evaluate((e) => e.scrollTo({ left: e.scrollWidth, behavior: "instant" }));
-  const view = (await page.locator(".lofi-timeline-scroll").boundingBox())!;
+  await page.locator('[data-mjolnir="song-timeline"] .lofi-timeline-scroll').evaluate((e) => e.scrollTo({ left: e.scrollWidth, behavior: "instant" }));
+  const view = (await page.locator('[data-mjolnir="song-timeline"] .lofi-timeline-scroll').boundingBox())!;
   const lane = (await page.locator('[data-slot="timeline-lane"]').first().boundingBox())!;
   // well inside the last bar, not on the edge of the lane
   const at = Math.min(view.x + view.width, lane.x + lane.width) - 24;
@@ -260,12 +261,24 @@ test("the song places, moves and exports", async ({ page }) => {
   await page.getByRole("button", { name: "add to the end" }).click();
   await expect(page.locator('[data-slot="timeline-clip"]')).toHaveCount(before + 5);
   await page.getByRole("button", { name: "undo" }).click();
+  // Escape lets a dragged clip go back where it was
+  await page.locator('[data-mjolnir="song-timeline"] .lofi-timeline-scroll').evaluate((e) => e.scrollTo({ left: 0, behavior: "instant" }));
+  const clip = page.locator('[data-slot="timeline-clip"]').first();
+  const from = (await clip.boundingBox())!;
+  await page.mouse.move(from.x + 6, from.y + from.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(from.x + 6 + 120, from.y + from.height / 2, { steps: 4 });
+  await expect(page.locator('[data-mjolnir="song-timeline"] .readout')).toBeVisible();
+  await page.keyboard.press("Escape");
+  await page.mouse.up();
+  await expect(page.locator('[data-mjolnir="song-timeline"] .readout')).toHaveCount(0);
+  expect((await clip.boundingBox())!.x).toBe(from.x);
   // export the mix and the midi: they arrive together as one zip
   await page.getByRole("button", { name: "export", exact: true }).click();
   await page.getByRole("button", { name: "midi" }).click();
   const [download] = await Promise.all([
     page.waitForEvent("download", { timeout: 60_000 }),
-    page.locator(".sheet").getByRole("button", { name: "export", exact: true }).click(),
+    page.locator('[data-mjolnir="export"]').getByRole("button", { name: "export", exact: true }).click(),
   ]);
   expect(download.suggestedFilename()).toBe("Shadow walk.zip");
 });
@@ -273,28 +286,28 @@ test("the song places, moves and exports", async ({ page }) => {
 test("sets are kept, copied, removed and survive a reload", async ({ page }) => {
   await tab(page, "set");
   await page.getByRole("button", { name: "new set" }).click();
-  await page.locator('[data-style="empty"]').click();
+  await page.locator('[data-mjolnir="style-card"][data-style="empty"]').click();
   // a new set is looked at from its loops: one quiet row to begin in
-  await expect(page.locator(".loops .row")).toHaveCount(1);
+  await expect(page.locator('[data-mjolnir="loops-row"]')).toHaveCount(1);
   await tab(page, "set");
-  await expect(page.locator(".sets .row")).toHaveCount(2);
-  await expect(page.locator(".row.open .sname")).toHaveText("untitled");
-  await page.locator('input[aria-label="name"]').fill("Night one");
-  await page.locator('input[aria-label="name"]').blur();
+  await expect(page.locator('[data-mjolnir="set-row"]')).toHaveCount(2);
+  await expect(page.locator('[data-mjolnir="set-row"][data-open] [data-mjolnir="set-name"]')).toHaveText("untitled");
+  await page.locator('[data-mjolnir="rename-input"]').fill("Night one");
+  await page.locator('[data-mjolnir="rename-input"]').blur();
   await page.getByRole("button", { name: "fog" }).click();
   await tab(page, "set");
-  await expect(page.locator(".sets .row")).toHaveCount(3);
-  await expect(page.locator(".row.open .sname")).toHaveText("fog");
-  await expect(page.locator(".sets .sname", { hasText: "night one" })).toHaveCount(1);
+  await expect(page.locator('[data-mjolnir="set-row"]')).toHaveCount(3);
+  await expect(page.locator('[data-mjolnir="set-row"][data-open] [data-mjolnir="set-name"]')).toHaveText("fog");
+  await expect(page.locator('[data-mjolnir="set-name"]', { hasText: "night one" })).toHaveCount(1);
   await page.reload();
-  await expect(page.locator(".th .tname").first()).toBeVisible();
+  await expect(page.locator('[data-mjolnir="loops-track-name"]').first()).toBeVisible();
   await tab(page, "set");
-  await expect(page.locator(".row.open .sname")).toHaveText("fog");
-  await expect(page.locator(".sets .row")).toHaveCount(3);
+  await expect(page.locator('[data-mjolnir="set-row"][data-open] [data-mjolnir="set-name"]')).toHaveText("fog");
+  await expect(page.locator('[data-mjolnir="set-row"]')).toHaveCount(3);
   // remove asks once more
-  await page.locator(".sets .row").last().getByRole("button", { name: /^remove/ }).click();
+  await page.locator('[data-mjolnir="set-row"]').last().getByRole("button", { name: /^remove/ }).click();
   await page.getByRole("button", { name: "remove for good" }).click();
-  await expect(page.locator(".sets .row")).toHaveCount(2);
+  await expect(page.locator('[data-mjolnir="set-row"]')).toHaveCount(2);
 });
 
 test("the help sheet opens on ? and closes on escape", async ({ page }) => {
@@ -306,7 +319,7 @@ test("the help sheet opens on ? and closes on escape", async ({ page }) => {
 
 test("a finger that scrolls the roll writes nothing; a tap still does", async ({ page, isMobile }) => {
   test.skip(!isMobile, "touch only");
-  await page.locator(".cell").nth(4 * 5 + 3).click();
+  await page.locator('[data-mjolnir="loops-cell"]').nth(4 * 5 + 3).click();
   await expect(page.locator('[data-mjolnir="roll"] .lofi-roll-sheet')).toBeVisible();
   const box = page.locator('[data-mjolnir="roll"] .lofi-roll-scroll');
   const roll = (await box.boundingBox())!;
@@ -334,9 +347,9 @@ test("a finger that scrolls the roll writes nothing; a tap still does", async ({
 });
 
 test("a loop is carried to another octave or note, and doubled at an interval", async ({ page }) => {
-  await page.locator(".cell").nth(4 * 5 + 3).click();
+  await page.locator('[data-mjolnir="loops-cell"]').nth(4 * 5 + 3).click();
   await expect(page.locator('[data-mjolnir="roll"] .lofi-roll-sheet')).toBeVisible();
-  const roll = (await page.locator(".roll").boundingBox())!;
+  const roll = (await page.locator('[data-mjolnir="roll"]').boundingBox())!;
   await page.mouse.click(roll.x + 80, roll.y + 30);
   await page.mouse.click(roll.x + roll.width * 0.6, roll.y + 70);
   const notes = page.locator('[data-mjolnir="roll"] [data-slot="roll-note"]');
@@ -364,18 +377,18 @@ test("a loop is carried to another octave or note, and doubled at an interval", 
   await page.getByRole("button", { name: "undo" }).click();
   await expect(notes).toHaveCount(6);
   await page.keyboard.press("Escape");
-  await expect(page.locator(".veil")).toHaveCount(0);
+  await expect(page.locator('[data-mjolnir="loop-sheet"]')).toHaveCount(0);
 });
 
 test("one loop of a playing row stops at the bar; a second touch stops it at once", async ({ page }) => {
   await page.getByLabel("section C: play the row").click();
-  await expect(page.locator(".cell.live")).toHaveCount(5);
+  await expect(page.locator('[data-mjolnir="loops-cell"][data-live]')).toHaveCount(5);
   const sub = page.getByLabel(/^Shadow sub, section C/);
   // told to stop: it says so while it plays out its bar, and the others go on
   await sub.click();
   await expect(sub).toHaveClass(/leaving/);
   await expect(sub).not.toHaveClass(/live/, { timeout: 8000 });
-  await expect(page.locator(".cell.live")).toHaveCount(4);
+  await expect(page.locator('[data-mjolnir="loops-cell"][data-live]')).toHaveCount(4);
   // a second touch does not wait for the bar, and does not bring it back
   const bell = page.getByLabel(/^Dark bell, section C/);
   await bell.click();
@@ -384,7 +397,7 @@ test("one loop of a playing row stops at the bar; a second touch stops it at onc
   await bell.click();
   await expect(bell).not.toHaveClass(/live/, { timeout: 600 });
   await page.waitForTimeout(3500);
-  await expect(page.locator(".cell.live")).toHaveCount(3);
+  await expect(page.locator('[data-mjolnir="loops-cell"][data-live]')).toHaveCount(3);
 });
 
 test("a script's actions at the one door write music the screen follows", async ({ page }) => {
@@ -395,35 +408,35 @@ test("a script's actions at the one door write music the screen follows", async 
   expect(((await run("get_project")) as { tracks: unknown[] }).tracks.length).toBe(5);
   await run("new_project");
   const fresh = (await project()).tracks.length;
-  await expect(page.locator(".cell.filled")).toHaveCount(0);
+  await expect(page.locator('[data-mjolnir="loops-cell"][data-filled]')).toHaveCount(0);
   await run("set_bpm", { bpm: 90 });
   await run("add_track", { kind: "melodic" });
-  await expect(page.locator(".th .tname")).toHaveCount(fresh + 1);
+  await expect(page.locator('[data-mjolnir="loops-track-name"]')).toHaveCount(fresh + 1);
   await run("load_groove", { track: 0, slot: 0, groove: "boom_bap" });
   await run("create_pattern", { track: fresh, slot: 0, bars: 2 });
   await run("add_note", { track: fresh, slot: 0, note: { start: 0, length: 192, pitch: 57, velocity: 0.8 } });
-  await expect(page.locator(".cell.filled")).toHaveCount(2);
+  await expect(page.locator('[data-mjolnir="loops-cell"][data-filled]')).toHaveCount(2);
   expect((await project()).bpm).toBe(90);
   await run("launch_scene", { scene: 0 });
   await run("play");
-  await expect(page.locator(".cell.live")).toHaveCount(2);
-  await expect(page.locator(".screen .br")).toContainText("90");
+  await expect(page.locator('[data-mjolnir="loops-cell"][data-live]')).toHaveCount(2);
+  await expect(page.locator('[data-mjolnir="screen-tempo"]')).toContainText("90");
   await run("stop");
   // a refusal is thrown, not swallowed
   await expect(run("remove_track", { track: 99 })).rejects.toThrow();
   // and a person takes it back with the same undo, one action a step: the note, then the loop
   await page.getByRole("button", { name: "undo" }).click();
-  await expect(page.locator(".cell.filled")).toHaveCount(2);
+  await expect(page.locator('[data-mjolnir="loops-cell"][data-filled]')).toHaveCount(2);
   await page.getByRole("button", { name: "undo" }).click();
-  await expect(page.locator(".cell.filled")).toHaveCount(1);
+  await expect(page.locator('[data-mjolnir="loops-cell"][data-filled]')).toHaveCount(1);
 });
 
 test("a track is added from where the hand is, and opens on its sounds", async ({ page, isMobile }) => {
   await page.getByLabel("add a track").click();
   await page.getByRole("menuitem", { name: "keys" }).click();
-  await expect(page.locator(".track")).toBeVisible();
+  await expect(page.locator('[data-mjolnir="track"]')).toBeVisible();
   // a new track plays a sound that is on the shelves
-  await expect(page.locator(".track [aria-label=tracks] .tab[aria-selected=true]")).toContainText("soft piano");
+  await expect(page.locator('[data-mjolnir="track-tab"][aria-selected="true"]')).toContainText("soft piano");
   if (isMobile) await expect(page.getByRole("tab", { name: "sound" })).toHaveAttribute("aria-selected", "true");
 });
 
@@ -434,16 +447,22 @@ test("the tempo is changed on the screen; a row is copied down from its letter",
   await expect(page.getByLabel(/^tempo: 90 bpm/)).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(page.getByRole("group", { name: "tempo" })).toHaveCount(0);
+  // undo takes back the last change and says which
+  await page.locator('[data-mjolnir="app-undo"]').click();
+  await expect(sentence(page)).toContainText("undid · set bpm");
+  await expect(page.getByLabel(/^tempo: 89 bpm/)).toBeVisible();
+  await page.locator('[data-mjolnir="app-redo"]').click();
+  await expect(sentence(page)).toContainText("redid · set bpm");
   // row c has five loops; e is the next empty row
   await page.getByLabel("section C: play the row").click({ button: "right" });
-  await expect(page.locator(".cell.live")).toHaveCount(0);
+  await expect(page.locator('[data-mjolnir="loops-cell"][data-live]')).toHaveCount(0);
   await page.getByRole("menuitem", { name: "copy to the next empty row" }).click();
-  await expect(page.locator(".cell.filled")).toHaveCount(13 + 5);
-  await expect(page.getByLabel(/^Dark bell, section E/)).toHaveClass(/filled/);
+  await expect(page.locator('[data-mjolnir="loops-cell"][data-filled]')).toHaveCount(13 + 5);
+  await expect(page.getByLabel(/^Dark bell, section E/)).toHaveAttribute("data-filled", "");
   // one loop goes down on its own, to the next row where its track has none
   await page.getByLabel(/^Drums, section C/).click({ button: "right" });
   await page.getByRole("menuitem", { name: "copy to the next free row" }).click();
-  await expect(page.getByLabel(/^Drums, section D/)).toHaveClass(/filled/);
+  await expect(page.getByLabel(/^Drums, section D/)).toHaveAttribute("data-filled", "");
 });
 
 test("the first time asks one thing: start a beat (empty is 0.4.0's), or listen first", async ({ page }) => {
@@ -455,15 +474,15 @@ test("the first time asks one thing: start a beat (empty is 0.4.0's), or listen 
   const welcome = page.getByRole("dialog", { name: "mjolnir" });
   await expect(welcome).toBeVisible();
   await welcome.getByRole("button", { name: /start a beat/ }).click();
-  await welcome.locator('[data-style="empty"]').click();
+  await welcome.locator('[data-mjolnir="style-card"][data-style="empty"]').click();
   await expect(welcome).toHaveCount(0);
   // an empty set: four tracks, one row, nothing else to read
-  await expect(page.locator(".th .tname")).toHaveText(["drums", "shadow sub", "shadow air", "soft piano"]);
-  await expect(page.locator(".loops .row")).toHaveCount(1);
-  await expect(page.locator(".cell.filled")).toHaveCount(0);
+  await expect(page.locator('[data-mjolnir="loops-track-name"]')).toHaveText(["drums", "shadow sub", "shadow air", "soft piano"]);
+  await expect(page.locator('[data-mjolnir="loops-row"]')).toHaveCount(1);
+  await expect(page.locator('[data-mjolnir="loops-cell"][data-filled]')).toHaveCount(0);
   // it is asked once
   await page.reload();
-  await expect(page.locator(".th .tname").first()).toBeVisible();
+  await expect(page.locator('[data-mjolnir="loops-track-name"]').first()).toBeVisible();
   await expect(page.getByRole("dialog", { name: "mjolnir" })).toHaveCount(0);
 });
 
@@ -484,7 +503,7 @@ test("the key is changed on the screen; a section is renamed from its letter", a
 test("the master says how loud the song is, and notes says what to fix", async ({ page }) => {
   // notes bounces the whole song and each track: half a minute on one slow core
   test.slow();
-  await page.locator(".cell.filled").first().click();
+  await page.locator('[data-mjolnir="loops-cell"][data-filled]').first().click();
   await tab(page, "mix");
   const line = page.locator('[data-mjolnir="master-loudness"]');
   await expect(line).toContainText("LUFS");
@@ -497,7 +516,7 @@ test("the master says how loud the song is, and notes says what to fix", async (
 
 test("the tuner hears an A string from the microphone, and gives it back", async ({ page, context }) => {
   await context.grantPermissions(["microphone"]);
-  await page.locator(".cell.filled").first().click();
+  await page.locator('[data-mjolnir="loops-cell"][data-filled]').first().click();
   await page.locator('[data-mjolnir="tools-tuner"]').click();
   await expect(page.locator('[data-mjolnir="tuner"]')).toBeVisible();
   await expect(page.locator('[data-mjolnir="tuner-reading"] [data-slot="tuner-note"]')).toHaveText("a", { timeout: 10000 });
@@ -517,7 +536,7 @@ test("a ready-made loop is heard without changing the song, then kept as ordinar
   await page.evaluate(() => (window as unknown as { mjolnir: { run: (n: string, a?: unknown) => Promise<unknown> } }).mjolnir.run("new_project"));
   // the keys track of a new set, its first loop empty
   const keys = (await project()).tracks.findIndex((t, i) => i > 0);
-  const cell = page.locator(".cell").nth(keys);
+  const cell = page.locator('[data-mjolnir="loops-cell"]').nth(keys);
   await cell.click({ button: "right" });
   await page.getByRole("menuitem", { name: "start from a loop" }).click();
   const shelf = page.locator('[data-mjolnir="loop-shelf"]');
@@ -526,7 +545,7 @@ test("a ready-made loop is heard without changing the song, then kept as ordinar
   await page.locator('[data-mjolnir="loop-search"]').fill("axis");
   const before = JSON.stringify(await project());
   await page.locator('[data-mjolnir="loop-item"]').first().click();
-  await expect(shelf.locator("footer .said")).toContainText("Am");
+  await expect(shelf.locator('[data-mjolnir="loop-said"]')).toContainText("Am");
   await page.waitForTimeout(600);
   expect(JSON.stringify(await project()), "hearing changes nothing").toBe(before);
   await page.locator('[data-mjolnir="loop-keep"]').click();
@@ -547,15 +566,15 @@ test("from a fresh install to a playing beat is two touches", async ({ page }) =
   await page.reload();
   const welcome = page.getByRole("dialog", { name: "mjolnir" });
   await welcome.getByRole("button", { name: /start a beat/ }).click();
-  await welcome.locator('[data-style="boom-bap"]').click();
-  await expect(page.locator(".cell.live")).toHaveCount(1, { timeout: 8000 });
+  await welcome.locator('[data-mjolnir="style-card"][data-style="boom-bap"]').click();
+  await expect(page.locator('[data-mjolnir="loops-cell"][data-live]')).toHaveCount(1, { timeout: 8000 });
   // the cards fit without sideways scrolling
   const [wide, inner] = await page.evaluate(() => [document.documentElement.scrollWidth, innerWidth]);
   expect(wide).toBeLessThanOrEqual(inner);
   await welcome.locator('[data-mjolnir="style-start"]').click();
   await expect(welcome).toHaveCount(0);
-  await expect(page.locator(".th .tname")).toHaveText(["boom bap"]);
-  await expect(page.locator(".screen")).toContainText("90");
+  await expect(page.locator('[data-mjolnir="loops-track-name"]')).toHaveText(["boom bap"]);
+  await expect(page.locator('[data-mjolnir="screen"]')).toContainText("90");
   // add a track offers the style's bass first
   await page.getByLabel("add a track").click();
   await page.getByRole("menuitem", { name: /^bass/ }).click();

@@ -24,6 +24,7 @@ export default function Pads({ used, lit, numbered = true }: { used?: ReadonlySe
   return (
     <LofiPads
       className="pads"
+      rootProps={{ "data-mjolnir": "pads" }}
       pads={app.pads.map((pad) => ({ name: pad.label.toLowerCase(), used: used?.has(pad.pitches[0]), root: pad.root }))}
       picked={numbered ? app.pad : -1}
       lit={lit}

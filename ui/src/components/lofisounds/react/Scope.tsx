@@ -13,11 +13,13 @@ export type ScopeProps = {
   tone?: () => string | null;
   gain?: number;
   label?: string;
+  /** What the app hangs on the part as a whole (its name for it). */
+  rootProps?: Record<string, string | undefined>;
   className?: string;
   children?: React.ReactNode;
 };
 
-export function Scope({ read, tone, gain = 1.6, label = "the sound as it plays", className, children }: ScopeProps) {
+export function Scope({ read, tone, gain = 1.6, label = "the sound as it plays", rootProps, className, children }: ScopeProps) {
   const box = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const src = useRef({ read, tone, gain });
@@ -91,7 +93,7 @@ export function Scope({ read, tone, gain = 1.6, label = "the sound as it plays",
     };
   }, []);
   return (
-    <div className={className ? `lofi-scope ${className}` : "lofi-scope"} ref={box}>
+    <div {...rootProps} className={className ? `lofi-scope ${className}` : "lofi-scope"} ref={box}>
       <canvas ref={canvas} aria-label={label} />
       {children}
     </div>

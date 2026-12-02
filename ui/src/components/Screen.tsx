@@ -65,8 +65,9 @@ export default function Screen() {
   const rec = app.project?.record.notes;
   return (
     <>
-      <div className="screen" data-s="Screen">
+      <div className="screen" data-s="Screen" data-mjolnir="screen">
         <Scope
+          rootProps={{ "data-mjolnir": "screen-scope" }}
           className="sand"
           read={() => signal.scope}
           // inside a track the trace is drawn in the track's colour
@@ -88,10 +89,10 @@ export default function Screen() {
           <span className={cx({ quiet: !on })}>{rec && on ? tx("recording") : on ? tx("playing") : tx("stopped")}</span>
         </div>
         <div className="br">
-          <button className="plain read" aria-label={`key: ${keyName}`} aria-expanded={!!keyOpen} onClick={openKey}>
+          <button data-mjolnir="screen-key" className="plain read" aria-label={`key: ${keyName}`} aria-expanded={!!keyOpen} onClick={openKey}>
             {keyName}
           </button>
-          <button className="plain read" aria-label={`tempo: ${bpm} bpm`} aria-expanded={!!tempo} onClick={openTempo}>
+          <button data-mjolnir="screen-tempo" className="plain read" aria-label={`tempo: ${bpm} bpm`} aria-expanded={!!tempo} onClick={openTempo}>
             <span>{bpm}</span>
             <span className="label">bpm</span>
           </button>
@@ -106,20 +107,20 @@ export default function Screen() {
 
       {tempo && (
         <div className="tempo" data-s="Screen" ref={sheet} role="group" aria-label="tempo" style={{ right: `${tempo.right}px`, top: `${tempo.top}px` }}>
-          <button aria-label="slower by five" onClick={() => nudge(-5)}>
+          <button data-mjolnir="tempo-down-5" aria-label="slower by five" onClick={() => nudge(-5)}>
             −5
           </button>
-          <button aria-label="slower" onClick={() => nudge(-1)}>
+          <button data-mjolnir="tempo-down" aria-label="slower" onClick={() => nudge(-1)}>
             −
           </button>
           <span className="now">{bpm}</span>
-          <button aria-label="faster" onClick={() => nudge(1)}>
+          <button data-mjolnir="tempo-up" aria-label="faster" onClick={() => nudge(1)}>
             +
           </button>
-          <button aria-label="faster by five" onClick={() => nudge(5)}>
+          <button data-mjolnir="tempo-up-5" aria-label="faster by five" onClick={() => nudge(5)}>
             +5
           </button>
-          <button onClick={tapTempo}>tap</button>
+          <button data-mjolnir="tempo-tap" onClick={tapTempo}>tap</button>
         </div>
       )}
     </>

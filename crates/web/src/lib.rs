@@ -7,7 +7,7 @@
 
 use std::cell::UnsafeCell;
 
-use mjolnir_app::{Action, App};
+use mjolnir_app::App;
 use mjolnir_engine::controller::Controller;
 use mjolnir_engine::engine::Engine;
 use mjolnir_engine::export;
@@ -88,12 +88,9 @@ pub extern "C" fn mj_result_ptr() -> *const u8 {
 /// `ptr` must point at `len` bytes written into memory from `mj_alloc`.
 #[no_mangle]
 pub unsafe extern "C" fn mj_dispatch(ptr: *const u8, len: usize) -> usize {
-    let reply = match serde_json::from_slice::<Action>(input(ptr, len)) {
-        Ok(action) => match state().app.handle(action) {
-            Ok(v) => json!({ "ok": v }),
-            Err(e) => json!({ "err": e }),
-        },
-        Err(e) => json!({ "err": format!("unknown action: {e}") }),
+    let reply = match state().app.handle_json(input(ptr, len)) {
+        Ok(v) => json!({ "ok": v }),
+        Err(e) => json!({ "err": e }),
     };
     answer(serde_json::to_vec(&reply).unwrap_or_default())
 }

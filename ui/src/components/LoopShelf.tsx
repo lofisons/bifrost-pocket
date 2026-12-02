@@ -89,7 +89,7 @@ export default function LoopShelf() {
       </header>
       <input data-mjolnir="loop-search" type="text" placeholder={tx("find: lo-fi, four on the floor, blues…")} value={query} onChange={(e) => setQuery(e.currentTarget.value)} />
       <div className="chips" role="group" aria-label="genre">
-        <button className="chip" aria-pressed={genre === null} onClick={() => setGenre(null)}>
+        <button data-mjolnir="loop-genre-all" className="chip" aria-pressed={genre === null} onClick={() => setGenre(null)}>
           {tx("all")}
         </button>
         {GENRES.map((g, k) => (
@@ -101,7 +101,7 @@ export default function LoopShelf() {
       <div className="chips" role="group" aria-label={drums ? "part" : "role"}>
         {drums
           ? PARTS.map((p, k) => (
-              <button key={k} className="chip" aria-pressed={part === p} onClick={() => setPart(part === p ? null : p)}>
+              <button data-mjolnir="loop-part" data-at={p} key={k} className="chip" aria-pressed={part === p} onClick={() => setPart(part === p ? null : p)}>
                 {tx(p)}
               </button>
             ))
@@ -136,7 +136,7 @@ export default function LoopShelf() {
         ))}
       </ul>
       <footer>
-        <span className="label said">{placed ? (placed.chords.length ? placed.chords.join(" ") : placed.said) : tx("touch one to hear it")}</span>
+        <span className="label said" data-mjolnir="loop-said">{placed ? (placed.chords.length ? placed.chords.join(" ") : placed.said) : tx("touch one to hear it")}</span>
         <button data-mjolnir="loop-next" onClick={next}>
           {tx("next")}
         </button>

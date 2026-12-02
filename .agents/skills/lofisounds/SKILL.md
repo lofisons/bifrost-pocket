@@ -28,13 +28,16 @@ the app. Then write the `AGENTS.md` block of `docs/02-agents.md` into the app.
 | Module | Interface | What it hides |
 |---|---|---|
 | `core/geometry.ts` | `knob(size, fraction, anchor)`, `knobSize`, `levelShare(db)`, `levelMarks`, `dbTaper(k)`, `dbText`, `keyboard(low, octaves)`, `blackKey`, `strike`, `rollStep`, `rollNote`, `rulerMarks`, `barBeat`, `padPlace`, `tuning(cents)`, `hertz`, `ease`, `trigger` | every number the look is drawn from: tested once, shared by every adapter |
-| `primitives/` | the headless `Knob`, `Fader` parts (`Root`, `Control`, `Thumb`, `Value`…) | pointer and touch, wheel, keys, scales, reset, typed values, ARIA, change vs commit |
+| `primitives/` | the headless `Knob`, `Fader` parts (`Root`, `Control`, `Thumb`, `Value`…) | pointer and touch, wheel, keys, scales, reset, typed values, ARIA, change vs commit, Escape to let a drag go back |
 | `react/` (React on `@ui-sdk/react`) | `<Knob value onValueChange onValueCommitted label …>`, `<Fader … taper level>`, `<Level source>`, `<Icon name>`, `<Keys>`, `<PianoRoll>`, `<Timeline>`, `<Pads>`, `<StepLanes>`, `<Tuner>`, `<Scope>` | the joining of the two: a component is small to use and deep inside |
 
 An app copies lofisounds in (`node tools/lofisounds.mjs <checkout>`) and owns
 the copy. It wraps each part once in its own `kit/` (Mjolnir's
 `components/kit/Knob.tsx`): the wrapper says the app's units, its
-`data-<app>` name, and how a gesture becomes one step of undo.
+`data-<app>` name, and how a gesture becomes one step of undo. The surfaces
+(keys, roll, timeline, pads, step lanes, tuner, scope) take that name through
+`rootProps` (`rootProps={{ "data-mjolnir": "song-timeline" }}`); a drag on
+any of them, or on a knob or a fader, goes back where it started on Escape.
 
 ## Rules by priority
 

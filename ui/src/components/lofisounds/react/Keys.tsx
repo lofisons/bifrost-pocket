@@ -24,6 +24,8 @@ export type KeysProps = {
   name?: (pitch: number) => string;
   onNoteOn: (pitch: number, velocity: number) => void;
   onNoteOff: (pitch: number) => void;
+  /** What the app hangs on the part as a whole (its name for it). */
+  rootProps?: Record<string, string | undefined>;
   className?: string;
 };
 
@@ -32,7 +34,7 @@ const typing = (t: EventTarget | null) => {
   return !!el && (el.tagName === "INPUT" || el.tagName === "TEXTAREA" || el.tagName === "SELECT" || el.isContentEditable);
 };
 
-export function Keys({ low, octaves = 2, inKey = () => true, root = 0, lit, computerKeys = false, label = "keyboard", name = pitchName, onNoteOn, onNoteOff, className }: KeysProps) {
+export function Keys({ low, octaves = 2, inKey = () => true, root = 0, lit, computerKeys = false, label = "keyboard", name = pitchName, onNoteOn, onNoteOff, rootProps, className }: KeysProps) {
   const { whites, blacks } = keyboard(low, octaves);
   const held = useRef(new Map<number, number>()); // pointer or key → pitch
   const [, redraw] = useReducer((x: number) => x + 1, 0);
@@ -85,6 +87,7 @@ export function Keys({ low, octaves = 2, inKey = () => true, root = 0, lit, comp
   const mark = (p: number) => (inKey(p) ? (isRoot(p, root) ? "··" : "·") : "");
   return (
     <div
+      {...rootProps}
       className={className ? `lofi-keys ${className}` : "lofi-keys"}
       role="group"
       aria-label={label}

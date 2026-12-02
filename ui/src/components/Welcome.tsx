@@ -36,7 +36,7 @@ export default function Welcome() {
               <span className="do">{tx("start a beat")}</span>
               <span className="what">{tx("pick a style and hear it at once, or start empty")}</span>
             </button>
-            <button className="way" disabled={busy} onClick={listen}>
+            <button data-mjolnir="welcome-listen" className="way" disabled={busy} onClick={listen}>
               <span className="do">{tx("listen first")}</span>
               <span className="what">{tx("a finished piece, to hear what it does and take apart")}</span>
             </button>
@@ -44,10 +44,10 @@ export default function Welcome() {
         )}
         <div className="foot">
           <span className="label">{tx("language")}</span>
-          <button className="mini" aria-pressed={lang.code === "en"} onClick={() => setLang("en")}>
+          <button data-mjolnir="lang-en" className="mini" aria-pressed={lang.code === "en"} onClick={() => setLang("en")}>
             english
           </button>
-          <button className="mini" aria-pressed={lang.code === "es"} onClick={() => setLang("es")}>
+          <button data-mjolnir="lang-es" className="mini" aria-pressed={lang.code === "es"} onClick={() => setLang("es")}>
             español
           </button>
         </div>

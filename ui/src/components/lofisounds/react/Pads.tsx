@@ -18,6 +18,8 @@ export type PadsProps = {
   /** Each pad's element, for what the app hangs on it (a controller to learn). */
   padRef?: (pad: number, el: HTMLButtonElement | null) => void;
   padProps?: (pad: number) => Record<string, string | undefined>;
+  /** What the app hangs on the pads as a whole (its name for them). */
+  rootProps?: Record<string, string | undefined>;
   className?: string;
 };
 
@@ -26,7 +28,7 @@ const typing = (t: EventTarget | null) => {
   return !!el && (el.tagName === "INPUT" || el.tagName === "TEXTAREA" || el.tagName === "SELECT" || el.isContentEditable);
 };
 
-export function Pads({ pads, picked = -1, lit, computerKeys = false, label = "pads", onPadOn, onPadOff, padRef, padProps, className }: PadsProps) {
+export function Pads({ pads, picked = -1, lit, computerKeys = false, label = "pads", onPadOn, onPadOff, padRef, padProps, rootProps, className }: PadsProps) {
   const held = useRef(new Map<number, number>()); // pad → its strength while held
   const [, redraw] = useReducer((x: number) => x + 1, 0);
   const on = (i: number, v: number) => {
@@ -60,7 +62,7 @@ export function Pads({ pads, picked = -1, lit, computerKeys = false, label = "pa
     };
   }, [computerKeys]);
   return (
-    <div className={className ? `lofi-pads ${className}` : "lofi-pads"} role="group" aria-label={label}>
+    <div {...rootProps} className={className ? `lofi-pads ${className}` : "lofi-pads"} role="group" aria-label={label}>
       {pads.map((p, i) => {
         const at = padPlace(i);
         const v = held.current.get(i);

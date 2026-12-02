@@ -13,12 +13,14 @@ export type TunerProps = {
   name: (note: number) => string;
   /** Words: what to do when nothing is heard, in tune, too low, too high. */
   words?: { idle: string; inTune: string; low: string; high: string };
+  /** What the app hangs on the part as a whole (its name for it). */
+  rootProps?: Record<string, string | undefined>;
   className?: string;
 };
 
 const WORDS = { idle: "play a string", inTune: "in tune", low: "tighten", high: "loosen" };
 
-export function Tuner({ reading, a4 = 440, name, words = WORDS, className }: TunerProps) {
+export function Tuner({ reading, a4 = 440, name, words = WORDS, rootProps, className }: TunerProps) {
   const heard = !!reading;
   const [shown, setShown] = useState(reading?.cents ?? 0);
   const target = useRef(reading?.cents ?? 0);
@@ -41,7 +43,7 @@ export function Tuner({ reading, a4 = 440, name, words = WORDS, className }: Tun
   const t = tuning(shown);
   const inTune = heard && tuning(reading!.cents).inTune;
   return (
-    <div className={className ? `lofi-tuner ${className}` : "lofi-tuner"} data-in-tune={inTune ? "" : undefined} data-heard={heard ? "" : undefined}>
+    <div {...rootProps} className={className ? `lofi-tuner ${className}` : "lofi-tuner"} data-in-tune={inTune ? "" : undefined} data-heard={heard ? "" : undefined}>
       <span className="note" data-slot="tuner-note">
         {heard ? name(reading!.note) : "–"}
       </span>

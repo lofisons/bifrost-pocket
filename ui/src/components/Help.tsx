@@ -1,6 +1,7 @@
 // How to play: one sheet, the few things worth knowing.
 import { app } from "../lib/app";
 import { tx, lang } from "../lib/i18n";
+import Sheet from "./ui/Sheet";
 import "./Help.css";
 
 type Parts = [string, [string, string][]][];
@@ -45,7 +46,7 @@ const EN: Parts = [
       ["z x c v · a s d f · q w e r · 1 2 3 4", "the sixteen pads"],
       ["a w s e d f t g y h u j k", "a piano, in a melodic track"],
       ["esc", "back to the loops"],
-      ["tab", "the next face"],
+      ["[ ]", "the face before, the face after; tab moves between parts"],
       ["ctrl z, ctrl shift z", "undo, redo"],
       ["delete", "remove what is picked"],
       ["?", "this sheet"],
@@ -93,7 +94,7 @@ const ES: Parts = [
       ["z x c v · a s d f · q w e r · 1 2 3 4", "los dieciséis pads"],
       ["a w s e d f t g y h u j k", "un piano, en una pista melódica"],
       ["esc", "vuelve a los loops"],
-      ["tab", "la siguiente cara"],
+      ["[ ]", "la cara anterior, la siguiente; tab pasa de una parte a otra"],
       ["ctrl z, ctrl shift z", "deshacer, rehacer"],
       ["supr", "quita lo elegido"],
       ["?", "esta hoja"],
@@ -104,11 +105,10 @@ const ES: Parts = [
 export default function Help() {
   const PARTS = lang.code === "es" ? ES : EN;
   return (
-    <div className="veil" data-s="Help" role="presentation" onClick={() => (app.help = false)}>
-      <div className="sheet" role="dialog" aria-label="how to play" tabIndex={-1} onClick={(e) => e.stopPropagation()} onKeyDown={() => {}}>
+    <Sheet name="help" label={tx("how to play")} part="Help" onClose={() => (app.help = false)}>
         <div className="top">
           <span className="title">{tx("how to play")}</span>
-          <button onClick={() => (app.help = false)}>{tx("close")}</button>
+          <button data-mjolnir="help-close" onClick={() => (app.help = false)}>{tx("close")}</button>
         </div>
         {PARTS.map(([name, rows], i) => (
           <section key={i}>
@@ -121,7 +121,6 @@ export default function Help() {
             ))}
           </section>
         ))}
-      </div>
-    </div>
+    </Sheet>
   );
 }

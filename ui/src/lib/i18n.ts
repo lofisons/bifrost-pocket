@@ -17,6 +17,8 @@ const ES: Record<string, string> = {
   rendering: "renderizando",
   "loading the engine": "cargando el motor",
   undo: "deshacer",
+  undid: "deshecho",
+  redid: "rehecho",
   // the mix's notes
   "listening…": "escuchando…",
   aiming: "se busca",

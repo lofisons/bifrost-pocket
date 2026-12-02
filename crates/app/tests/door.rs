@@ -62,3 +62,18 @@ fn the_tuner_opens_hears_and_closes_at_the_door() {
     send(&mut app, json!({ "type": "tuner", "on": false })).unwrap();
     assert!(app.status().get("tuner").is_none());
 }
+
+#[test]
+fn undo_names_what_it_takes_back() {
+    let (mut app, _engine) = app();
+    send(&mut app, json!({ "type": "new_project" })).unwrap();
+    let p = app.handle_json(br#"{ "type": "set_bpm", "bpm": 101 }"#).unwrap();
+    assert_eq!(p["history"]["undo_name"], "set_bpm");
+    let p = app.handle_json(br#"{ "type": "undo" }"#).unwrap();
+    assert_eq!(p["history"]["redo_name"], "set_bpm");
+    assert!(p["history"]["undo_name"].is_null());
+    // a gesture opens one step and names it; what it sends after is inside it
+    app.handle_json(br#"{ "type": "checkpoint", "name": "move_clip" }"#).unwrap();
+    let p = app.handle_json(br#"{ "type": "set_bpm", "bpm": 99 }"#).unwrap();
+    assert_eq!(p["history"]["undo_name"], "move_clip");
+}

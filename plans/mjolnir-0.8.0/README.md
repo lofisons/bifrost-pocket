@@ -38,7 +38,9 @@ level and icons, and icons on the transport, undo, redo, the tuner and back.
 
 07a the surfaces in lofisounds (keys, roll, timeline, pads, step lanes,
 tuner, scope; 07 was split, 07b below) · 09b the sampler, the three effects
-and their core in the tree.
+and their core in the tree · 06b every part named, tests by name, toggles,
+sheets, lists and keys on ui-sdk, undo says what it undid, Escape cancels a
+drag.
 
 ## Started, not finished
 
@@ -53,7 +55,6 @@ and their core in the tree.
 | Ticket | Blocked by | Note |
 |---|---|---|
 | [07b transport and readouts](../mjolnir-0.5.0/issues/07b-transport-and-readouts.md) | — | The transport bar and the LCD are lofisounds proposals: draw them there first. Then the screenshots at 1440 and 1920. |
-| [06b every part named](../mjolnir-0.5.0/issues/06b-every-part-named.md) | — | `data-mjolnir` on every interactive element, tests by it, keys and sheets on ui-sdk. |
 | [11 four knobs](../mjolnir-0.5.0/issues/11-sound-knobs.md) | 10 | The XY pad is a lofisounds proposal: draw it there first. |
 | [12 sampler](../mjolnir-0.5.0/issues/12-sampler.md) | 07a | The waveform with handles is a lofisounds proposal. |
 | [13 effects](../mjolnir-0.5.0/issues/13-effects.md) | — | The device panel and the effect chain are lofisounds proposals. |
@@ -61,7 +62,7 @@ and their core in the tree.
 | [16 compare](../mjolnir-0.5.0/issues/16-compare.md) | 15 | |
 | [19 `.lf` as the project](../mjolnir-0.5.0/issues/19-model-takes-lf-shape.md) | 10, 12, 13 | The container is done (18); the model's reshaping is the release's biggest risk. |
 | [20 Bifrost's projects](../mjolnir-0.5.0/issues/20-play-what-bifrost-made.md) | 19 | Fixtures written by Bifrost's own `lf.ts` are in `tests/fixtures/lf/`. |
-| [23 hints](../mjolnir-0.5.0/issues/23-hints-and-words.md) | 06b | |
+| [23 hints](../mjolnir-0.5.0/issues/23-hints-and-words.md) | — | |
 | [24 lessons](../mjolnir-0.5.0/issues/24-lessons.md) | 22, 23, 11, 15, 29 | |
 | [25 desktop shell](../mjolnir-0.5.0/issues/25-desktop-shell.md) | 19 | |
 | [26 Android and installed web](../mjolnir-0.5.0/issues/26-android-and-installed-web.md) | 19 | `android/build.sh` could not reach Maven Central (429) from the session. |

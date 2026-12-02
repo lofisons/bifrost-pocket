@@ -51,10 +51,8 @@
       align-items: center;
       gap: 8px;
     }
-    :is(:scope, :scope *):is(.shelf button) {
+    :is(:scope, :scope *):is(.shelf [role="option"]) {
       text-align: left;
-      overflow: hidden;
-      text-overflow: ellipsis;
     }
     :is(:scope, :scope *):is(.knobs) {
       display: grid;

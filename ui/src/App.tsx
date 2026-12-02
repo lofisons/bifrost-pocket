@@ -15,12 +15,14 @@ import Export from "./components/Export";
 import Tuner from "./components/Tuner";
 import { Icon } from "./components/lofisounds/react/Icon";
 import LoopShelf from "./components/LoopShelf";
-import { app, act, start, togglePlay, toggleRecord, playing, engine, openText, openFile, saveFile, newSet, addSample, run, type Face } from "./lib/app";
+import { app, act, start, togglePlay, toggleRecord, playing, engine, openText, undo, openFile, saveFile, newSet, addSample, run, type Face } from "./lib/app";
 import { ACTIONS } from "./lib/api";
 import { raw, useStore } from "./lib/store";
 import { useAction } from "./lib/action";
 import { cx } from "./lib/dom";
 import "./App.css";
+import Toggle from "./components/ui/Toggle";
+import { useAppKeys } from "./components/ui/keys";
 
 const FACES: Face[] = ["loops", "song", "mix", "set"];
 const snapshot = <T,>(v: T): T => (v == null ? v : structuredClone(raw(v)));
@@ -30,28 +32,9 @@ function go(f: Face) {
   app.open = false;
 }
 
-function key(e: KeyboardEvent) {
-  if ((e.target as HTMLElement).tagName === "INPUT") return;
-  const mod = e.metaKey || e.ctrlKey;
-  if (e.code === "Space") {
-    e.preventDefault();
-    void togglePlay();
-  } else if (mod && e.key.toLowerCase() === "z") {
-    e.preventDefault();
-    void act({ type: e.shiftKey ? "redo" : "undo" });
-  } else if (e.key === "?") {
-    app.help = !app.help;
-  } else if (e.key === "Escape" && (app.help || app.exporting)) {
-    app.help = false;
-    app.exporting = false;
-  } else if (e.key === "Escape" && app.open && !e.defaultPrevented) {
-    // (a sheet or a menu that Escape just closed has already answered it)
-    app.open = false;
-  } else if (e.key === "Tab" && !mod) {
-    e.preventDefault();
-    const i = FACES.indexOf(app.face);
-    go(FACES[(i + (e.shiftKey ? FACES.length - 1 : 1)) % FACES.length]);
-  }
+function face(by: -1 | 1) {
+  const i = FACES.indexOf(app.face);
+  go(FACES[(i + (by < 0 ? FACES.length - 1 : 1)) % FACES.length]);
 }
 
 export default function App() {
@@ -59,6 +42,13 @@ export default function App() {
   useStore();
   const [wide, setWide] = useState(false);
   const learn = useAction(learnable, undefined);
+  useAppKeys({
+    play: () => void togglePlay(),
+    undo: (redo) => void undo(redo),
+    help: () => (app.help = !app.help),
+    face,
+    back: () => (app.open ? ((app.open = false), true) : false),
+  });
 
   useEffect(() => {
     const mq = matchMedia("(min-width: 860px)");
@@ -69,7 +59,6 @@ export default function App() {
     const wake = () => engine.wake();
     addEventListener("pointerdown", wake, true);
     addEventListener("keydown", wake, true);
-    addEventListener("keydown", key);
 
     // a set handed over by the system: a desktop app's "open with", an
     // installed web app's file handler, or a file dropped on the window
@@ -114,7 +103,7 @@ export default function App() {
       else if (what === "open") void openFile();
       else if (what === "save") void saveFile();
       else if (what === "export") app.exporting = true;
-      else if (what === "undo" || what === "redo") void act({ type: what });
+      else if (what === "undo" || what === "redo") void undo(what === "redo");
       else if (what === "help") app.help = true;
     });
   }, []);
@@ -125,6 +114,7 @@ export default function App() {
   // one sentence: what is wrong, else what is happening
   const sentence = (() => {
     if (app.note) return tx(app.note);
+    if (app.said) return app.said;
     if (controllers.learning) return `${tx("learn")} ${controllers.learning.part} · ${tx("move a knob or press a key")}`;
     if (controllers.said) return controllers.said;
     if (app.busy) return tx(app.busy);
@@ -151,12 +141,12 @@ export default function App() {
           <p>{tx("loading the engine")}</p>
         </main>
       ) : (
-        <div className={cx("shell", { wide })} data-s="App">
+        <div className={cx("shell", { wide })} data-s="App" data-mjolnir="shell">
           <header className="bar">
             <span className="app">mjolnir</span>
             <div className="nav" role="tablist">
               {FACES.map((f) => (
-                <button key={f} className="plain tab" role="tab" aria-selected={app.face === f} onClick={() => go(f)}>
+                <button data-mjolnir="face" data-value={f} key={f} className="plain tab" role="tab" aria-selected={app.face === f} onClick={() => go(f)}>
                   {f === "song" ? "timeline" : f}
                 </button>
               ))}
@@ -166,11 +156,11 @@ export default function App() {
               <Icon name="tuner" />
             </button>
             <div className="history">
-              <button className="plain slim" aria-label={tx("undo")} title={`${tx("undo")} · ctrl z`} disabled={!app.project?.history.undo} onClick={() => act({ type: "undo" })}>
+              <button data-mjolnir="app-undo" className="plain slim" aria-label={tx("undo")} title={`${tx("undo")} · ctrl z`} disabled={!app.project?.history.undo} onClick={() => void undo()}>
                 <Icon name="undo" />
                 <span className="word">{tx("undo")}</span>
               </button>
-              <button className="plain slim" aria-label={tx("redo")} title={`${tx("redo")} · ctrl shift z`} disabled={!app.project?.history.redo} onClick={() => act({ type: "redo" })}>
+              <button data-mjolnir="app-redo" className="plain slim" aria-label={tx("redo")} title={`${tx("redo")} · ctrl shift z`} disabled={!app.project?.history.redo} onClick={() => void undo(true)}>
                 <Icon name="redo" />
                 <span className="word">{tx("redo")}</span>
               </button>
@@ -216,14 +206,14 @@ export default function App() {
             </div>
           )}
 
-          <footer className="status">
-            <span className={cx("sentence", { warn: !!app.note })} role="status">
+          <footer className="status" data-mjolnir="status">
+            <span className={cx("sentence", { warn: !!app.note })} data-mjolnir="status-sentence" data-warn={app.note ? "" : undefined} role="status">
               {sentence}
             </span>
-            <button aria-pressed={app.punch} onClick={() => (app.punch = !app.punch)}>
+            <Toggle name="punch" pressed={app.punch} onPressed={(on) => (app.punch = on)}>
               fx
-            </button>
-            <button className="lit" aria-pressed={app.project?.record.notes ?? false} onClick={toggleRecord}>
+            </Toggle>
+            <button data-mjolnir="record-notes" className="lit" aria-pressed={app.project?.record.notes ?? false} onClick={toggleRecord}>
               <span className={cx("led", { rd: app.project?.record.notes, blink: recording })}></span>rec
             </button>
             <button className="primary lit" data-mjolnir="transport-play" aria-label="play" ref={learn} aria-pressed={playing()} onClick={togglePlay}>

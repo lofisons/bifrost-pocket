@@ -520,6 +520,7 @@ export const knob: KnobPrimitive = definePrimitive({
           return;
         }
         const rect = control.getBoundingClientRect();
+        const from = displayed(current);
         const started: Gesture = {
           changed: false,
           lastAngle: pointerAngle(event.clientX, event.clientY, rect),
@@ -532,7 +533,17 @@ export const knob: KnobPrimitive = definePrimitive({
         };
         context.store.set({ dragging: true } as never);
         gestures.start(control, event, started, {
-          onEnd: (end, ended, canceled) => finish(end, ended, !canceled),
+          onEnd: (end, ended, canceled, escaped) => {
+            if (escaped) {
+              // Escape: the knob goes back to where the press found it
+              context.store.set({ dragging: false, draft: null } as never);
+              if (ended.changed) {
+                setAtOnce(from, "drag", end);
+              }
+              return;
+            }
+            finish(end, ended, !canceled);
+          },
           onMove: (move) => {
             started.maxDistance = Math.max(
               started.maxDistance,

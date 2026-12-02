@@ -1,0 +1,32 @@
+/* A list's items read as the app's buttons: a hairline box, the band's fill
+   when picked, the ink ring only for the keyboard. */
+.list [role="option"] {
+  display: flex;
+  align-items: center;
+  height: var(--row);
+  padding: 0 12px;
+  border: 1px solid var(--edge);
+  cursor: pointer;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transition: background var(--dur-fast) var(--ease);
+}
+.list [role="option"]:hover,
+.list [role="option"][data-highlighted] {
+  background: var(--hover);
+}
+.list [role="option"][aria-selected="true"] {
+  background: var(--on);
+  color: var(--primary-foreground);
+  border-color: var(--on);
+}
+.list:focus-visible [role="option"][data-highlighted] {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+.list[data-disabled] [role="option"] {
+  color: var(--faint);
+  border-color: var(--line);
+  cursor: default;
+}

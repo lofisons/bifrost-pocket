@@ -11,6 +11,7 @@ import { lang, tx } from "../lib/i18n";
 import { useAction } from "../lib/action";
 import { css, cx } from "../lib/dom";
 import "./Mix.css";
+import Toggle from "./ui/Toggle";
 
 const M = { volume: 6, reverb: 4, delay: 5 };
 
@@ -56,8 +57,8 @@ export default function Mix() {
   return (
     <div className="mix" data-s="Mix">
       {tracks.map((t, i) => (
-        <div key={i} className={cx("strip", { sel: app.track === i, open: more === i })} style={css(trackStyle(t))}>
-          <button className={cx("plain name", { off: t.mute })} onClick={() => openCell(i, app.section)} title="open">
+        <div key={i} className={cx("strip", { sel: app.track === i, open: more === i })} data-mjolnir="mix-strip" data-picked={app.track === i ? "" : undefined} style={css(trackStyle(t))}>
+          <button data-mjolnir="mix-open" data-at={i} className={cx("plain name", { off: t.mute })} onClick={() => openCell(i, app.section)} title="open">
             <span className="chip"></span>
             {t.name.toLowerCase()}
           </button>
@@ -113,20 +114,20 @@ export default function Mix() {
             />
           </div>
           <div className="gates">
-            <button className="fx" aria-expanded={more === i} aria-label={`${t.name}: pan, room, echo`} onClick={() => setMore(more === i ? null : i)}>
+            <button data-mjolnir="mix-more" data-at={i} className="fx" aria-expanded={more === i} aria-label={`${t.name}: pan, room, echo`} onClick={() => setMore(more === i ? null : i)}>
               ···
             </button>
-            <button aria-pressed={t.mute} onClick={() => act({ type: "set_mute", track: i, mute: !t.mute })}>
+            <Toggle name="mix-mute" pressed={t.mute} onPressed={(mute) => act({ type: "set_mute", track: i, mute })}>
               mute
-            </button>
-            <button aria-pressed={t.solo} onClick={() => act({ type: "set_solo", track: i, solo: !t.solo })}>
+            </Toggle>
+            <Toggle name="mix-solo" pressed={t.solo} onPressed={(solo) => act({ type: "set_solo", track: i, solo })}>
               solo
-            </button>
+            </Toggle>
           </div>
         </div>
       ))}
 
-      <div className="strip master">
+      <div className="strip master" data-mjolnir="mix-master">
         <span className="name">master</span>
         <p className="loud" data-mjolnir="master-loudness" ref={loud}></p>
         <button className="notes" data-mjolnir="mix-notes" aria-busy={measuring} disabled={measuring} onClick={notes}>
@@ -137,7 +138,7 @@ export default function Mix() {
             value={p.master.volume}
             label="master level"
             k={1.5}
-            onstart={() => void act({ type: "checkpoint" })}
+            onstart={() => void act({ type: "checkpoint", name: "master level" })}
             meter={masterMeter()}
             name="master-level"
             showValue
@@ -145,11 +146,11 @@ export default function Mix() {
           />
         </div>
         <div className="knobs wide">
-          <Knob size={32} value={p.master.space} label="room size" reset={0.6} onstart={() => void act({ type: "checkpoint" })} showValue format={(v) => `${Math.round(v * 100)}`} onchange={(v) => master("space", v)} />
-          <Knob size={32} value={p.master.pump} label="pump" reset={0} onstart={() => void act({ type: "checkpoint" })} showValue format={(v) => `${Math.round(v * 100)}`} onchange={(v) => master("pump", v)} />
-          <Knob size={32} value={p.master.tape} label="tape" reset={0} onstart={() => void act({ type: "checkpoint" })} showValue format={(v) => `${Math.round(v * 100)}`} onchange={(v) => master("tape", v)} />
-          <Knob size={32} value={p.master.vinyl} label="vinyl" reset={0} onstart={() => void act({ type: "checkpoint" })} showValue format={(v) => `${Math.round(v * 100)}`} onchange={(v) => master("vinyl", v)} />
-          <Knob size={32} value={p.master.warmth} label="warmth" reset={0} onstart={() => void act({ type: "checkpoint" })} showValue format={(v) => `${Math.round(v * 100)}`} onchange={(v) => master("warmth", v)} />
+          <Knob size={32} value={p.master.space} label="room size" reset={0.6} onstart={() => void act({ type: "checkpoint", name: "room size" })} showValue format={(v) => `${Math.round(v * 100)}`} onchange={(v) => master("space", v)} />
+          <Knob size={32} value={p.master.pump} label="pump" reset={0} onstart={() => void act({ type: "checkpoint", name: "pump" })} showValue format={(v) => `${Math.round(v * 100)}`} onchange={(v) => master("pump", v)} />
+          <Knob size={32} value={p.master.tape} label="tape" reset={0} onstart={() => void act({ type: "checkpoint", name: "tape" })} showValue format={(v) => `${Math.round(v * 100)}`} onchange={(v) => master("tape", v)} />
+          <Knob size={32} value={p.master.vinyl} label="vinyl" reset={0} onstart={() => void act({ type: "checkpoint", name: "vinyl" })} showValue format={(v) => `${Math.round(v * 100)}`} onchange={(v) => master("vinyl", v)} />
+          <Knob size={32} value={p.master.warmth} label="warmth" reset={0} onstart={() => void act({ type: "checkpoint", name: "warmth" })} showValue format={(v) => `${Math.round(v * 100)}`} onchange={(v) => master("warmth", v)} />
         </div>
       </div>
       {found && (
@@ -158,7 +159,7 @@ export default function Mix() {
             <span>
               {found.lufs <= -70 ? "–" : found.lufs.toFixed(1)} LUFS · {tx("aiming")} {found.target_lufs} · peak {found.true_peak.toFixed(1)}
             </span>
-            <button className="plain" aria-label={tx("close")} onClick={() => setFound(null)}>
+            <button data-mjolnir="mix-found-close" className="plain" aria-label={tx("close")} onClick={() => setFound(null)}>
               ×
             </button>
           </header>

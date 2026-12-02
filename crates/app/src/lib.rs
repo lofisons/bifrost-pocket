@@ -115,7 +115,12 @@ pub enum Action {
     Undo,
     Redo,
     /// Explicit undo point (e.g. when a knob is grabbed).
-    Checkpoint,
+    /// Open an undo step for a gesture (a drag, a knob): `name` is what undo
+    /// will say it took back.
+    Checkpoint {
+        #[serde(default)]
+        name: Option<String>,
+    },
 
     SetSolo {
         track: usize,
@@ -473,7 +478,7 @@ impl Action {
                 | Action::SetCountIn { .. }
                 | Action::Undo
                 | Action::Redo
-                | Action::Checkpoint
+                | Action::Checkpoint { .. }
                 | Action::Pads { .. }
                 | Action::PadOn { .. }
                 | Action::PadOff { .. }
@@ -518,7 +523,12 @@ fn project(c: &Controller, session: &Session) -> Result<Value, String> {
     v["view"] = json!({ "song_mode": c.song_mode(), "start_bar": c.start_bar() });
     // always present for the UI (the file leaves out a plain 4/4)
     v["meter"] = json!(c.project.meter);
-    v["history"] = json!({ "undo": c.can_undo(), "redo": c.can_redo() });
+    v["history"] = json!({
+        "undo": c.can_undo(),
+        "redo": c.can_redo(),
+        "undo_name": c.undo_name(),
+        "redo_name": c.redo_name(),
+    });
     Ok(v)
 }
 
@@ -545,8 +555,22 @@ impl App {
     /// Execute one UI action and answer with JSON: the project after a change,
     /// `null` after a live gesture.
     pub fn handle(&mut self, action: Action) -> Result<Value, String> {
+        self.handle_named(action, "change")
+    }
+
+    /// Execute one action sent as JSON (`{"type": "move_note", …}`): its type
+    /// names the step of undo it opens, for the status line.
+    pub fn handle_json(&mut self, bytes: &[u8]) -> Result<Value, String> {
+        let v: Value = serde_json::from_slice(bytes).map_err(|e| format!("unknown action: {e}"))?;
+        let name = v.get("type").and_then(Value::as_str).unwrap_or("change").to_owned();
+        let action: Action = serde_json::from_value(v).map_err(|e| format!("unknown action: {e}"))?;
+        self.handle_named(action, &name)
+    }
+
+    fn handle_named(&mut self, action: Action, name: &str) -> Result<Value, String> {
         let stepped = action.undoable() && !self.grouped;
         if stepped {
+            self.ctrl.step_name = name.to_owned();
             self.ctrl.checkpoint();
         }
         let out = self.carry_out(action);
@@ -711,7 +735,10 @@ impl App {
             }
             Action::Undo => c.undo()?,
             Action::Redo => c.redo()?,
-            Action::Checkpoint => c.checkpoint(),
+            Action::Checkpoint { name } => {
+                c.step_name = name.unwrap_or_else(|| "change".into());
+                c.checkpoint()
+            }
             Action::SetSolo { track, solo } => c.set_solo(track, solo)?,
             Action::SetSongMode { on } => c.set_song_mode(on),
             Action::SetGrooveMode { on } => c.groove = on,

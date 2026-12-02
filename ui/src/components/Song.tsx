@@ -10,6 +10,7 @@ import { barTicks, type SongClip } from "../lib/api";
 import { css } from "../lib/dom";
 import { Timeline } from "./lofisounds/react/Timeline";
 import "./Song.css";
+import Toggle from "./ui/Toggle";
 
 export default function Song() {
   const tracks = app.project?.tracks ?? [];
@@ -104,12 +105,12 @@ export default function Song() {
           <>
             <span className="hand" role="group" aria-label="section in hand">
               {used.map((s, k) => (
-                <button key={k} className="sq" aria-pressed={hand === s.i} aria-label={`section ${s.name}`} onClick={() => setChosen(s.i)}>
+                <button data-mjolnir="song-section" data-at={s.i} key={k} className="sq" aria-pressed={hand === s.i} aria-label={`section ${s.name}`} onClick={() => setChosen(s.i)}>
                   {letter(s.i)}
                 </button>
               ))}
             </span>
-            <button className="add" disabled={hand == null} onClick={() => hand != null && act({ type: "append_scene", scene: hand })}>
+            <button data-mjolnir="song-append" className="add" disabled={hand == null} onClick={() => hand != null && act({ type: "append_scene", scene: hand })}>
               {tx("add to the end")}
             </button>
           </>
@@ -117,11 +118,12 @@ export default function Song() {
           <span className="quiet">{tx("no loops yet")}</span>
         )}
         <span className="grow"></span>
-        {pickedIndex >= 0 && <button onClick={remove}>{tx("remove clip")}</button>}
+        {pickedIndex >= 0 && <button data-mjolnir="song-remove-clip" onClick={remove}>{tx("remove clip")}</button>}
       </div>
 
       <Timeline<SongClip & { lane: number }>
         className="body"
+        rootProps={{ "data-mjolnir": "song-timeline" }}
         lanes={tracks.map((t, ti) => ({ name: t.name.toLowerCase(), style: css(trackStyle(t)), picked: app.track === ti, dim: hand == null || !t.slots[hand] }))}
         clips={clips.map((c) => ({ ...c, lane: laneOf(c.track) })).filter((c) => c.lane >= 0)}
         bars={shownBars}
@@ -134,7 +136,7 @@ export default function Song() {
         clipLabel={(c) => `loop ${letter(c.slot)}, bar ${c.start + 1}, ${c.bars} bars`}
         corner={<span className="label">{songBars} bars</span>}
         head={(ti) => (
-          <button className="plain tname" onClick={() => (app.track = ti)}>
+          <button data-mjolnir="song-track" data-at={ti} className="plain tname" onClick={() => (app.track = ti)}>
             {tracks[ti].name.toLowerCase()}
           </button>
         )}
@@ -159,20 +161,21 @@ export default function Song() {
         <span className="time">
           {Math.floor(seconds / 60)}:{String(Math.round(seconds % 60)).padStart(2, "0")}
         </span>
-        <button aria-pressed={song?.looping ?? false} onClick={() => act({ type: "set_song_looping", looping: !song?.looping })}>
+        <Toggle name="song-loop" pressed={song?.looping ?? false} onPressed={(looping) => act({ type: "set_song_looping", looping })}>
           loop
-        </button>
-        <button aria-expanded={more} aria-pressed={more} onClick={() => setMore(!more)}>
+        </Toggle>
+        <button data-mjolnir="song-more" aria-expanded={more} aria-pressed={more} onClick={() => setMore(!more)}>
           {tx("edit")}
         </button>
         <span className="grow"></span>
-        <button onClick={() => (app.exporting = true)}>{tx("export")}</button>
+        <button data-mjolnir="song-export" onClick={() => (app.exporting = true)}>{tx("export")}</button>
       </div>
       {more && (
         <div className="tools foot from-right">
           <label className="label">
             fade in
             <select
+              data-mjolnir="song-fade-in"
               value={song?.fade_in ?? 0}
               onChange={(e) => act({ type: "set_song_fades", fade_in: +e.currentTarget.value, fade_out: song?.fade_out ?? 0 })}
             >
@@ -186,6 +189,7 @@ export default function Song() {
           <label className="label">
             fade out
             <select
+              data-mjolnir="song-fade-out"
               value={song?.fade_out ?? 0}
               onChange={(e) => act({ type: "set_song_fades", fade_in: song?.fade_in ?? 0, fade_out: +e.currentTarget.value })}
             >
@@ -197,14 +201,14 @@ export default function Song() {
             </select>
           </label>
           <span className="grow"></span>
-          <button aria-label="zoom out" onClick={() => setBarW(Math.max(10, barW - 6))}>
+          <button data-mjolnir="song-zoom-out" aria-label="zoom out" onClick={() => setBarW(Math.max(10, barW - 6))}>
             −
           </button>
           <span className="label">zoom</span>
-          <button aria-label="zoom in" onClick={() => setBarW(Math.min(76, barW + 6))}>
+          <button data-mjolnir="song-zoom-in" aria-label="zoom in" onClick={() => setBarW(Math.min(76, barW + 6))}>
             +
           </button>
-          <button disabled={!songBars} onClick={() => act({ type: "clear_song" })}>
+          <button data-mjolnir="song-clear" disabled={!songBars} onClick={() => act({ type: "clear_song" })}>
             {tx("clear")}
           </button>
         </div>

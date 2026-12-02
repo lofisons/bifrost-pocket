@@ -128,7 +128,7 @@ export interface Project {
   view: { song_mode: boolean; start_bar: number };
   /** Always sent by the engine; older test fixtures may leave it out (4/4). */
   meter?: Meter;
-  history: { undo: boolean; redo: boolean };
+  history: { undo: boolean; redo: boolean; undo_name?: string | null; redo_name?: string | null };
 }
 export interface TrackStatus {
   active: number | null;
@@ -227,7 +227,7 @@ export type Action =
   | { type: "set_record"; notes: boolean; automation: boolean; quantize: boolean; song: boolean }
   | { type: "undo" }
   | { type: "redo" }
-  | { type: "checkpoint" }
+  | { type: "checkpoint"; name?: string }
   | { type: "set_solo"; track: number; solo: boolean }
   | { type: "set_pan"; track: number; pan: number }
   | { type: "set_humanize"; track: number; amount: number }

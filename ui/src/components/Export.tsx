@@ -2,6 +2,8 @@ import { useEffect, useState } from "react";
 import { tx } from "../lib/i18n";
 // The export sheet: what to bounce, and into which files.
 import { app, exportAudio, type ExportChoice } from "../lib/app";
+import Sheet from "./ui/Sheet";
+import Toggle from "./ui/Toggle";
 import "./Export.css";
 
 export default function Export() {
@@ -14,42 +16,40 @@ export default function Export() {
   const row = (app.project?.scenes[app.section]?.name ?? "").toLowerCase();
 
   return (
-    <div className="veil" data-s="Export" role="presentation" onClick={() => (app.exporting = false)}>
-      <div className="sheet" role="dialog" aria-label="export" tabIndex={-1} onClick={(e) => e.stopPropagation()} onKeyDown={() => {}}>
+    <Sheet name="export" label={tx("export")} part="Export" onClose={() => (app.exporting = false)}>
         <div className="top">
           <span className="title">{tx("export")}</span>
-          <button onClick={() => (app.exporting = false)}>{tx("close")}</button>
+          <button data-mjolnir="export-close" onClick={() => (app.exporting = false)}>{tx("close")}</button>
         </div>
         <div className="line">
           <span className="label">{tx("what")}</span>
-          <button aria-pressed={choice.scope === "song"} disabled={!hasSong} onClick={() => change({ scope: "song" })}>
+          <button data-mjolnir="export-song" aria-pressed={choice.scope === "song"} disabled={!hasSong} onClick={() => change({ scope: "song" })}>
             {tx("the timeline")}
           </button>
-          <button aria-pressed={choice.scope === "row"} onClick={() => change({ scope: "row" })}>
+          <button data-mjolnir="export-row" aria-pressed={choice.scope === "row"} onClick={() => change({ scope: "row" })}>
             {tx("row")} {row} {tx("as a loop")}
           </button>
         </div>
         <div className="line">
           <span className="label">{tx("as")}</span>
-          <button aria-pressed={choice.mix} onClick={() => change({ mix: !choice.mix })}>
+          <Toggle name="export-mix" pressed={choice.mix} onPressed={(mix) => change({ mix })}>
             {tx("the mix")}
-          </button>
-          <button aria-pressed={choice.stems} onClick={() => change({ stems: !choice.stems })}>
+          </Toggle>
+          <Toggle name="export-stems" pressed={choice.stems} onPressed={(stems) => change({ stems })}>
             {tx("one file per track")}
-          </button>
-          <button aria-pressed={choice.midi} onClick={() => change({ midi: !choice.midi })}>
+          </Toggle>
+          <Toggle name="export-midi" pressed={choice.midi} onPressed={(midi) => change({ midi })}>
             midi
-          </button>
+          </Toggle>
         </div>
         <div className="line end">
           <span className="note" role="status">
             {app.busy ? tx("rendering") : tx(app.note) || "24-bit wav, 44.1 kHz"}
           </span>
-          <button disabled={!!app.busy || !(choice.mix || choice.stems || choice.midi)} onClick={() => exportAudio(choice)}>
+          <button data-mjolnir="export-go" disabled={!!app.busy || !(choice.mix || choice.stems || choice.midi)} onClick={() => exportAudio(choice)}>
             {app.busy ? tx("rendering") : tx("export")}
           </button>
         </div>
-      </div>
-    </div>
+    </Sheet>
   );
 }

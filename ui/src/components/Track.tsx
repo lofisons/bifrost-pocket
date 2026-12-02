@@ -40,27 +40,28 @@ export default function Track({ wide = false }: { wide?: boolean }) {
 
   return (
     <>
-      <div className="track from-right" data-s="Track">
+      <div className="track from-right" data-s="Track" data-mjolnir="track">
         {/* one line: the way back, the tracks, the section, and the track's sound */}
         <div className="head">
-          <button className="back" aria-label="back to the loops" onClick={() => (app.open = false)}>
+          <button data-mjolnir="track-back" className="back" aria-label="back to the loops" onClick={() => (app.open = false)}>
             <Icon name="back" />
             <span className="word">loops</span>
           </button>
           <div className="tabs" role="tablist" aria-label="tracks">
             {tracks.map((t, i) => (
-              <button key={i} className="plain tab" role="tab" aria-selected={app.track === i} style={css(trackStyle(t))} onClick={() => selectTrack(i)}>
+              <button data-mjolnir="track-tab" data-at={i} key={i} className="plain tab" role="tab" aria-selected={app.track === i} style={css(trackStyle(t))} onClick={() => selectTrack(i)}>
                 <span className="chip"></span>
                 <span className="tname">{t.name.toLowerCase()}</span>
               </button>
             ))}
           </div>
-          <button className="sec" aria-haspopup="menu" aria-label={`section ${scenes[app.section]?.name ?? ""}`} onClick={sections}>
+          <button data-mjolnir="track-section" className="sec" aria-haspopup="menu" aria-label={`section ${scenes[app.section]?.name ?? ""}`} onClick={sections}>
             <span className="label">{tx("section")}</span>
             {letter(app.section)}
           </button>
           {!wide && (
             <button
+              data-mjolnir="pane-sound"
               className={cx("pane", { on: app.pane === "sound" })}
               role="tab"
               aria-selected={app.pane === "sound"}

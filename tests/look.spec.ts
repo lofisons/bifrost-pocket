@@ -10,14 +10,14 @@ for (const scheme of ["light", "dark"] as const) {
     await page.emulateMedia({ colorScheme: scheme });
     await page.addInitScript(() => localStorage.setItem("mjolnir.welcomed", "1"));
     await page.goto("/");
-    await expect(page.locator(".th .tname").first()).toBeVisible();
+    await expect(page.locator('[data-mjolnir="loops-track-name"]').first()).toBeVisible();
     for (const face of FACES) {
-      if (face === "track") await page.locator(".cell.filled").nth(1).dblclick();
+      if (face === "track") await page.locator('[data-mjolnir="loops-cell"][data-filled]').nth(1).dblclick();
       else if (face === "sound") {
         if (isMobile) await page.getByRole("tab", { name: "sound" }).click();
       } else {
-        if (face === "timeline") await page.locator(".back").click().catch(() => {});
-        await page.locator(".bar .tab", { hasText: new RegExp(`^${face}$`) }).click();
+        if (face === "timeline") await page.locator('[data-mjolnir="track-back"]').click().catch(() => {});
+        await page.locator('[data-mjolnir="face"]', { hasText: new RegExp(`^${face}$`) }).click();
       }
       await page.waitForTimeout(400);
       await page.screenshot({ path: `tests/shots/${info.project.name}-${scheme}-${face}.png` });

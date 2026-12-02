@@ -4,8 +4,9 @@
 //
 // Gestures: a touch on a lane places (`onPlace`); drag a clip to move it, its
 // right edge to change its length, with ctrl or alt to drag a copy; a double
-// click opens it; a touch on the ruler seeks. The wheel scrolls, shift-wheel
-// goes sideways, ctrl-wheel and a pinch zoom on the pointer.
+// click opens it; a touch on the ruler seeks; Escape cancels a drag. The
+// wheel scrolls, shift-wheel goes sideways, ctrl-wheel and a pinch zoom on
+// the pointer.
 //
 // Controlled: bars in, bars out. What is drawn inside a clip is the app's
 // (`children`), and so is each lane's head (`head`).
@@ -43,6 +44,8 @@ export type TimelineProps<C extends TimelineClip = TimelineClip> = {
   /** A drag let go: moved, stretched, or copied (ctrl or alt held). */
   onMove?: (clip: C, to: { start: number; bars: number; copy: boolean }) => void;
   onOpen?: (clip: C) => void;
+  /** What the app hangs on the part as a whole (its name for it). */
+  rootProps?: Record<string, string | undefined>;
   className?: string;
 };
 
@@ -70,6 +73,7 @@ export function Timeline<C extends TimelineClip>({
   onPick,
   onMove,
   onOpen,
+  rootProps,
   className,
 }: TimelineProps<C>) {
   // a finger needs a clip and the ruler at least 40 high
@@ -141,12 +145,25 @@ export function Timeline<C extends TimelineClip>({
     setDrag(null);
     if (d.moved) onMove?.(d.clip, { start: d.start, bars: d.bars, copy: d.copy && d.mode === "move" });
   }
+  // Escape lets a drag go where it started: nothing moves
+  const dragging = !!drag;
+  useEffect(() => {
+    if (!dragging) return;
+    const key = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      e.preventDefault();
+      setDrag(null);
+    };
+    addEventListener("keydown", key, true);
+    return () => removeEventListener("keydown", key, true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [dragging]);
   const view = (c: C) => (drag && drag.clip === c ? { start: drag.start, bars: drag.bars } : { start: c.start, bars: c.bars });
   const at = (e: React.MouseEvent) => Math.max(0, Math.floor((e.clientX - (e.currentTarget as Element).getBoundingClientRect().left) / barW));
   const height = RULER + lanes.length * LANE;
 
   return (
-    <div className={className ? `lofi-timeline ${className}` : "lofi-timeline"} role="group" aria-label={label}>
+    <div {...rootProps} className={className ? `lofi-timeline ${className}` : "lofi-timeline"} role="group" aria-label={label}>
       <div className="lofi-timeline-heads">
         <div className="corner" style={{ height: RULER }}>
           {corner}

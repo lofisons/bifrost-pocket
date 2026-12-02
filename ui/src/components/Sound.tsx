@@ -7,6 +7,8 @@ import { app, act, live, track, setInstrument, selectTrack, sampleFromFile, addS
 import { MACROS, type InstrumentSpec, type ParamSpec } from "../lib/api";
 import { cx } from "../lib/dom";
 import "./Sound.css";
+import Toggle from "./ui/Toggle";
+import List from "./ui/List";
 
 interface Choice {
   label: string;
@@ -183,11 +185,11 @@ export default function Sound() {
   if (!t) return null;
   return (
     <div className="sound" data-s="Sound">
-      <div className="name">{name.toLowerCase()}</div>
+      <div className="name" data-mjolnir="sound-name">{name.toLowerCase()}</div>
 
       <div className="shelves" role="tablist" aria-label="kinds of sound">
         {categories.map((c, i) => (
-          <button key={i} role="tab" aria-selected={shelf === c} onClick={() => setPicked(c)}>
+          <button data-mjolnir="sound-shelf" data-value={c} key={i} role="tab" aria-selected={shelf === c} onClick={() => setPicked(c)}>
             {tx(c)}
           </button>
         ))}
@@ -198,23 +200,23 @@ export default function Sound() {
             <span className="label">{tx("play it")}</span>
             {!drums ? (
               <>
-                <button aria-pressed={mode === "melodic"} onClick={() => setMode("melodic")}>
+                <button data-mjolnir="sample-melodic" aria-pressed={mode === "melodic"} onClick={() => setMode("melodic")}>
                   {tx("across the keys")}
                 </button>
-                <button aria-pressed={mode === "granular"} onClick={() => setMode("granular")}>
+                <button data-mjolnir="sample-granular" aria-pressed={mode === "granular"} onClick={() => setMode("granular")}>
                   {tx("as grains")}
                 </button>
               </>
             ) : (
-              <button aria-pressed={mode === "kit"} onClick={() => setMode("kit")}>
+              <button data-mjolnir="sample-kit" aria-pressed={mode === "kit"} onClick={() => setMode("kit")}>
                 {tx("sliced on the pads")}
               </button>
             )}
           </div>
           <div className="tools">
-            <button onClick={() => sampleFromFile(mode, app.track)}>{tx("from a file")}</button>
+            <button data-mjolnir="sample-file" onClick={() => sampleFromFile(mode, app.track)}>{tx("from a file")}</button>
             {canRecord && (
-              <button className="lit" aria-pressed={!!taking} onClick={recordToggle}>
+              <button data-mjolnir="sample-record" className="lit" aria-pressed={!!taking} onClick={recordToggle}>
                 <span className={cx("led", { rd: !!taking, blink: !!taking })}></span>
                 {taking ? tx("stop and keep") : tx("record the microphone")}
               </button>
@@ -223,15 +225,17 @@ export default function Sound() {
           <span className="label">{tx("up to twenty seconds; it replaces this track's sound")}</span>
         </div>
       ) : (
-        <div className="shelf" role="listbox" aria-label="sounds">
-          {choices
-            .filter((c) => c.category === shelf)
-            .map((c, i) => (
-              <button key={i} role="option" aria-selected={c.label === name} onClick={() => choose(c)}>
-                {c.label.toLowerCase()}
-              </button>
-            ))}
-        </div>
+        <List
+          name="sound-choice"
+          className="shelf"
+          label={tx("sounds")}
+          items={choices.filter((c) => c.category === shelf).map((c) => ({ value: c.label, label: c.label.toLowerCase() }))}
+          value={choices.some((c) => c.category === shelf && c.label === name) ? name : null}
+          onPick={(label) => {
+            const c = choices.find((c) => c.category === shelf && c.label === label);
+            if (c) choose(c);
+          }}
+        />
       )}
 
       <div className="knobs">
@@ -253,6 +257,7 @@ export default function Sound() {
 
       <div className="tools">
         <input
+          data-mjolnir="track-name"
           type="text"
           className="tname"
           aria-label="name of the track"
@@ -260,12 +265,12 @@ export default function Sound() {
           defaultValue={t.name}
           ref={nameRef}
         />
-        <button aria-pressed={t.mute} onClick={() => act({ type: "set_mute", track: app.track, mute: !t.mute })}>
+        <Toggle name="track-mute" pressed={t.mute} onPressed={(mute) => act({ type: "set_mute", track: app.track, mute })}>
           mute
-        </button>
-        <button aria-pressed={t.solo} onClick={() => act({ type: "set_solo", track: app.track, solo: !t.solo })}>
+        </Toggle>
+        <Toggle name="track-solo" pressed={t.solo} onPressed={(solo) => act({ type: "set_solo", track: app.track, solo })}>
           solo
-        </button>
+        </Toggle>
 
         <Knob
           size={28}
@@ -278,14 +283,14 @@ export default function Sound() {
           }}
         />
         <span className="grow"></span>
-        <button disabled={(app.project?.tracks.length ?? 0) < 2} onClick={removeTrack}>
+        <button data-mjolnir="track-remove" disabled={(app.project?.tracks.length ?? 0) < 2} onClick={removeTrack}>
           {tx("remove track")}
         </button>
       </div>
 
       {!designed && openable ? (
         <div className="tools">
-          <button onClick={() => act({ type: "design_sound", track: app.track })}>{tx("open the sound")}</button>
+          <button data-mjolnir="sound-design" onClick={() => act({ type: "design_sound", track: app.track })}>{tx("open the sound")}</button>
         </div>
       ) : patch ? (
         <>
@@ -296,7 +301,7 @@ export default function Sound() {
           )}
           {groups.map((g, gi) => (
             <section key={gi}>
-              <div className="group">{g.name.toLowerCase()}</div>
+              <div className="group" data-mjolnir="sound-group">{g.name.toLowerCase()}</div>
               <div className="knobs small">
                 {g.params.map((p, pi) => {
                   const v = patch[p.key] ?? p.min;
@@ -308,7 +313,7 @@ export default function Sound() {
                       label={p.label.toLowerCase()}
                       format={(n) => words(p, denorm(p, n))}
                       name={`sound-param-${p.key}`}
-                      onstart={() => void act({ type: "checkpoint" })}
+                      onstart={() => void act({ type: "checkpoint", name: p.label.toLowerCase() })}
                       onchange={(n) => turn(p, n)}
                     />
                   );

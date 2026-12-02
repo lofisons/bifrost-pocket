@@ -16,31 +16,31 @@ export default function LoopTools() {
       <span className="group end" data-s="LoopTools">
         <span className="label">bars</span>
         {[1, 2, 4, 8].map((b, i) => (
-          <button key={i} className="mini" aria-pressed={bars === b} onClick={() => setBars(b)}>
+          <button data-mjolnir="loop-bars" data-at={b} key={i} className="mini" aria-pressed={bars === b} onClick={() => setBars(b)}>
             {b}
           </button>
         ))}
-        <button className="mini" aria-expanded={more} aria-pressed={more} onClick={() => setMore(!more)}>
+        <button data-mjolnir="loop-tools-more" className="mini" aria-expanded={more} aria-pressed={more} onClick={() => setMore(!more)}>
           loop
         </button>
       </span>
       {more && (
         <span className="group wide from-right" data-s="LoopTools">
-          <button className="mini" disabled={!pat} aria-pressed={copied} onClick={() => (app.clip = { track: app.track, slot: app.section })}>
+          <button data-mjolnir="loop-copy" className="mini" disabled={!pat} aria-pressed={copied} onClick={() => (app.clip = { track: app.track, slot: app.section })}>
             {copied ? tx("copied") : tx("copy")}
           </button>
-          <button className="mini" disabled={!app.clip || copied} onClick={pasteLoop}>
+          <button data-mjolnir="loop-paste" className="mini" disabled={!app.clip || copied} onClick={pasteLoop}>
             {tx("paste")}
           </button>
-          <button className="mini" disabled={!pat} onClick={() => act({ type: "quantize", track: app.track, slot: app.section })}>
+          <button data-mjolnir="loop-snap" className="mini" disabled={!pat} onClick={() => act({ type: "quantize", track: app.track, slot: app.section })}>
             {tx("snap")}
           </button>
           {!!pat?.automation.length && (
-            <button className="mini" onClick={() => act({ type: "clear_automation", track: app.track, slot: app.section, param: null })}>
+            <button data-mjolnir="loop-forget-moves" className="mini" onClick={() => act({ type: "clear_automation", track: app.track, slot: app.section, param: null })}>
               {tx("forget knob moves")}
             </button>
           )}
-          <button className="mini" disabled={!pat} onClick={() => act({ type: "delete_pattern", track: app.track, slot: app.section })}>
+          <button data-mjolnir="loop-clear" className="mini" disabled={!pat} onClick={() => act({ type: "delete_pattern", track: app.track, slot: app.section })}>
             {tx("clear")}
           </button>
         </span>

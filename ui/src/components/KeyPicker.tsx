@@ -16,14 +16,14 @@ export default function KeyPicker() {
     <div className="key" data-s="KeyPicker">
       <div className="roots" role="group" aria-label="root">
         {NOTE_NAMES.map((n, i) => (
-          <button key={i} aria-pressed={scale.root === i} onClick={() => set(i, scale.kind)}>
+          <button data-mjolnir="key-root" data-at={i} key={i} aria-pressed={scale.root === i} onClick={() => set(i, scale.kind)}>
             {n}
           </button>
         ))}
       </div>
       <div className="kinds" role="group" aria-label="scale">
         {kinds.map((k, i) => (
-          <button key={i} aria-pressed={scale.kind === k.id} onClick={() => set(scale.root, k.id)}>
+          <button data-mjolnir="key-kind" data-at={k.id} key={i} aria-pressed={scale.kind === k.id} onClick={() => set(scale.root, k.id)}>
             {k.label.toLowerCase()}
           </button>
         ))}

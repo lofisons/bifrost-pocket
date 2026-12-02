@@ -135,6 +135,11 @@ pub struct Controller {
     recording_at: Option<u32>,
     undo_stack: Vec<Project>,
     redo_stack: Vec<Project>,
+    /// What each undo (redo) step was, beside it: the status line says it.
+    undo_names: Vec<String>,
+    redo_names: Vec<String>,
+    /// The name the next checkpoint takes (the action about to run).
+    pub step_name: String,
     pub(crate) midi: crate::midi::MidiState,
     metronome: bool,
     note_onset: u64,
@@ -221,6 +226,9 @@ impl Controller {
             recording_at: None,
             undo_stack: Vec::new(),
             redo_stack: Vec::new(),
+            undo_names: Vec::new(),
+            redo_names: Vec::new(),
+            step_name: String::new(),
             midi: Default::default(),
             metronome: false,
             note_onset: 0,
@@ -284,6 +292,8 @@ impl Controller {
         self.midi_reset();
         self.undo_stack.clear();
         self.redo_stack.clear();
+        self.undo_names.clear();
+        self.redo_names.clear();
         self.start_bar = 0;
         self.send(Command::Seek { tick: 0.0 });
         self.insert_all_tracks();
@@ -312,10 +322,13 @@ impl Controller {
             return;
         }
         self.undo_stack.push(self.project.clone());
+        self.undo_names.push(self.step_name.clone());
         if self.undo_stack.len() > UNDO_DEPTH {
             self.undo_stack.remove(0);
+            self.undo_names.remove(0);
         }
         self.redo_stack.clear();
+        self.redo_names.clear();
     }
 
     /// Forget the last checkpoint when nothing changed after it (an action
@@ -324,7 +337,17 @@ impl Controller {
     pub fn settle(&mut self) {
         if self.undo_stack.last() == Some(&self.project) {
             self.undo_stack.pop();
+            self.undo_names.pop();
         }
+    }
+
+    /// What an undo (a redo) would take back (bring back): the action's name.
+    pub fn undo_name(&self) -> Option<&str> {
+        self.undo_names.last().map(String::as_str)
+    }
+
+    pub fn redo_name(&self) -> Option<&str> {
+        self.redo_names.last().map(String::as_str)
     }
 
     pub fn can_undo(&self) -> bool {
@@ -337,16 +360,20 @@ impl Controller {
 
     pub fn undo(&mut self) -> Result<(), String> {
         let prev = self.undo_stack.pop().ok_or("nothing to undo")?;
+        let name = self.undo_names.pop().unwrap_or_default();
         let current = std::mem::replace(&mut self.project, prev);
         self.redo_stack.push(current.clone());
+        self.redo_names.push(name);
         self.restore(current);
         Ok(())
     }
 
     pub fn redo(&mut self) -> Result<(), String> {
         let next = self.redo_stack.pop().ok_or("nothing to redo")?;
+        let name = self.redo_names.pop().unwrap_or_default();
         let current = std::mem::replace(&mut self.project, next);
         self.undo_stack.push(current.clone());
+        self.undo_names.push(name);
         self.restore(current);
         Ok(())
     }

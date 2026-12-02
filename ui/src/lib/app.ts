@@ -11,6 +11,7 @@ import { connected as connectedMidi, heard as heardMidi, loadLayouts } from "./c
 import { TICKS_PER_STEP, barTicks } from "./api";
 import * as engine from "./engine";
 import * as library from "./library";
+import { tx } from "./i18n";
 import { reactive, streaming } from "./store";
 
 export type Face = "loops" | "song" | "mix" | "set";
@@ -37,6 +38,8 @@ export const app = reactive({
   pads: [] as PadInfo[],
   /** The last thing that went wrong, for the status line. */
   note: "",
+  /** What was just done that the screen does not show (an undo): said for a moment. */
+  said: "",
   /** How a melodic track is played on screen. */
   surface: "keys" as "keys" | "pads",
   /** Length of a note written in the roll, in sixteenths. */
@@ -101,6 +104,22 @@ export async function act<T = unknown>(action: Action): Promise<T | undefined> {
     app.note = String(e);
     return undefined;
   }
+}
+
+let saidTimer: ReturnType<typeof setTimeout> | undefined;
+/** Say something on the status line for a moment. */
+export function say(words: string): void {
+  app.said = words;
+  clearTimeout(saidTimer);
+  saidTimer = setTimeout(() => (app.said = ""), 2600);
+}
+
+/** Undo (redo) one step and say what it took back (brought back): "undid · move note". */
+export async function undo(redo = false): Promise<void> {
+  const h = app.project?.history;
+  const name = redo ? h?.redo_name : h?.undo_name;
+  await act({ type: redo ? "redo" : "undo" });
+  if (name && !app.note) say(`${tx(redo ? "redid" : "undid")} · ${tx(name.replace(/_/g, " "))}`);
 }
 
 /** Bounce the song and each track off the audio path and say what to fix. */

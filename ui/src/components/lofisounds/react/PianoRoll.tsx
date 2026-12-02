@@ -6,8 +6,9 @@
 // Gestures: a touch that stays put on empty space writes (a finger that
 // travels is scrolling, and writes nothing); drag a note to move it, its
 // right edge to stretch it; a touch picks it; a double click removes it;
-// drag a bar in the velocity lane to set the note's strength. The wheel
-// scrolls, shift-wheel goes sideways, ctrl-wheel and a pinch zoom time.
+// drag a bar in the velocity lane to set the note's strength; Escape
+// cancels a drag. The wheel scrolls, shift-wheel goes sideways, ctrl-wheel
+// and a pinch zoom time.
 //
 // Controlled: times are in steps (a sixteenth, 4 to a beat); the roll calls
 // back with what was done and draws what it is given.
@@ -48,6 +49,8 @@ export type PianoRollProps<N extends RollNote = RollNote> = {
   onRemove?: (note: N) => void;
   /** A velocity bar let go. */
   onVelocity?: (note: N, velocity: number) => void;
+  /** What the app hangs on the part as a whole (its name for it). */
+  rootProps?: Record<string, string | undefined>;
   className?: string;
   style?: React.CSSProperties;
 };
@@ -77,6 +80,7 @@ export function PianoRoll<N extends RollNote>({
   onMove,
   onRemove,
   onVelocity,
+  rootProps,
   className,
   style,
 }: PianoRollProps<N>) {
@@ -221,13 +225,26 @@ export function PianoRoll<N extends RollNote>({
     if (d.mode === "velocity") onVelocity?.(d.note, d.velocity);
     else onMove?.(d.note, { start: d.start, length: d.length, pitch: d.pitch });
   }
+  // Escape lets a drag go where it started: nothing moves
+  const dragging = !!drag;
+  useEffect(() => {
+    if (!dragging) return;
+    const key = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      e.preventDefault();
+      dragRef.current = null;
+      redraw();
+    };
+    addEventListener("keydown", key, true);
+    return () => removeEventListener("keydown", key, true);
+  }, [dragging]);
   const shown = (n: N) => (drag && drag.note === n ? { ...n, start: drag.start, length: drag.length, pitch: drag.pitch, velocity: drag.velocity } : n);
 
   const beat = stepW * stepsPerBeat;
   const bar = beat * beatsPerBar;
   const height = rows.length * ROW;
   return (
-    <div className={className ? `lofi-roll ${className}` : "lofi-roll"} style={style}>
+    <div {...rootProps} className={className ? `lofi-roll ${className}` : "lofi-roll"} style={style}>
       <div
         className="lofi-roll-scroll"
         ref={box}

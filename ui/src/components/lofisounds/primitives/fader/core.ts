@@ -379,6 +379,7 @@ export const fader: FaderPrimitive = definePrimitive({
             : event.clientX - (grip.left + grip.width / 2);
         }
         let value = displayed(current);
+        const from = value;
         // Whether the gesture set a value, even one it later came back from.
         let changed = false;
         let moved = false;
@@ -398,9 +399,16 @@ export const fader: FaderPrimitive = definePrimitive({
         }
         context.store.set({ dragging: true } as never);
         gestures.start(control, event, null, {
-          onEnd: (end) => {
+          onEnd: (end, _data, _canceled, escaped) => {
             box.stop();
             context.store.set({ dragging: false, draft: null } as never);
+            if (escaped) {
+              // Escape: the fader goes back to where the press found it
+              if (changed) {
+                setAtOnce(from, "drag", end);
+              }
+              return;
+            }
             if (changed) {
               commit(value, moved ? "drag" : "track-press", end);
             }

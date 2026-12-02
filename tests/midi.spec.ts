@@ -13,7 +13,7 @@ test.beforeEach(async ({ page }) => {
     (navigator as unknown as Record<string, unknown>).requestMIDIAccess = async () => ({ inputs, onstatechange: null });
   });
   await page.goto("/");
-  await expect(page.locator(".th .tname").first()).toBeVisible();
+  await expect(page.locator('[data-mjolnir="loops-track-name"]').first()).toBeVisible();
 });
 
 const midi = (page: Page, name: string, bytes: number[]) => page.evaluate(([n, b]) => (window as unknown as { __midi: (n: string, b: number[]) => void }).__midi(n as string, b as number[]), [name, bytes] as const);
@@ -25,13 +25,13 @@ async function learn(page: Page, part: ReturnType<Page["locator"]>) {
 }
 
 test("a knob is learned, takes over without a jump, and is still learned after a restart", async ({ page, isMobile }) => {
-  await page.locator(".bar .tab", { hasText: /^mix$/ }).click();
+  await page.locator('[data-mjolnir="face"]', { hasText: /^mix$/ }).click();
   // on a phone a strip's knobs are one touch further in
   if (isMobile) await page.getByRole("button", { name: /: pan, room, echo$/ }).first().click();
   const before = Number(await pan(page).getAttribute("data-value"));
   await learn(page, pan(page));
   await midi(page, "Knobs One", [0xb0, 21, 10]);
-  await expect(page.locator(".sentence")).toContainText("strip-pan");
+  await expect(page.locator('[data-mjolnir="status-sentence"]')).toContainText("strip-pan");
   // far below the value on screen: nothing moves yet
   await midi(page, "Knobs One", [0xb0, 21, 20]);
   expect(Number(await pan(page).getAttribute("data-value"))).toBeCloseTo(before, 2);
@@ -40,9 +40,9 @@ test("a knob is learned, takes over without a jump, and is still learned after a
   await midi(page, "Knobs One", [0xb0, 21, 100]);
   await expect.poll(async () => Number(await pan(page).getAttribute("data-value"))).toBeGreaterThan(0.75);
   await page.reload();
-  await expect(page.locator(".th .tname").first()).toBeVisible();
-  await page.locator(".bar .tab", { hasText: /^mix$/ }).click();
-  await page.locator(".bar .tab", { hasText: /^set$/ }).click();
+  await expect(page.locator('[data-mjolnir="loops-track-name"]').first()).toBeVisible();
+  await page.locator('[data-mjolnir="face"]', { hasText: /^mix$/ }).click();
+  await page.locator('[data-mjolnir="face"]', { hasText: /^set$/ }).click();
   await expect(page.locator('[data-mjolnir="controller"]', { hasText: "knobs one" })).toContainText("1 learned");
   // the other controller learned nothing: its CC 21 goes on to the engine
   await expect(page.locator('[data-mjolnir="controller"]', { hasText: "pads two" })).toContainText("0 learned");
@@ -58,6 +58,6 @@ test("a note learned onto play starts and stops the song", async ({ page }) => {
   await midi(page, "Pads Two", [0x99, 40, 100]);
   await expect.poll(playing).toBe(false);
   // the same note from the other controller is not bound there
-  await page.locator(".bar .tab", { hasText: /^set$/ }).click();
+  await page.locator('[data-mjolnir="face"]', { hasText: /^set$/ }).click();
   await expect(page.locator('[data-mjolnir="controller"]', { hasText: "knobs one" })).toContainText("0 learned");
 });

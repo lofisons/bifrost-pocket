@@ -18,11 +18,13 @@ export type StepLanesProps = {
   onPick?: (lane: number, step: number) => void;
   onLaneDown?: (lane: number) => void;
   onLaneUp?: (lane: number) => void;
+  /** What the app hangs on the part as a whole (its name for it). */
+  rootProps?: Record<string, string | undefined>;
   className?: string;
   children?: React.ReactNode;
 };
 
-export function StepLanes({ lanes, steps = 16, stepsPerBeat = 4, playhead = -1, isPicked = () => false, label = "steps", onToggle, onPick, onLaneDown, onLaneUp, className, children }: StepLanesProps) {
+export function StepLanes({ lanes, steps = 16, stepsPerBeat = 4, playhead = -1, isPicked = () => false, label = "steps", onToggle, onPick, onLaneDown, onLaneUp, rootProps, className, children }: StepLanesProps) {
   const pressing = useRef<ReturnType<typeof setTimeout> | null>(null);
   const picked = useRef(false);
   const cancel = () => {
@@ -30,7 +32,7 @@ export function StepLanes({ lanes, steps = 16, stepsPerBeat = 4, playhead = -1, 
     pressing.current = null;
   };
   return (
-    <div className={className ? `lofi-steps ${className}` : "lofi-steps"} role="group" aria-label={label} style={{ "--steps": steps } as React.CSSProperties}>
+    <div {...rootProps} className={className ? `lofi-steps ${className}` : "lofi-steps"} role="group" aria-label={label} style={{ "--steps": steps } as React.CSSProperties}>
       {lanes.map((lane, l) => (
         <div className="lane" key={l}>
           <button
