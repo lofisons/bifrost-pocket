@@ -4,7 +4,7 @@
 
 A layout for the M-VAVE FM-1 running Sloop ships in `ui/src/lib/controllers/`, made only from what the device sends: read its public MIDI documentation (the FM-1 custom firmware hub's protocol notes, Sloop's own manual), never its source (ADR 0005). Write here what could be verified without the hardware, and a checklist for the owner, who has one.
 
-**Blocked by:** 06
+**Blocked by:** 06a
 
 **Status:** ready-for-agent
 

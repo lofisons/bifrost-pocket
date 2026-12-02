@@ -5,7 +5,7 @@
   import Play from "./Play.svelte";
   import Melodic from "./Melodic.svelte";
   import Sound from "./Sound.svelte";
-  import Menu, { type MenuItem } from "./Menu.svelte";
+  import Menu, { type MenuItem } from "./kit/Menu.svelte";
   import { app, selectTrack, selectSection, trackStyle, track } from "../lib/app.svelte";
 
   let { wide = false }: { wide?: boolean } = $props();

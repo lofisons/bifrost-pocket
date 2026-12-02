@@ -6,7 +6,7 @@
   // play, so one click steps in.
   import { app, act, selectSection, selectTrack, openCell, toggleCell, startCell, sounding, playRow, playing, pattern, pasteLoop, trackStyle } from "../lib/app.svelte";
   import NotePreview from "./NotePreview.svelte";
-  import Menu, { type MenuItem } from "./Menu.svelte";
+  import Menu, { type MenuItem } from "./kit/Menu.svelte";
   import { hold } from "../lib/hold";
 
   const tracks = $derived(app.project?.tracks ?? []);

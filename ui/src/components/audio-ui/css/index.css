@@ -1,0 +1,7 @@
+/* audio/ui's sheets, lyra style: one per part in the app. */
+@import "./knob.css";
+@import "./fader.css";
+@import "./meter.css";
+@import "./xypad.css";
+@import "./envelope.css";
+@import "./plot.css";

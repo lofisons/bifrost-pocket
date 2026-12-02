@@ -21,7 +21,7 @@ async function measure(page: Page) {
       return r;
     };
     const name = (e: Element) => `${e.tagName.toLowerCase()}.${[...e.classList].join(".")}[${e.getAttribute("aria-label") ?? e.textContent?.trim().slice(0, 16)}]`;
-    for (const e of document.querySelectorAll("button, [role=button], [role=slider], input, select, a[href], [role=tab], [role=option], [role=menuitem]")) {
+    for (const e of document.querySelectorAll("button, [role=button], [role=slider], input:not([type=range]), select, a[href], [role=tab], [role=option], [role=menuitem], [data-slot=knob], [data-slot=fader]")) {
       // a note in the roll is as high as the roll's row: the roll is a surface with a scale of its own
       if (e.closest(".roll")) continue;
       const r = seen(e);

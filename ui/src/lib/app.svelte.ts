@@ -3,6 +3,7 @@
 
 import type { Action, Info, PadInfo, Pattern, Project, Status, Track } from "./api";
 import { bandCss, trackHue } from "./bands";
+import { pushLevels } from "./meters";
 import { TICKS_PER_STEP, barTicks } from "./api";
 import * as engine from "./engine";
 import * as library from "./library";
@@ -161,6 +162,7 @@ export async function start(): Promise<void> {
       app.awake = true;
       signal.scope = scope;
       signal.level = s.master_level;
+      pushLevels(s.tracks.map((t) => t.level), s.master_level);
       if (s.revision !== revision) {
         revision = s.revision;
         void engine.call<Project>({ type: "get_project" }).then(adopt);

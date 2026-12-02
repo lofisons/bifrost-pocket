@@ -6,7 +6,7 @@ One wheel scheme for the roll and the timeline (wheel scrolls; ctrl wheel zooms 
 
 Then look at everything: every face and sheet, at 360, 412, 1280, 1440 and 1920 wide, light and dark, and fix what reads in one and not the other.
 
-**Blocked by:** 06
+**Blocked by:** 06a
 
 **Status:** ready-for-agent
 

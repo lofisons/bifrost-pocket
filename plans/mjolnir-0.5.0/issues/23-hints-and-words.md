@@ -4,7 +4,7 @@
 
 `ui/src/lib/hints.ts` holds a hint per `data-mjolnir` name, in English and Spanish, with the musician's term and the key binding where there is one. The status line at the foot shows it on hover; `?` at the foot turns on hint mode for touch, where a touch shows the hint and does nothing else. The help sheet gains the nine words; it keeps the key bindings.
 
-**Blocked by:** 06, 07
+**Blocked by:** 06b, 07
 
 **Status:** ready-for-agent
 

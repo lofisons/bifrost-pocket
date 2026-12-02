@@ -6,7 +6,7 @@
 
 Every change is the track's: saved in the project, one step of undo per gesture. *keep as…* saves the state under a name in the app's storage (and, on a desktop, as a file in the library folder); *yours* lists them; a kept sound can be renamed and removed.
 
-**Blocked by:** 10, 06
+**Blocked by:** 10, 06a
 
 **Status:** ready-for-agent
 

@@ -2,10 +2,11 @@
   // The mix face: every track's level, place, and how much of it goes to the
   // echo and to the room; then the master: the room itself, the pump, and
   // the tape.
-  import Knob from "./Knob.svelte";
-  import Fader from "./Fader.svelte";
+  import Knob from "./kit/Knob.svelte";
+  import Fader from "./kit/Fader.svelte";
   import { app, act, live, openCell, trackStyle } from "../lib/app.svelte";
   import type { MacroParam } from "../lib/api";
+  import { masterMeter, trackMeter } from "../lib/meters";
 
   const tracks = $derived(app.project?.tracks ?? []);
   const p = $derived(app.project);
@@ -42,7 +43,8 @@
             value={shown(i, M.volume)}
             label="{t.name} level"
             reset={0.8}
-            level={(app.status?.tracks[i]?.level ?? 0) * 1.6}
+            meter={trackMeter(i)}
+            name="strip-level"
             onstart={() => touch(i, "volume", true)}
             onchange={(v) => macro(i, "volume", M.volume, v)}
             onend={() => touch(i, "volume", false)}
@@ -54,7 +56,10 @@
             value={(t.pan + 1) / 2}
             label="pan"
             reset={0.5}
-            text={Math.abs(t.pan) < 0.02 ? "centre" : `${Math.round(Math.abs(t.pan) * 100)} ${t.pan < 0 ? "left" : "right"}`}
+            bipolar
+            range={[-100, 100]}
+            name="strip-pan"
+            format={(v) => (Math.abs(v * 2 - 1) < 0.02 ? "centre" : `${Math.round(Math.abs(v * 2 - 1) * 100)} ${v < 0.5 ? "left" : "right"}`)}
             onchange={(v) => {
               t.pan = v * 2 - 1;
               live({ type: "set_pan", track: i, pan: t.pan });
@@ -99,7 +104,8 @@
           value={p.master.volume}
           label="master level"
           reset={0.8}
-          level={(app.status?.master_level ?? 0) * 1.1}
+          meter={masterMeter()}
+          name="master-level"
           onchange={(v) => master("volume", v)}
         />
       </div>

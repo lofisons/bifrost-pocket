@@ -1,4 +1,5 @@
 import { mount } from "svelte";
+import "./components/audio-ui/css/index.css";
 import "./app.css";
 import App from "./App.svelte";
 

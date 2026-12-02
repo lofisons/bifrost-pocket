@@ -2,7 +2,7 @@
   import { tx, lang, setLang } from "../lib/i18n.svelte";
   // The set face: the sets kept in this browser, this set's name, tempo and
   // key, how recording behaves, and this device.
-  import Knob from "./Knob.svelte";
+  import Knob from "./kit/Knob.svelte";
   import { tapTempo,
     app,
     act,
@@ -101,7 +101,8 @@
         <Knob
           value={bpmNorm(p.bpm)}
           label="tempo"
-          text="{Math.round(p.bpm)} bpm"
+          range={[BPM[0], BPM[1]]}
+          format={(v) => `${Math.round(BPM[0] + v * (BPM[1] - BPM[0]))} bpm`}
           reset={bpmNorm(84)}
           onstart={() => void act({ type: "checkpoint" })}
           onchange={(v) => {

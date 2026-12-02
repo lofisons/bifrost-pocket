@@ -2,7 +2,7 @@
   import { tx } from "../lib/i18n.svelte";
   // The note that is picked: how hard it is played, how often it sounds, how
   // many times it strikes.
-  import Knob from "./Knob.svelte";
+  import Knob from "./kit/Knob.svelte";
   import { app, act, pattern } from "../lib/app.svelte";
   import { noteName, type Note } from "../lib/api";
 
@@ -48,7 +48,7 @@
       value={(shown.chance ?? 100) / 100}
       label={tx("chance")}
       reset={1}
-      text="{shown.chance ?? 100} %"
+      format={(v) => `${Math.max(5, Math.round(v * 20) * 5)} %`}
       onchange={(v) => turn({ chance: Math.max(5, Math.round(v * 20) * 5) })}
       onend={commit}
     />
@@ -57,7 +57,7 @@
       value={((shown.repeat ?? 1) - 1) / 3}
       label={tx("repeat")}
       reset={0}
-      text="× {shown.repeat ?? 1}"
+      format={(v) => `× ${1 + Math.round(v * 3)}`}
       onchange={(v) => turn({ repeat: 1 + Math.round(v * 3) })}
       onend={commit}
     />

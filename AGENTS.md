@@ -14,7 +14,7 @@ The plan is written; little of it is built. Where this file describes how the ap
 
 The interface is drawn with audio/ui (https://www.audio-ui.dev) in Svelte. Before using audio/ui, follow the audio-ui skill (`.agents/skills/audio-ui`, with `design` and `web-audio` beside it), and read https://www.audio-ui.dev/llms.txt. A component's page is https://www.audio-ui.dev/docs/components/base/<name>, and every docs page is also served as markdown (replace `/docs` with `/llm`).
 
-- Components are copied in with audio/ui's CLI, as Svelte primitives and styled elements: `npx @audio-ui/cli add <name>`. They land in `ui/src/components/audio-ui/` (audio parts) and `ui/src/components/ui/` (keys, sheets, menus, on ui-sdk's Svelte package), and are ours to edit. Their look is the lyra style's plain CSS, copied into the app. There is no Tailwind here.
+- Components are copied in as Svelte primitives and styled elements with `node tools/audio-ui.mjs <name>` (what audio/ui's CLI, `npx @audio-ui/cli add <name>`, does: it reads the registry and writes the files). They land in `ui/src/components/audio-ui/` (audio parts) and `ui/src/components/ui/` (keys, sheets, menus, on ui-sdk's Svelte package), and are ours to edit. Their look is the lyra style's plain CSS, copied into the app. There is no Tailwind here.
 - The theme is the preset `b3XobEmJ46` (lyra, neutral, Geist Mono with Geist for headings, Remix icons), as tokens in the one global sheet, `ui/src/app.css`. Colours are the theme's tokens and audio/ui's, or the app's bands (`ui/src/lib/bands.ts`): never a raw colour.
 - Before using ui-sdk itself, follow the ui-sdk skill.
 - Mjolnir's own parts carry `data-mjolnir` attributes, which styles, hints, lessons and tests select on: keep them when a part is replaced.

@@ -2,7 +2,7 @@
   import { tx } from "../lib/i18n.svelte";
   // The sound face: which sound, its seven macros, and, once opened, every
   // part of the synth as a knob.
-  import Knob from "./Knob.svelte";
+  import Knob from "./kit/Knob.svelte";
   import { app, act, live, track, setInstrument, selectTrack, sampleFromFile, addSample, engine } from "../lib/app.svelte";
   import { MACROS, type InstrumentSpec, type ParamSpec } from "../lib/api";
 
@@ -270,7 +270,8 @@
                 size={36}
                 value={norm(p, v)}
                 label={p.label.toLowerCase()}
-                text={words(p, v)}
+                format={(n) => words(p, denorm(p, n))}
+                name="sound-param-{p.key}"
                 onstart={() => void act({ type: "checkpoint" })}
                 onchange={(n) => turn(p, n)}
               />

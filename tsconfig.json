@@ -2,13 +2,15 @@
   "extends": "@tsconfig/svelte/tsconfig.json",
   "compilerOptions": {
     "target": "ES2022",
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
     "module": "ESNext",
     "moduleResolution": "bundler",
     "strict": true,
     "skipLibCheck": true,
     "noEmit": true,
     "verbatimModuleSyntax": true,
-    "types": ["svelte"]
+    "types": ["svelte"],
+    "paths": { "$lib/*": ["./ui/src/*"] }
   },
   "include": ["ui/src/**/*.ts", "ui/src/**/*.svelte"]
 }
