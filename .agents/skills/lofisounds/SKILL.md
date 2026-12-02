@@ -27,9 +27,9 @@ the app. Then write the `AGENTS.md` block of `docs/02-agents.md` into the app.
 
 | Module | Interface | What it hides |
 |---|---|---|
-| `core/geometry.ts` | `knob(size, fraction, anchor)`, `knobSize`, `levelShare(db)`, `levelMarks`, `dbTaper(k)`, `dbText`, `keyboard(low, octaves)`, `blackKey`, `strike`, `rollStep`, `rollNote`, `rulerMarks`, `barBeat`, `padPlace`, `tuning(cents)`, `hertz`, `ease`, `trigger` | every number the look is drawn from: tested once, shared by every adapter |
+| `core/geometry.ts` | `knob(size, fraction, anchor)`, `knobSize`, `levelShare(db)`, `levelMarks`, `dbTaper(k)`, `dbText`, `keyboard(low, octaves)`, `blackKey`, `strike`, `rollStep`, `rollNote`, `rulerMarks`, `barBeat`, `padPlace`, `tuning(cents)`, `hertz`, `ease`, `trigger`, `transportLeds`, `clock`, `position` | every number the look is drawn from: tested once, shared by every adapter |
 | `primitives/` | the headless `Knob`, `Fader` parts (`Root`, `Control`, `Thumb`, `Value`…) | pointer and touch, wheel, keys, scales, reset, typed values, ARIA, change vs commit, Escape to let a drag go back |
-| `react/` (React on `@ui-sdk/react`) | `<Knob value onValueChange onValueCommitted label …>`, `<Fader … taper level>`, `<Level source>`, `<Icon name>`, `<Keys>`, `<PianoRoll>`, `<Timeline>`, `<Pads>`, `<StepLanes>`, `<Tuner>`, `<Scope>` | the joining of the two: a component is small to use and deep inside |
+| `react/` (React on `@ui-sdk/react`) | `<Knob value onValueChange onValueCommitted label …>`, `<Fader … taper level>`, `<Level source>`, `<Icon name>`, `<Keys>`, `<PianoRoll>`, `<Timeline>`, `<Pads>`, `<StepLanes>`, `<Tuner>`, `<Scope>`, `<Transport>`, `<Readout>` | the joining of the two: a component is small to use and deep inside |
 
 An app copies lofisounds in (`node tools/lofisounds.mjs <checkout>`) and owns
 the copy. It wraps each part once in its own `kit/` (Mjolnir's
@@ -75,13 +75,13 @@ any of them, or on a knob or a fader, goes back where it started on Escape.
 | an EQ or filter curve | plot | proposed |
 | a recording to cut | waveform with handles | proposed |
 | how the song's bands sit | spectrum | proposed |
-| numbers on a screen | readout (LCD) | proposed |
+| numbers on a screen | readout (LCD) · `Readout` | in the library |
 | a number typed or dragged (tempo, swing, bars) | number box | proposed |
 | a master's left and right, a compressor's reduction | stereo meter · gain reduction | proposed |
 | each note's velocity, a setting drawn over time | velocity and automation lanes | proposed |
 | drums by hand and by step | `Pads` · `StepLanes` | in the library |
 | an effect | device panel; a track's effects as a chain | proposed |
-| play, stop, record, loop | transport | proposed |
+| play, stop, record, loop | transport · `Transport` | in the library |
 
 ## Not here (yet)
 

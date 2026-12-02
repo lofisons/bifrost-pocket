@@ -41,7 +41,8 @@ tuner, scope; 07 was split, 07b below) · 09b the sampler, the three effects
 and their core in the tree · 06b every part named, tests by name, toggles,
 sheets, lists and keys on ui-sdk, undo says what it undid, Escape cancels a
 drag · 23 a hint for every part (hover, and hint mode for touch) and the nine
-words.
+words · 07b the transport and the readouts from lofisounds, pictures at five
+widths and of both sheets.
 
 ## Started, not finished
 
@@ -55,7 +56,6 @@ words.
 
 | Ticket | Blocked by | Note |
 |---|---|---|
-| [07b transport and readouts](../mjolnir-0.5.0/issues/07b-transport-and-readouts.md) | — | The transport bar and the LCD are lofisounds proposals: draw them there first. Then the screenshots at 1440 and 1920. |
 | [11 four knobs](../mjolnir-0.5.0/issues/11-sound-knobs.md) | 10 | The XY pad is a lofisounds proposal: draw it there first. |
 | [12 sampler](../mjolnir-0.5.0/issues/12-sampler.md) | 07a | The waveform with handles is a lofisounds proposal. |
 | [13 effects](../mjolnir-0.5.0/issues/13-effects.md) | — | The device panel and the effect chain are lofisounds proposals. |

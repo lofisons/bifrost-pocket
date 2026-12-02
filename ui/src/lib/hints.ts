@@ -27,6 +27,8 @@ export const HINTS: Record<string, Hint> = {
 
   // ---- the screen
   screen: { en: "the screen: the sound, the key, the tempo, where you are", es: "la pantalla: el sonido, la tonalidad, el tempo, dónde estás" },
+  "screen-track": { en: "the track in hand: its number and its sound", es: "la pista que tienes: su número y su sonido" },
+  "screen-position": { en: "where the song is: bar.beat, and the time", es: "dónde va la canción: compás.pulso, y el tiempo" },
   "screen-scope": { en: "the sound as it plays · scope", es: "el sonido mientras suena · osciloscopio" },
   "screen-key": { en: "the song's key: touch to change it", es: "la tonalidad de la canción: toca para cambiarla" },
   "screen-tempo": { en: "the song's speed: touch to change it · bpm", es: "la velocidad de la canción: toca para cambiarla · bpm" },

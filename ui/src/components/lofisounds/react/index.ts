@@ -10,6 +10,8 @@ export { Pads, type PadsProps } from "./Pads";
 export { StepLanes, type StepLanesProps } from "./StepLanes";
 export { Tuner, type TunerProps } from "./Tuner";
 export { Scope, type ScopeProps } from "./Scope";
+export { Transport, type TransportProps } from "./Transport";
+export { Readout, type ReadoutProps } from "./Readout";
 export {
   dbTaper,
   dbText,
@@ -35,6 +37,10 @@ export {
   trigger,
   zoomBy,
   barBeat,
+  transportLeds,
+  clock,
+  position,
+  type Led,
 } from "../core/geometry";
 export { ICONS, TUNING_FORK, type IconName } from "../core/icons";
 export type { LevelSource } from "../core/level";

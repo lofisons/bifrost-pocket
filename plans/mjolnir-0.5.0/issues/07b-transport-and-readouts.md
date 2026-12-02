@@ -4,10 +4,12 @@
 
 **Blocked by:** 07a
 
-**Status:** ready-for-agent
+**Status:** done
 
 **Spec:** `../spec.md`
 
-- [ ] lofisounds has `Transport` and `Readout`, in its showcase and its skill's table as "in the library"
-- [ ] Mjolnir's foot and screen use them, keeping their `data-mjolnir` names and their tests
-- [ ] Screenshots of every face and sheet at the five widths in both themes are kept, and a person has looked at them
+- [x] lofisounds has `Transport` and `Readout`, in its showcase and its skill's table as "in the library"
+- [x] Mjolnir's foot and screen use them, keeping their `data-mjolnir` names and their tests
+- [x] Screenshots of every face and sheet at the five widths in both themes are kept, and a person has looked at them
+
+**Done.** lofisounds has `<Transport>` (play/stop, rec, loop, back to the start, the position; its LEDs from `transportLeds({playing, armed, countingIn})`, blinking held still under reduced motion; the app's own keys go in as children) and `<Readout>` (a label, a value, its unit and a second line; settable with a dotted underline when it has `onPress`; `size` "screen" or "lcd"), with `clock` and `position` in `core/geometry.ts` and their tests; the showcase and the skill's table say "in the library". Mjolnir's foot is a `Transport` (`transport-play`, `record-notes` kept, the play key still learnable by a controller) with `?`, fx and punch as its children; the screen's corners are `Readout`s (`screen-track`, `screen-position` with the time while playing, `screen-key`, `screen-tempo`). `tests/look.spec.ts` now also takes the desk at 1440 and 1920 and the export and help sheets: 80 pictures in `tests/shots/`, looked at. The UI suite passes at the three sizes (131 passed, 7 skipped).

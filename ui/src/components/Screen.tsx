@@ -4,9 +4,11 @@ import { tx } from "../lib/i18n";
 // sample of what is sounding; older frames fade like a long exposure.
 import { toneColor, trackHue } from "../lib/bands";
 import { app, act, signal, track, playing, tapTempo } from "../lib/app";
-import { NOTE_NAMES } from "../lib/api";
+import { DEFAULT_METER, NOTE_NAMES } from "../lib/api";
 import KeyPicker from "./KeyPicker";
 import { Scope } from "./lofisounds/react/Scope";
+import { Readout } from "./lofisounds/react/Readout";
+import { clock } from "./lofisounds/core/geometry";
 import { cx } from "../lib/dom";
 import "./Screen.css";
 
@@ -14,6 +16,10 @@ export default function Screen() {
 
   const s = app.status;
   const position = s ? `${s.bar + 1}.${s.beat + 1}` : "1.1";
+  // the time it took to get there, at this tempo and meter
+  const meter = app.project?.meter ?? DEFAULT_METER;
+  const beats = (s?.bar ?? 0) * meter.beats + (s?.beat ?? 0);
+  const seconds = (beats * (4 / meter.unit) * 60) / Math.max(1, app.project?.bpm ?? 120);
   // what the selected track is called (its sound, unless it was renamed)
   const sound = track()?.name ?? "";
 
@@ -77,25 +83,18 @@ export default function Screen() {
           }}
         />
         <div className="tl">
-          <span className="label">{String(app.track + 1).padStart(2, "0")}</span>
-          <span>{sound.toLowerCase()}</span>
+          <Readout label={String(app.track + 1).padStart(2, "0")} value={sound.toLowerCase()} rootProps={{ "data-mjolnir": "screen-track" }} />
         </div>
         <div className="tr">
-          <span className="label">bar</span>
-          <span>{position}</span>
+          <Readout label="bar" value={position} sub={on ? clock(seconds) : undefined} rootProps={{ "data-mjolnir": "screen-position" }} />
         </div>
         <div className="bl">
           <span className={cx("led", { gr: on && !rec, rd: on && rec })}></span>
           <span className={cx({ quiet: !on })}>{rec && on ? tx("recording") : on ? tx("playing") : tx("stopped")}</span>
         </div>
         <div className="br">
-          <button data-mjolnir="screen-key" className="plain read" aria-label={`key: ${keyName}`} aria-expanded={!!keyOpen} onClick={openKey}>
-            {keyName}
-          </button>
-          <button data-mjolnir="screen-tempo" className="plain read" aria-label={`tempo: ${bpm} bpm`} aria-expanded={!!tempo} onClick={openTempo}>
-            <span>{bpm}</span>
-            <span className="label">bpm</span>
-          </button>
+          <Readout value={keyName} ariaLabel={`key: ${keyName}`} open={!!keyOpen} onPress={openKey} rootProps={{ "data-mjolnir": "screen-key" }} />
+          <Readout value={bpm} unit="bpm" ariaLabel={`tempo: ${bpm} bpm`} open={!!tempo} onPress={openTempo} rootProps={{ "data-mjolnir": "screen-tempo" }} />
         </div>
       </div>
 

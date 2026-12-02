@@ -88,7 +88,7 @@ test("a fader in dB: square-law travel, unity where it belongs, readable values"
 });
 
 // ------------------------------------------------------------ the surfaces
-import { barBeat, blackKey, strike, computerKey, COMPUTER_KEYS, COMPUTER_PADS, pitchName, isRoot, rollSizes, zoomBy, rollStep, rollAt, rollNote, rulerMarks, padPlace, hertz, ease, trigger } from "./geometry.ts";
+import { barBeat, blackKey, strike, computerKey, COMPUTER_KEYS, COMPUTER_PADS, pitchName, isRoot, rollSizes, zoomBy, rollStep, rollAt, rollNote, rulerMarks, padPlace, hertz, ease, trigger, transportLeds, clock, position } from "./geometry.ts";
 
 test("black keys sit between their white keys, narrower than them", () => {
   const { whites, blacks } = keyboard(48, 2);
@@ -168,4 +168,20 @@ test("a dragged time reads as bar.beat, with the sixteenth off the beat", () => 
   assert.equal(barBeat(4), "1.2");
   assert.equal(barBeat(17), "2.1.2");
   assert.equal(barBeat(6, 2, 3), "2.1", "six eighths in 3/4 is the second bar");
+});
+
+test("the transport's LEDs say stopped, playing, armed, counting in and recording", () => {
+  assert.deepEqual(transportLeds({ playing: false, armed: false }), { play: "off", rec: "off" });
+  assert.deepEqual(transportLeds({ playing: true, armed: false }), { play: "go", rec: "off" });
+  assert.deepEqual(transportLeds({ playing: false, armed: true }), { play: "off", rec: "armed" });
+  assert.deepEqual(transportLeds({ playing: true, armed: true, countingIn: true }), { play: "armed", rec: "armed" });
+  assert.deepEqual(transportLeds({ playing: true, armed: true }), { play: "go", rec: "rec" });
+});
+
+test("a clock and a position", () => {
+  assert.equal(clock(0), "0:00");
+  assert.equal(clock(103.9), "1:43");
+  assert.equal(clock(3725), "1:02:05");
+  assert.equal(clock(-3), "0:00");
+  assert.deepEqual(position(1, 3, 103), { at: "2.4", time: "1:43" });
 });

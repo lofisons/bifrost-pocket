@@ -129,9 +129,6 @@
       padding: 0 6px;
       color: var(--soft);
     }
-    :is(:scope, :scope *):is(.primary) {
-      min-width: 72px;
-    }
     /* a phone has no room for the name beside four faces and the way back */
     @media (max-width: 460px) {
       /* nor for a hint beside the transport: it takes a line of its own */
@@ -158,9 +155,6 @@
     @media (pointer: coarse) {
       :is(:scope, :scope *):is(.status button) {
         height: 44px;
-      }
-      :is(:scope, :scope *):is(.primary) {
-        min-width: 96px;
       }
     }
 }

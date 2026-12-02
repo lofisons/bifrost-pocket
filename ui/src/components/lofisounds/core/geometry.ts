@@ -219,3 +219,35 @@ export function barBeat(steps: number, stepsPerBeat = 4, beatsPerBar = 4) {
   const sixteenth = (s % stepsPerBeat) + 1;
   return sixteenth === 1 ? `${bar}.${beat}` : `${bar}.${beat}.${sixteenth}`;
 }
+
+// ---------------------------------------------------------------- transport
+
+/** What the LED beside a transport key says. */
+export type Led = "off" | "go" | "armed" | "rec";
+
+/**
+ * The transport's two LEDs. Play: go while playing, off when stopped. Rec:
+ * off when not armed; blinking stop when armed and not yet recording
+ * (stopped, or counting in); steady stop while it records.
+ */
+export function transportLeds(s: { playing: boolean; armed: boolean; countingIn?: boolean }): { play: Led; rec: Led } {
+  const recording = s.playing && s.armed && !s.countingIn;
+  return {
+    play: s.playing && !s.countingIn ? "go" : s.countingIn ? "armed" : "off",
+    rec: !s.armed ? "off" : recording ? "rec" : "armed",
+  };
+}
+
+/** Seconds as a clock: "1:43", "0:07", "1:02:05" past an hour. */
+export function clock(seconds: number): string {
+  const t = Math.max(0, Math.floor(seconds));
+  const h = Math.floor(t / 3600);
+  const m = Math.floor((t % 3600) / 60);
+  const s = String(t % 60).padStart(2, "0");
+  return h ? `${h}:${String(m).padStart(2, "0")}:${s}` : `${m}:${s}`;
+}
+
+/** Where the song is: bar.beat (from 1) and the time it took to get there. */
+export function position(bar: number, beat: number, seconds: number): { at: string; time: string } {
+  return { at: `${Math.max(0, bar) + 1}.${Math.max(0, beat) + 1}`, time: clock(seconds) };
+}

@@ -70,7 +70,7 @@ export function Pads({ pads, picked = -1, lit, computerKeys = false, label = "pa
           <button
             key={i}
             type="button"
-            ref={padRef ? (el) => padRef(i, el) : undefined}
+            ref={padRef ? (el) => void padRef(i, el) : undefined}
             data-slot="pad"
             data-lit={v !== undefined || lit?.has(i) ? "" : undefined}
             data-picked={picked === i ? "" : undefined}

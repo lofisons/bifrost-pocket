@@ -23,8 +23,12 @@ import { cx } from "./lib/dom";
 import "./App.css";
 import Toggle from "./components/ui/Toggle";
 import { useAppKeys } from "./components/ui/keys";
+import { Transport } from "./components/lofisounds/react/Transport";
 import { watchHints } from "./lib/hinting";
 import { HINTS } from "./lib/hints";
+
+// the play key learns a controller once, however often the foot is drawn
+const learnt = new WeakSet<HTMLElement>();
 
 const FACES: Face[] = ["loops", "song", "mix", "set"];
 const snapshot = <T,>(v: T): T => (v == null ? v : structuredClone(raw(v)));
@@ -215,20 +219,23 @@ export default function App() {
             <span className={cx("sentence", { warn: !!app.note })} data-mjolnir="status-sentence" data-warn={app.note ? "" : undefined} data-hint={!app.note && (app.hinting || (!!app.hint && sentence === app.hint)) ? "" : undefined} data-hinting={app.hinting ? "" : undefined} role="status">
               {sentence}
             </span>
-            <Toggle name="hint-mode" pressed={app.hinting} onPressed={(on) => ((app.hinting = on), (app.hint = ""))} aria-label={tx("hints")}>
-              ?
-            </Toggle>
-            <Toggle name="punch" pressed={app.punch} onPressed={(on) => (app.punch = on)}>
-              fx
-            </Toggle>
-            <button data-mjolnir="record-notes" className="lit" aria-pressed={app.project?.record.notes ?? false} onClick={toggleRecord}>
-              <span className={cx("led", { rd: app.project?.record.notes, blink: recording })}></span>rec
-            </button>
-            <button className="primary lit" data-mjolnir="transport-play" aria-label="play" ref={learn} aria-pressed={playing()} onClick={togglePlay}>
-              <span className={cx("led", { gr: playing() })}></span>
-              <Icon name={playing() ? "stop" : "play"} size={12} />
-              {playing() ? "stop" : "play"}
-            </button>
+            <Transport
+              className="keys"
+              playing={playing()}
+              armed={app.project?.record.notes ?? false}
+              countingIn={!!app.status?.count_in}
+              onPlay={() => void togglePlay()}
+              onRecord={() => void toggleRecord()}
+              keyProps={{ play: { "data-mjolnir": "transport-play" }, rec: { "data-mjolnir": "record-notes" } }}
+              keyRef={(k, el) => k === "play" && el && !learnt.has(el) && (learnt.add(el), learn(el))}
+            >
+              <Toggle name="hint-mode" pressed={app.hinting} onPressed={(on) => ((app.hinting = on), (app.hint = ""))} aria-label={tx("hints")}>
+                ?
+              </Toggle>
+              <Toggle name="punch" pressed={app.punch} onPressed={(on) => (app.punch = on)}>
+                fx
+              </Toggle>
+            </Transport>
           </footer>
         </div>
       )}

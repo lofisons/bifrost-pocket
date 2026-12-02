@@ -53,19 +53,6 @@
       gap: 2px;
       right: 8px;
     }
-    :is(:scope, :scope *):is(.read) {
-      height: 100%;
-      padding: 0 8px;
-      border: 0;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-    }
-    :is(:scope, :scope *):is(.read:hover),
-    :is(:scope, :scope *):is(.read[aria-expanded="true"]) {
-      background: var(--hover);
-    }
     :is(:scope, :scope *):is(.tempo.keys) {
       display: block;
       padding: 8px;
