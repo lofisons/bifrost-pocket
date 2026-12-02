@@ -1,24 +1,19 @@
-//! Yggdrasil engine: project model, music theory, DSP, instruments, real-time
+//! Mjolnir's engine: project model, music theory, DSP, instruments, real-time
 //! sequencer and the control-side `Controller` used by the app.
 
 #[cfg(feature = "audio-io")]
 pub mod audio_io;
 pub mod capture;
 pub mod controller;
-pub mod dsp;
 pub mod engine;
 pub mod export;
 pub mod fx;
-pub mod granular;
 pub mod grooves;
-pub mod instruments;
-pub mod library;
-pub mod macro_synth;
 pub mod midi;
 pub mod model;
-pub mod piano;
-pub mod sampling;
 pub mod session;
-pub mod sound;
 pub mod space;
 pub mod theory;
+
+// The sound makers live in `mjolnir-sounds`; their old paths still work.
+pub use mjolnir_sounds::{dsp, granular, instruments, library, macro_synth, piano, sampling, sound};

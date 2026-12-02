@@ -8,11 +8,17 @@ No behaviour changes: nothing is renamed that a saved set stores.
 
 **Blocked by:** 02
 
-**Status:** ready-for-agent
+**Status:** done
 
 **Spec:** `../spec.md`
 
-- [ ] `mjolnir-sounds` builds alone, for the host and for `wasm32-unknown-unknown`, and depends on nothing of `mjolnir-engine`
-- [ ] Every test that passed before passes, moved where its code went
-- [ ] The three demos render byte for byte as before (a test keeps their hashes from before the split)
-- [ ] `examples/parts`, `sounds` and `bench` still run
+- [x] `mjolnir-sounds` builds alone, for the host and for `wasm32-unknown-unknown`, and depends on nothing of `mjolnir-engine`
+- [x] Every test that passed before passes, moved where its code went
+- [x] The three demos render byte for byte as before (a test keeps their hashes from before the split)
+- [x] `examples/parts`, `sounds` and `bench` still run
+
+## Comments
+
+What the instrument uses of `mjolnir-engine` (read in its `library.rs`): `macro_synth::PRESETS`, `model::{DrumKitId, InstrumentSpec, SynthPreset, TextureKind}` and `instruments::Instrument`. All of it is in `mjolnir-sounds` now, with everything those need (`dsp`, `granular`, `piano`, `sampling`, `sound`, `library`, the constants `DRUM_BASE_NOTE`, `DRUM_PADS`, `MAX_PARTS`, `SampleId`) and `assets/`. The sound types sit in `mjolnir_sounds::model`, so the moved files did not change a line; `mjolnir_engine::model` re-exports them and `mjolnir_engine` re-exports the moved modules, so no other path changed either.
+
+`crates/engine/tests/demos.rs` was written before the move and holds the FNV hash of each demo's whole render (22.05 kHz): the same three hashes after. 103 unit tests before (82 + 21 now, split by where their code went), plus the integration tests, all pass. `mjolnir-sounds` builds for `wasm32-unknown-unknown` and depends on `serde`, `serde_json` and `hound` only. `examples/parts`, `sounds` and `bench` run.

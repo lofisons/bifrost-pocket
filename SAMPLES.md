@@ -1,6 +1,6 @@
 # Bundled samples
 
-Two families ship inside the engine, in `crates/engine/assets/samples/`: sounds cut from lofisons' own tracks, and the Dust kit from a public-domain orchestra.
+Two families ship inside the engine, in `crates/sounds/assets/samples/`: sounds cut from lofisons' own tracks, and the Dust kit from a public-domain orchestra.
 
 ## From lofisons' own tracks
 

@@ -148,7 +148,7 @@ def cut(y, h, peak, label):
 # name -> (stem, start seconds, length seconds, peak). The times come from
 # listening with numbers: the longest steady single pitch with quiet before it
 # (basses), the four seconds whose harmony moves least (airs). The pitch of
-# each is in crates/engine/src/library.rs.
+# each is in crates/sounds/src/library.rs.
 TONES = {
     "bass_shadow": ("Shadow_Ambient__bass", 85.54, 1.50, 0.42),
     "bass_silent": ("Silent_Focus__bass", 53.86, 1.47, 0.42),

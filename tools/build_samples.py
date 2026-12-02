@@ -5,7 +5,7 @@ Edition (VSCO-2 CE, CC0 1.0, https://github.com/sgossner/VSCO-2-CE).
 Only the Dust drum kit is built from samples (the piano is procedural).
 Only a handful of files are fetched (sparse, blob-less clone) and each one is
 turned into a small lo-fi friendly asset: mono, 16-bit, 24 kHz, trimmed,
-faded and peak-normalised. Output goes to crates/engine/assets/samples/.
+faded and peak-normalised. Output goes to crates/sounds/assets/samples/.
 
 Usage:  python3 tools/build_samples.py [path-to-existing-vsco-clone]
 Needs:  git, ffmpeg, numpy

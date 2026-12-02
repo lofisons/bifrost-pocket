@@ -37,7 +37,8 @@ The manual is in [guide/GUIDE.md](guide/GUIDE.md).
 
 | Path | What |
 |---|---|
-| `crates/engine` | The audio engine, sequencer and project model. Rust, hand-written DSP, real-time safe, tested. |
+| `crates/sounds` | The sound makers and their data: kits, sampled instruments, the granular player, the felt piano, the synths. |
+| `crates/engine` | The sequencer, the project model, the mix and export. Rust, hand-written DSP, real-time safe, tested. |
 | `crates/app` | Every action a person can take, as JSON in and JSON out. One door for every host. |
 | `crates/web` | The engine as a WebAssembly module with a plain C interface, for an AudioWorklet. |
 | `ui` | The interface (Svelte), in the lofisons theme. It talks to the engine only through actions. |

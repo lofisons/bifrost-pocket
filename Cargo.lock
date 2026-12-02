@@ -483,8 +483,18 @@ dependencies = [
  "cpal",
  "hound",
  "midir",
+ "mjolnir-sounds",
  "mp3lame-encoder",
  "rtrb",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "mjolnir-sounds"
+version = "0.4.0"
+dependencies = [
+ "hound",
  "serde",
  "serde_json",
 ]

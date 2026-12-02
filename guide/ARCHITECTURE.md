@@ -11,7 +11,8 @@
         └──────────────────────────────────────────────  Controller ⇄ Engine
 ```
 
-- **`crates/engine`** owns the project model, the sequencer and all sound. The `Controller` (control side) edits the project and sends commands over a lock-free queue to the `Engine` (audio side), which never allocates or locks. Offline rendering runs the same engine.
+- **`crates/sounds`** holds the sound makers and their data (kits, sampled instruments, granular, piano, synths) and the types a project names them by; it depends on nothing of the engine, so an instrument can play them and the engine can play that instrument.
+- **`crates/engine`** owns the project model, the sequencer and the mix. The `Controller` (control side) edits the project and sends commands over a lock-free queue to the `Engine` (audio side), which never allocates or locks. Offline rendering runs the same engine.
 - **`crates/app`** is the only door: `Action` in, JSON out. Files and devices belong to the host; a project travels as text.
 - **`crates/web`** wraps both behind a plain C interface (`mj_init`, `mj_dispatch`, `mj_process`, `mj_status`, `mj_render`). No generated glue: an AudioWorklet instantiates the module itself.
 - **`ui`** draws the project and sends actions. Its state (`ui/src/lib/app.svelte.ts`) is what the engine last answered plus what is selected.
