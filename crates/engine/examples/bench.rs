@@ -1,5 +1,5 @@
 //! How fast the engine renders a set, and what each part of it costs.
-//! `cargo run --release -p mjolnir-engine --example bench -- ui/public/demos/fog.mjolnir`
+//! `cargo run --release -p mjolnir-engine --example bench -- ui/public/demos/fog.lf`
 use std::time::Instant;
 
 use mjolnir_engine::controller::Controller;
@@ -8,10 +8,10 @@ use mjolnir_engine::export;
 
 fn main() {
     for path in std::env::args().skip(1) {
-        let json = std::fs::read_to_string(&path).expect("a set file");
+        let bytes = std::fs::read(&path).expect("a project file");
         let (_engine, endpoints) = Engine::new(48000.0);
         let mut c = Controller::new(endpoints, 48000.0);
-        c.open_json(&json).expect("a valid set");
+        c.open_bytes(bytes).expect("a valid project");
         let bars = c.project.song.length_bars();
         let seconds = bars as f32 * 4.0 * 60.0 / c.project.bpm;
         let t = Instant::now();

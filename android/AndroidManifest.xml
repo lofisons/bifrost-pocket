@@ -24,7 +24,7 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-            <!-- a set opened from a file manager or a message -->
+            <!-- a project (.lf) or an older set (.mjolnir) opened from a file manager or a message -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
@@ -33,6 +33,8 @@
                 <data android:scheme="file" />
                 <data android:host="*" />
                 <data android:mimeType="*/*" />
+                <data android:pathPattern=".*\\.lf" />
+                <data android:pathPattern=".*\\..*\\.lf" />
                 <data android:pathPattern=".*\\.mjolnir" />
                 <data android:pathPattern=".*\\..*\\.mjolnir" />
             </intent-filter>

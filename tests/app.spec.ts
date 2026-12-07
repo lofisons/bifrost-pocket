@@ -285,7 +285,7 @@ test("the song places, moves and exports", async ({ page }) => {
 
 test("sets are kept, copied, removed and survive a reload", async ({ page }) => {
   await tab(page, "set");
-  await page.getByRole("button", { name: "new set" }).click();
+  await page.getByRole("button", { name: "new project" }).click();
   await page.locator('[data-mjolnir="style-card"][data-style="empty"]').click();
   // a new set is looked at from its loops: one quiet row to begin in
   await expect(page.locator('[data-mjolnir="loops-row"]')).toHaveCount(1);
@@ -308,6 +308,84 @@ test("sets are kept, copied, removed and survive a reload", async ({ page }) => 
   await page.locator('[data-mjolnir="set-row"]').last().getByRole("button", { name: /^remove/ }).click();
   await page.getByRole("button", { name: "remove for good" }).click();
   await expect(page.locator('[data-mjolnir="set-row"]')).toHaveCount(2);
+});
+
+test("sets kept by 0.4.0 in this browser are listed and open after the update, and their rows stay", async ({ browser }) => {
+  // a browser that has only ever run 0.4.0: its library holds two sets as
+  // .mjolnir text, one of them the set that was open
+  const context = await browser.newContext();
+  const page = await context.newPage();
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.goto("/manifest.webmanifest");
+  await page.evaluate(async () => {
+    const text = async (f: string) => (await fetch(`/demos/${f}`)).text();
+    const [fog, signal] = [await text("fog.mjolnir"), await text("signal.mjolnir")];
+    const db = await new Promise<IDBDatabase>((ok, err) => {
+      const r = indexedDB.open("mjolnir", 1);
+      r.onupgradeneeded = () => r.result.createObjectStore("sets", { keyPath: "id" });
+      r.onsuccess = () => ok(r.result);
+      r.onerror = () => err(r.error);
+    });
+    await new Promise((ok, err) => {
+      const t = db.transaction("sets", "readwrite");
+      t.objectStore("sets").put({ id: "old-fog", name: "Fog", updated: 2000, bpm: 60, tracks: 7, json: fog });
+      t.objectStore("sets").put({ id: "old-signal", name: "Signal", updated: 1000, bpm: 92, tracks: 6, json: signal });
+      t.oncomplete = ok;
+      t.onerror = () => err(t.error);
+    });
+    db.close();
+    localStorage.setItem("mjolnir.set", "old-fog");
+    localStorage.setItem("mjolnir.welcomed", "1");
+  });
+  // the update
+  await page.goto("/");
+  await expect(page.locator('[data-mjolnir="loops-track-name"]')).toHaveText(["drums", "shadow sub", "night strings", "fog choir", "singing bowl", "wind", "silent lead"]);
+  await page.locator('[data-mjolnir="face"]', { hasText: /^set$/ }).click();
+  await expect(page.locator('[data-mjolnir="set-row"]')).toHaveCount(2);
+  await expect(page.locator('[data-mjolnir="set-row"][data-open] [data-mjolnir="set-name"]')).toHaveText("fog");
+  await page.locator('[data-mjolnir="set-name"]', { hasText: "signal" }).click();
+  await expect(page.locator('[data-mjolnir="loops-track-name"]').first()).toBeVisible();
+  await page.locator('[data-mjolnir="face"]', { hasText: /^set$/ }).click();
+  await expect(page.locator('[data-mjolnir="set-row"][data-open] [data-mjolnir="set-name"]')).toHaveText("signal");
+  // the old rows are where they were, and the new ones are project files
+  const stores = await page.evaluate(async () => {
+    const db = await new Promise<IDBDatabase>((ok) => {
+      const r = indexedDB.open("mjolnir");
+      r.onsuccess = () => ok(r.result);
+    });
+    const all = (s: string) =>
+      new Promise<{ id: string; json?: string; lf?: Uint8Array }[]>((ok) => {
+        const r = db.transaction(s).objectStore(s).getAll();
+        r.onsuccess = () => ok(r.result);
+      });
+    const [old, now] = [await all("sets"), await all("projects")];
+    db.close();
+    return { old: old.map((r) => [r.id, typeof r.json]), now: now.map((r) => [r.id, r.lf?.[0], r.lf?.[1]]) };
+  });
+  expect(stores.old).toEqual([["old-fog", "string"], ["old-signal", "string"]]);
+  expect(stores.now).toEqual(expect.arrayContaining([["old-fog", 0x50, 0x4b], ["old-signal", 0x50, 0x4b]]));
+  // and a reload does not bring them over again
+  await page.reload();
+  await page.locator('[data-mjolnir="face"]', { hasText: /^set$/ }).click();
+  await expect(page.locator('[data-mjolnir="set-row"]')).toHaveCount(2);
+  expect(errors).toEqual([]);
+  await context.close();
+});
+
+test("a project is saved as a project file (.lf) and opens again", async ({ page }) => {
+  await tab(page, "set");
+  const [download] = await Promise.all([page.waitForEvent("download"), page.locator('[data-mjolnir="set-save-file"]').click()]);
+  expect(download.suggestedFilename()).toBe("Shadow walk.lf");
+  const path = await download.path();
+  const bytes = (await import("node:fs")).readFileSync(path!);
+  expect([bytes[0], bytes[1]]).toEqual([0x50, 0x4b]);
+  // opened again from the file: a second project in the library
+  const [chooser] = await Promise.all([page.waitForEvent("filechooser"), page.locator('[data-mjolnir="set-open-file"]').click()]);
+  await chooser.setFiles({ name: "Shadow walk.lf", mimeType: "application/zip", buffer: bytes });
+  await tab(page, "set");
+  await expect(page.locator('[data-mjolnir="set-row"]')).toHaveCount(2);
+  await expect(page.locator('[data-mjolnir="set-row"][data-open] [data-mjolnir="set-name"]')).toHaveText("shadow walk");
 });
 
 test("the help sheet opens on ? and closes on escape", async ({ page }) => {

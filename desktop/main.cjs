@@ -15,10 +15,10 @@ protocol.registerSchemesAsPrivileged([
 app.commandLine.appendSwitch("autoplay-policy", "no-user-gesture-required");
 
 let win = null;
-/** A set handed over by the system (double click, "open with"), waiting for the window. */
+/** A project handed over by the system (double click, "open with"), waiting for the window. */
 let pending = null;
 
-const isSet = (p) => /\.(mjolnir|yggdrasil)$/i.test(p || "");
+const isSet = (p) => /\.(lf|mjolnir|yggdrasil)$/i.test(p || "");
 
 function hand(file) {
   if (!file) return;
@@ -26,14 +26,16 @@ function hand(file) {
     pending = file;
     return;
   }
-  let text;
+  let bytes;
   try {
-    text = fs.readFileSync(file, "utf8");
+    bytes = fs.readFileSync(file);
   } catch {
     return;
   }
+  // a project file (a zip) goes as its bytes; an older set as its text
+  const detail = bytes[0] === 0x50 && bytes[1] === 0x4b ? { base64: bytes.toString("base64") } : bytes.toString("utf8");
   win.webContents.executeJavaScript(
-    `window.dispatchEvent(new CustomEvent("mjolnir-open", { detail: ${JSON.stringify(text)} }))`,
+    `window.dispatchEvent(new CustomEvent("mjolnir-open", { detail: ${JSON.stringify(detail)} }))`,
   );
 }
 
@@ -47,9 +49,9 @@ function menu() {
     {
       label: "File",
       submenu: [
-        { label: "New set", accelerator: "CmdOrCtrl+N", click: () => tell("new") },
+        { label: "New project", accelerator: "CmdOrCtrl+N", click: () => tell("new") },
         { label: "Open a file…", accelerator: "CmdOrCtrl+O", click: () => tell("open") },
-        { label: "Save this set to a file…", accelerator: "CmdOrCtrl+S", click: () => tell("save") },
+        { label: "Save this project to a file…", accelerator: "CmdOrCtrl+S", click: () => tell("save") },
         { type: "separator" },
         { label: "Export audio…", accelerator: "CmdOrCtrl+E", click: () => tell("export") },
         { type: "separator" },

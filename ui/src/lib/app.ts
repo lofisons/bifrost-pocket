@@ -92,7 +92,8 @@ let unsaved = false;
 function adopt(reply: unknown): void {
   const r = reply as { tracks?: unknown; project?: Project } | null;
   if (r && typeof r === "object") {
-    if ("tracks" in r) app.project = r as unknown as Project;
+    // a project has its tracks; a project file's answer only counts them
+    if (Array.isArray(r.tracks)) app.project = r as unknown as Project;
     else if (r.project) app.project = r.project;
     else return;
     unsaved = true;
@@ -155,10 +156,8 @@ export async function mixSong(genre: string): Promise<boolean> {
   compare(false);
   app.mixing = 0;
   try {
-    const json = (await engine.call<{ json: string }>({ type: "snapshot" })).json;
-    const file = JSON.parse(json) as { project: Project };
-    file.project.mix_genre = genre;
-    const plan = await engine.mixPlan(JSON.stringify(file), (done) => (app.mixing = done));
+    const file = await snapshot({ genre });
+    const plan = await engine.mixPlan(library.toBytes(file.lf), (done) => (app.mixing = done));
     const done = await act({ type: "apply_mix", plan });
     if (!done) return false;
     app.roles = Object.fromEntries(plan.tracks.map((t) => [t.id, t.role]));
@@ -175,8 +174,8 @@ export async function mixSong(genre: string): Promise<boolean> {
 
 /** Bounce the song and each track off the audio path and say what to fix. */
 export async function measureSong(): Promise<Measure | null> {
-  const json = (await engine.call<{ json: string }>({ type: "snapshot" })).json;
-  const [out] = await engine.render(json, [-2]);
+  const file = await snapshot();
+  const [out] = await engine.render(library.toBytes(file.lf), [-2]);
   return out ? (JSON.parse(new TextDecoder().decode(out)) as Measure) : null;
 }
 
@@ -215,28 +214,33 @@ export async function start(): Promise<void> {
   try {
     await engine.boot();
     app.info = await engine.call<Info>({ type: "info" });
-    // the set that was open last time; older versions kept a single copy elsewhere
+    // the library's sets from before 0.5.0 become projects, once (the old rows stay)
+    await library.carryOver((json) => engine.call<library.FileInfo>({ type: "convert_set", json, written: now() })).catch(() => 0);
+    // the project that was open last time; older versions kept a single copy elsewhere
     let project: Project | undefined;
     app.set = safe(() => localStorage.getItem(CURRENT)) ?? "";
     let saved = app.set ? await library.loadSet(app.set) : null;
     const old = safe(() => localStorage.getItem(RECOVERY));
     if (!saved && old) {
-      saved = old;
-      app.set = library.newId();
-      await library.saveSet(app.set, old).catch(() => {});
-      safe(() => localStorage.removeItem(RECOVERY));
+      const file = await engine.call<library.FileInfo>({ type: "convert_set", json: old, written: now() }).catch(() => null);
+      if (file) {
+        app.set = library.newId();
+        await library.saveSet(app.set, file).catch(() => {});
+        saved = library.toBytes(file.lf);
+        safe(() => localStorage.removeItem(RECOVERY));
+      }
     }
-    if (saved) project = await engine.call<Project>({ type: "open_project", json: saved }).catch(() => undefined);
+    if (saved) project = await engine.call<Project>({ type: "open_project", lf: library.toBase64(saved) }).catch(() => undefined);
     if (!project) {
       app.set = library.newId();
       // the very first time, the first thing heard is a finished piece
       const first = !safe(() => localStorage.getItem(CURRENT));
       const demo = first
-        ? await fetch(new URL("demos/shadow-walk.mjolnir", document.baseURI).href)
-            .then((r) => (r.ok ? r.text() : null))
+        ? await fetch(new URL("demos/shadow-walk.lf", document.baseURI).href)
+            .then((r) => (r.ok ? r.arrayBuffer() : null))
             .catch(() => null)
         : null;
-      if (demo) project = await engine.call<Project>({ type: "open_project", json: demo }).catch(() => undefined);
+      if (demo) project = await engine.call<Project>({ type: "open_project", lf: library.toBase64(new Uint8Array(demo)) }).catch(() => undefined);
       app.welcome = first && !safe(() => localStorage.getItem("mjolnir.welcomed"));
       project ??= await engine.call<Project>({ type: "get_project" });
       unsaved = true;
@@ -281,9 +285,9 @@ function safe<T>(f: () => T): T | null {
 async function keep(): Promise<void> {
   if (!unsaved || app.status?.playing) return;
   unsaved = false;
-  const r = await engine.call<{ json: string }>({ type: "snapshot" }).catch(() => null);
+  const r = await snapshot().catch(() => null);
   if (!r) return;
-  await library.saveSet(app.set, r.json).catch(() => (app.note = "this browser would not keep the set → save it to a file"));
+  await library.saveSet(app.set, r).catch(() => (app.note = "this browser would not keep the project → save it to a file"));
   void refreshSets();
 }
 
@@ -291,14 +295,29 @@ export async function refreshSets(): Promise<void> {
   app.sets = await library.listSets();
 }
 
-async function show(json: string | null, id: string): Promise<void> {
+/** What the engine is given to open: a project file's bytes, or an older set's text. */
+type Opening = Uint8Array | string;
+const opening = (file: Opening): Action =>
+  typeof file === "string" ? { type: "open_project", json: file } : { type: "open_project", lf: library.toBase64(file) };
+
+/** The clock, as a project file says when it was written. */
+const now = () => new Date().toISOString();
+
+/** The project as a project file, without marking it clean. */
+const snapshot = (also: { genre?: string; row?: number } = {}) =>
+  engine.call<library.FileInfo & { dirty: boolean }>({ type: "snapshot", written: now(), ...also });
+
+async function show(file: Opening | null, id: string): Promise<void> {
   // what is on screen first goes to the library
   unsaved = true;
   const wasPlaying = app.status?.playing;
   if (wasPlaying) await act({ type: "stop" });
   await keepNow();
-  if (json) await act({ type: "open_project", json });
-  else await act({ type: "new_project" });
+  if (file) {
+    const opened = await act<Project>(opening(file));
+    if (!opened) return;
+    if (opened.notice) app.note = opened.notice;
+  } else await act({ type: "new_project" });
   app.set = id;
   safe(() => localStorage.setItem(CURRENT, id));
   app.track = 0;
@@ -312,8 +331,8 @@ async function show(json: string | null, id: string): Promise<void> {
 }
 
 async function keepNow(): Promise<void> {
-  const r = await engine.call<{ json: string }>({ type: "snapshot" }).catch(() => null);
-  if (r) await library.saveSet(app.set, r.json).catch(() => {});
+  const r = await snapshot().catch(() => null);
+  if (r) await library.saveSet(app.set, r).catch(() => {});
   unsaved = false;
   await refreshSets();
 }
@@ -321,8 +340,8 @@ async function keepNow(): Promise<void> {
 /** Open another set from the library. */
 export async function openSet(id: string): Promise<void> {
   if (id === app.set) return;
-  const json = await library.loadSet(id);
-  if (json) await show(json, id);
+  const file = await library.loadSet(id);
+  if (file) await show(file, id);
 }
 
 export const newSet = () => show(null, library.newId());
@@ -349,19 +368,27 @@ export async function startStyle(style: Style): Promise<void> {
   await act({ type: "play" });
 }
 
-/** Open a project given as text (a file, a demo) as a new set. */
-export const openText = (json: string) => show(json, library.newId());
+/** Open a project file's bytes, or an older set's text (a file, a demo), as a new project in the library. */
+export const openText = (file: Opening) => show(file, library.newId());
+
+/** Whether bytes are a project file (a zip) rather than an older set's text. */
+export const isProjectFile = (b: Uint8Array) => b.length >= 2 && b[0] === 0x50 && b[1] === 0x4b;
+
+/** A file handed over (picked, dropped, opened with): a project file, or an older set as text. */
+export async function openBytes(bytes: Uint8Array): Promise<void> {
+  await openText(isProjectFile(bytes) ? bytes : new TextDecoder().decode(bytes));
+}
 
 export async function duplicateSet(id: string): Promise<void> {
   if (id === app.set) await keepNow();
-  const json = await library.loadSet(id);
-  if (!json) return;
+  const file = await library.loadSet(id);
+  if (!file) return;
+  const name = app.sets.find((s) => s.id === id)?.name ?? "Untitled";
   try {
-    const file = JSON.parse(json);
-    file.project.name = `${file.project.name} copy`;
-    await library.saveSet(library.newId(), JSON.stringify(file));
+    const copy = await engine.call<library.FileInfo>({ type: "rename_file", lf: library.toBase64(file), name: `${name} copy`, written: now() });
+    await library.saveSet(library.newId(), copy);
   } catch {
-    app.note = "that set could not be copied";
+    app.note = "that project could not be copied";
   }
   await refreshSets();
 }
@@ -372,10 +399,10 @@ export async function removeSet(id: string): Promise<void> {
   if (id !== app.set) return;
   // the open set was removed: open the next one, or a fresh one
   const next = app.sets[0];
-  const json = next ? await library.loadSet(next.id) : null;
+  const file = next ? await library.loadSet(next.id) : null;
   app.set = next?.id ?? library.newId();
   safe(() => localStorage.setItem(CURRENT, app.set));
-  if (json) await act({ type: "open_project", json });
+  if (file) await act(opening(file));
   else await act({ type: "new_project" });
   app.track = 0;
   app.section = 0;
@@ -739,25 +766,25 @@ export async function setInstrument(spec: import("./api").InstrumentSpec, octave
 }
 
 export async function saveFile(): Promise<void> {
-  const r = await act<{ json: string }>({ type: "save_project" });
+  const r = await act<library.FileInfo>({ type: "save_project", written: now() });
   if (!r) return;
   const name = fileName();
   await engine
-    .deliver([{ name: `${name}.mjolnir`, data: r.json, type: "application/json" }], name)
+    .deliver([{ name: `${name}.lf`, data: library.toBytes(r.lf), type: "application/zip" }], name)
     .then((where) => where && (app.note = where))
     .catch((e) => (app.note = String(e)));
 }
 
 export async function openFile(): Promise<void> {
-  const json = await engine.pickText(".mjolnir,.yggdrasil,.tinydaw,.json,application/json");
-  if (json) await openText(json);
+  const file = await engine.pickFile(".lf,.mjolnir,.yggdrasil,.tinydaw,.json,application/zip,application/json");
+  if (file) await openBytes(new Uint8Array(await file.arrayBuffer()));
 }
 
 /** Open one of the sets that ship with the app. */
 export async function openDemo(file: string): Promise<void> {
   try {
-    const json = await (await fetch(new URL(`demos/${file}`, document.baseURI).href)).text();
-    await openText(json);
+    const bytes = new Uint8Array(await (await fetch(new URL(`demos/${file}`, document.baseURI).href)).arrayBuffer());
+    await openBytes(bytes);
   } catch {
     app.note = "the demo could not be loaded";
   }
@@ -783,28 +810,18 @@ export async function exportAudio(choice: ExportChoice): Promise<void> {
   }
   app.busy = "rendering";
   try {
-    let json = (await engine.call<{ json: string }>({ type: "snapshot" })).json;
     let name = fileName();
-    if (choice.scope === "row") {
+    const row = choice.scope === "row" ? app.section : undefined;
+    if (row !== undefined) {
       // a song made of just this row, as long as its longest loop
-      const file = JSON.parse(json);
-      const row = app.section;
-      const loops = (file.project.tracks as Project["tracks"]).filter((t) => t.slots[row]);
-      if (!loops.length) throw "this row has no loops";
-      const bars = Math.max(...loops.map((t) => t.slots[row]!.bars));
-      file.project.song = {
-        clips: loops.map((t) => ({ track: t.id, slot: row, start: 0, bars })),
-        looping: false,
-        fade_in: 0,
-        fade_out: 0,
-      };
-      json = JSON.stringify(file);
+      if (!p.tracks.some((t) => t.slots[row])) throw "this row has no loops";
       name = `${name} ${(p.scenes[row]?.name ?? String(row + 1)).toLowerCase()}`;
     }
+    const file = library.toBytes((await snapshot(row === undefined ? {} : { row })).lf);
     const tracks = choice.stems ? p.tracks.map((_, i) => i + 1) : [];
     const what = [...(choice.mix ? [0] : []), ...(choice.midi ? [-1] : []), ...tracks];
     if (!what.length) throw "choose something to export";
-    const out = await engine.render(json, what);
+    const out = await engine.render(file, what);
     const files: engine.OutFile[] = [];
     what.forEach((w, i) => {
       const data = out[i];

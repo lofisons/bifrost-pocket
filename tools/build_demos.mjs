@@ -1,6 +1,13 @@
 #!/usr/bin/env node
-// Write the three sets that ship with Mjolnir, by driving the engine the way
-// the interface does. Run after `pnpm wasm`:  node tools/build_demos.mjs
+// Write the three projects that ship with Mjolnir, by driving the engine the
+// way the interface does, as project files (`.lf`). Run after `pnpm wasm`:
+// node tools/build_demos.mjs
+//
+// The `.mjolnir` files beside them are the demos as 0.4.0 wrote them, kept
+// for the tests of the old reader; the `.lf` files in the release were made
+// from those (`cargo run -p mjolnir-engine --example demos`), and the tests
+// hold them to the same sound. A demo written anew here changes that sound:
+// update the hashes in crates/engine/tests/demos.rs and lf.rs and say why.
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -69,9 +76,10 @@ function session() {
   };
   const copy = (track, from, to) => call({ type: "duplicate_pattern", track, from, to });
   const save = (file) => {
-    const json = call({ type: "save_project" }).json;
-    fs.writeFileSync(path.join(out, file), json);
-    console.log(file, (json.length / 1024).toFixed(0), "KB");
+    // a fixed time, so a file changes only when its song does
+    const bytes = Buffer.from(call({ type: "save_project", written: "2026-12-07T00:00:00.000Z" }).lf, "base64");
+    fs.writeFileSync(path.join(out, file), bytes);
+    console.log(file, (bytes.length / 1024).toFixed(0), "KB");
   };
   return { call, macro, preset, texture, kit, tracks, mix, loop, copy, save };
 }
@@ -145,7 +153,7 @@ const bars = (n, bar) => Array.from({ length: n }, (_, b) => bar(b).map(([s, ...
   ["intro", "beat", "full", "break"].forEach((name, i) => call({ type: "rename_scene", scene: i, name: "ABCD"[i] }));
   for (const scene of [0, 1, 1, 2, 2, 3, 2, 2, 0]) call({ type: "append_scene", scene });
   call({ type: "set_song_fades", fade_in: 0, fade_out: 2 });
-  s.save("shadow-walk.mjolnir");
+  s.save("shadow-walk.lf");
 }
 
 // -------------------------------------------------------------------- fog
@@ -211,7 +219,7 @@ const bars = (n, bar) => Array.from({ length: n }, (_, b) => bar(b).map(([s, ...
   for (const t of [3, 4, 5]) s.copy(t, 1, 3);
   for (const scene of [0, 1, 2, 2, 3, 2, 0]) call({ type: "append_scene", scene });
   call({ type: "set_song_fades", fade_in: 2, fade_out: 4 });
-  s.save("fog.mjolnir");
+  s.save("fog.lf");
 }
 
 // ----------------------------------------------------------------- signal
@@ -291,5 +299,5 @@ const bars = (n, bar) => Array.from({ length: n }, (_, b) => bar(b).map(([s, ...
   s.copy(2, 0, 3);
   for (const scene of [0, 1, 1, 2, 2, 3, 2, 2, 0]) call({ type: "append_scene", scene });
   call({ type: "set_song_fades", fade_in: 0, fade_out: 2 });
-  s.save("signal.mjolnir");
+  s.save("signal.lf");
 }

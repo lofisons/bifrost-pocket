@@ -1,6 +1,6 @@
 //! How long *mix it* takes on a set, and where it lands: on the pieces it
 //! measured, and on the whole song (as mixed, and as compare plays it).
-//! `cargo run --release -p mjolnir-app --example mix -- ui/public/demos/fog.mjolnir`
+//! `cargo run --release -p mjolnir-app --example mix -- ui/public/demos/fog.lf`
 use std::time::Instant;
 
 use mjolnir_app::mix::Mixing;
@@ -12,10 +12,10 @@ use mjolnir_engine::loudness::LiveLoudness;
 fn main() {
     let sr = 44_100;
     for path in std::env::args().skip(1) {
-        let json = std::fs::read_to_string(&path).expect("a set file");
+        let bytes = std::fs::read(&path).expect("a project file");
         let (_engine, endpoints) = Engine::new(sr as f32);
         let mut c = Controller::new(endpoints, sr as f32);
-        c.open_json(&json).expect("a valid set");
+        c.open_bytes(bytes).expect("a valid project");
         let genre = mjolnir_app::measure::genre_of(&c.project);
         let t = Instant::now();
         let mut m = Mixing::new(&c.project, c.samples(), sr, genre).expect("something to mix");

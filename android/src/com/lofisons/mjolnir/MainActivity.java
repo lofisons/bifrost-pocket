@@ -100,20 +100,25 @@ public class MainActivity extends Activity {
             if (in == null) {
                 return;
             }
-            String text = new String(readAll(in), "UTF-8");
+            byte[] bytes = readAll(in);
+            // a project file (a zip) goes as its bytes; an older set as its text
+            String detail = bytes.length >= 2 && bytes[0] == 'P' && bytes[1] == 'K'
+                    ? "{ base64: " + quote(Base64.encodeToString(bytes, Base64.NO_WRAP)) + " }"
+                    : quote(new String(bytes, "UTF-8"));
             if (loaded) {
-                hand(text);
+                hand(detail);
             } else {
-                waitingSet = text;
+                waitingSet = detail;
             }
         } catch (IOException | SecurityException e) {
             Toast.makeText(this, "that file could not be read", Toast.LENGTH_SHORT).show();
         }
     }
 
-    private void hand(String set) {
+    /** Hand a file to the page: `detail` is a JavaScript expression (the text, or `{ base64 }`). */
+    private void hand(String detail) {
         web.evaluateJavascript(
-                "window.dispatchEvent(new CustomEvent('mjolnir-open', { detail: " + quote(set) + " }))", null);
+                "window.dispatchEvent(new CustomEvent('mjolnir-open', { detail: " + detail + " }))", null);
     }
 
     /** A string as a JavaScript literal. */
@@ -213,6 +218,9 @@ public class MainActivity extends Activity {
         }
         if (path.endsWith(".mjolnir") || path.endsWith(".webmanifest")) {
             return "application/json";
+        }
+        if (path.endsWith(".lf")) {
+            return "application/zip";
         }
         if (path.endsWith(".woff2")) {
             return "font/woff2";

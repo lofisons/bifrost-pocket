@@ -15,7 +15,8 @@ import Export from "./components/Export";
 import Tuner from "./components/Tuner";
 import { Icon } from "./components/lofisounds/react/Icon";
 import LoopShelf from "./components/LoopShelf";
-import { app, act, start, togglePlay, toggleRecord, playing, engine, openText, undo, openFile, saveFile, newSet, addSample, run, type Face } from "./lib/app";
+import { app, act, start, togglePlay, toggleRecord, playing, engine, openText, openBytes, undo, openFile, saveFile, newSet, addSample, run, type Face } from "./lib/app";
+import { toBytes } from "./lib/library";
 import { ACTIONS } from "./lib/api";
 import { raw, useStore } from "./lib/store";
 import { useAction } from "./lib/action";
@@ -71,24 +72,28 @@ export default function App() {
 
     // a set handed over by the system: a desktop app's "open with", an
     // installed web app's file handler, or a file dropped on the window
-    addEventListener("mjolnir-open", (e) => void openText((e as CustomEvent<string>).detail));
+    // (the detail: an older set's text, or a project file's bytes as `{ base64 }`)
+    addEventListener("mjolnir-open", (e) => {
+      const d = (e as CustomEvent<string | { base64: string }>).detail;
+      void (typeof d === "string" ? openText(d) : openBytes(toBytes(d.base64)));
+    });
     const queue = (window as { launchQueue?: { setConsumer: (f: (p: { files: { getFile: () => Promise<File> }[] }) => void) => void } }).launchQueue;
     queue?.setConsumer(async (p) => {
       const file = await p.files[0]?.getFile();
-      if (file) void openText(await file.text());
+      if (file) void openBytes(new Uint8Array(await file.arrayBuffer()));
     });
     addEventListener("dragover", (e) => e.preventDefault());
     addEventListener("drop", async (e) => {
       e.preventDefault();
       const file = e.dataTransfer?.files?.[0];
       if (!file) return;
-      if (/\.(mjolnir|yggdrasil|tinydaw|json)$/i.test(file.name)) return void openText(await file.text());
+      if (/\.(lf|mjolnir|yggdrasil|tinydaw|json)$/i.test(file.name)) return void openBytes(new Uint8Array(await file.arrayBuffer()));
       // anything else is taken for sound: it becomes a new track
       try {
         const audio = await engine.decode(await file.arrayBuffer());
         await addSample(audio, "melodic", file.name.replace(/\.[^.]+$/, "").slice(0, 24));
       } catch {
-        app.note = "that file is neither a set nor a sound";
+        app.note = "that file is neither a project nor a sound";
       }
     });
     // the Android app: its back button, and leaving it

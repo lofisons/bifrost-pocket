@@ -41,6 +41,8 @@ export interface AutomationLane {
   points: AutoPoint[];
 }
 export interface Pattern {
+  /** Its id in the project file; absent for a loop made since the last save. */
+  id?: string;
   name: string;
   bars: number;
   notes: Note[];
@@ -111,6 +113,8 @@ export interface Scale {
 }
 export interface Track {
   id: number;
+  /** Its id in the project file (`t<id>`, or Bifrost's own). */
+  uid?: string;
   name: string;
   kind: TrackKind;
   instrument: InstrumentSpec;
@@ -195,6 +199,10 @@ export interface Echo {
 }
 export interface Project {
   session?: { path: string | null; dirty: boolean };
+  /** Its id in the project file, made the first time it is saved. */
+  id?: string;
+  /** Said once when a project file is opened: what it has that Mjolnir keeps and does not play. */
+  notice?: string | null;
   name: string;
   bpm: number;
   swing: number;
@@ -388,9 +396,16 @@ export type Action =
   | { type: "clear_automation"; track: number; slot: number; param: MacroParam | null }
   | { type: "sound_file"; track: number }
   | { type: "load_sound_file"; track: number; json: string }
-  | { type: "save_project" }
-  | { type: "snapshot" }
-  | { type: "open_project"; json: string }
+  /** The project file (`.lf`), its bytes as base64; the project is then clean. `written`: the clock, ISO 8601. */
+  | { type: "save_project"; written?: string }
+  /** The same without marking it clean; `genre` for the mix, `row` for that section alone as the song. */
+  | { type: "snapshot"; written?: string; genre?: string; row?: number }
+  /** A project file (`lf`, base64) or an older set's text (`json`). */
+  | { type: "open_project"; lf?: string; json?: string }
+  /** An older set's text as a project file, changing nothing open (the library's rows from before 0.5.0). */
+  | { type: "convert_set"; json: string; written?: string }
+  /** A project file under another name, changing nothing open. */
+  | { type: "rename_file"; lf: string; name: string; written?: string }
   | { type: "midi"; bytes: number[] }
   | { type: "measure" }
   | { type: "mix_it"; genre: string }
@@ -494,6 +509,8 @@ const ACTION_SET: Record<Action["type"], true> = {
   save_project: true,
   snapshot: true,
   open_project: true,
+  convert_set: true,
+  rename_file: true,
   midi: true,
   measure: true,
   mix_it: true,

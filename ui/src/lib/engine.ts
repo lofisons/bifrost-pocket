@@ -91,8 +91,8 @@ export function onStatus(cb: (s: Status, scope: Float32Array) => void): void {
   listener = cb;
 }
 
-/** Bounce a project file offline: `what` is 0 for the mix, -1 for MIDI, n for track n's stem. */
-export function render(json: string, what: number[]): Promise<(Uint8Array | null)[]> {
+/** Bounce a project file (its bytes) offline: `what` is 0 for the mix, -1 for MIDI, n for track n's stem. */
+export function render(file: Uint8Array, what: number[]): Promise<(Uint8Array | null)[]> {
   return new Promise((ok, err) => {
     if (!wasm) return err("the engine is not loaded");
     const worker = new Worker(asset("render-worker.js"));
@@ -104,7 +104,7 @@ export function render(json: string, what: number[]): Promise<(Uint8Array | null
       worker.terminate();
       err(e.message);
     };
-    worker.postMessage({ wasm, json: enc.encode(json), sampleRate: 44100, what });
+    worker.postMessage({ wasm, file, sampleRate: 44100, what });
   });
 }
 
@@ -113,7 +113,7 @@ export function render(json: string, what: number[]): Promise<(Uint8Array | null
  * engine bounces each track and the song, a step at a time, and answers the
  * plan. `progress` hears how far it is, 0..1. The song keeps playing.
  */
-export function mixPlan(json: string, progress: (done: number) => void): Promise<MixPlan> {
+export function mixPlan(file: Uint8Array, progress: (done: number) => void): Promise<MixPlan> {
   return new Promise((ok, err) => {
     if (!wasm) return err("the engine is not loaded");
     const worker = new Worker(asset("render-worker.js"));
@@ -128,7 +128,7 @@ export function mixPlan(json: string, progress: (done: number) => void): Promise
       worker.terminate();
       err(e.message);
     };
-    worker.postMessage({ wasm, json: enc.encode(json), sampleRate: 44100, mix: true });
+    worker.postMessage({ wasm, file, sampleRate: 44100, mix: true });
   });
 }
 
@@ -150,8 +150,8 @@ async function hostSaver(): Promise<HostSaver | null> {
 
 /**
  * Hand files to the person. In a plain browser each one downloads. An
- * embedding host only takes a few formats: there a project goes as `.json`
- * and audio travels inside one `.zip`.
+ * embedding host only takes a few formats: there a project file (itself a
+ * zip) goes as `.lf.zip`, and audio travels inside one `.zip`.
  */
 export async function deliver(files: OutFile[], bundle: string): Promise<string | void> {
   // inside the Android app the device saves the file, in pieces
@@ -188,6 +188,9 @@ export async function deliver(files: OutFile[], bundle: string): Promise<string 
   try {
     if (files.length === 1 && files[0].type === "application/json") {
       await host.save({ filename: `${files[0].name}.json`, data: files[0].data as string });
+    } else if (files.length === 1 && files[0].type === "application/zip") {
+      const f = files[0];
+      await host.save({ filename: f.name.endsWith(".zip") ? f.name : `${f.name}.zip`, data: new Blob([f.data as BlobPart], { type: f.type }) });
     } else {
       await host.save({ filename: `${bundle}.zip`, data: zip(files) });
     }

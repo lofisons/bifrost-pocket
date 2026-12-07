@@ -23,7 +23,7 @@
 |---|---|---|
 | Browser, installed web app | WebAssembly in an AudioWorklet; a second instance in a worker bounces audio | downloads, a file picker, IndexedDB for sets, Web MIDI |
 | Desktop (`desktop/`) | the same, inside Electron's Chromium, served from its own `app://` scheme | a menu, file association, save dialogs |
-| Android (`android/`) | the same, inside a WebView, served from the package at `https://mjolnir.app` | saving to Downloads, opening `.mjolnir` files, the microphone, the back button |
+| Android (`android/`) | the same, inside a WebView, served from the package at `https://mjolnir.app` | saving to Downloads, opening project files (`.lf`, and the older `.mjolnir`), the microphone, the back button |
 
 Because every app host runs the same module in a Chromium (or WebKit) audio worklet, what is tested in one is what sounds in the others.
 

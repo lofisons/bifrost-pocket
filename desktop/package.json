@@ -33,6 +33,11 @@
     },
     "fileAssociations": [
       {
+        "ext": "lf",
+        "name": "Project",
+        "role": "Editor"
+      },
+      {
         "ext": "mjolnir",
         "name": "Mjolnir set",
         "role": "Editor"

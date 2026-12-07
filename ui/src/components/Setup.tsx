@@ -34,9 +34,9 @@ async function openLayout(name: string) {
 const BPM = [40, 200];
 const bpmNorm = (b: number) => (b - BPM[0]) / (BPM[1] - BPM[0]);
 const DEMOS: [string, string][] = [
-  ["shadow-walk.mjolnir", "shadow walk"],
-  ["fog.mjolnir", "fog"],
-  ["signal.mjolnir", "signal"],
+  ["shadow-walk.lf", "shadow walk"],
+  ["fog.lf", "fog"],
+  ["signal.lf", "signal"],
 ];
 
 function when(ms: number) {
@@ -87,7 +87,7 @@ export default function Setup() {
   return (
     <div className="set" data-s="Setup">
       <section>
-        <div className="group">{tx("sets")}</div>
+        <div className="group">{tx("projects")}</div>
         <div className="sets" role="list">
           {app.sets.map((s) => (
             <div key={s.id} className={cx("row", { open: s.id === app.set })} data-mjolnir="set-row" data-open={s.id === app.set ? "" : undefined} role="listitem">
@@ -127,10 +127,10 @@ export default function Setup() {
         </div>
         <div className="line wrap">
           <Button data-mjolnir="set-new" aria-expanded={choosing} onClick={() => setChoosing(!choosing)}>
-            {tx("new set")}
+            {tx("new project")}
           </Button>
           <Button data-mjolnir="set-open-file" onClick={openFile}>{tx("open a file")}</Button>
-          <Button data-mjolnir="set-save-file" onClick={saveFile}>{tx("save this set to a file")}</Button>
+          <Button data-mjolnir="set-save-file" onClick={saveFile}>{tx("save this project to a file")}</Button>
         </div>
         {choosing && <StyleCards ondone={() => setChoosing(false)} />}
         <div className="line wrap">
@@ -144,7 +144,7 @@ export default function Setup() {
       </section>
 
       <section>
-        <div className="group">{tx("this set")}</div>
+        <div className="group">{tx("this project")}</div>
         <div className="line">
           <NameInput value={p.name} />
         </div>
