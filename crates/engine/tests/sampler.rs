@@ -218,7 +218,7 @@ fn old_sets_with_a_melodic_and_a_sliced_recording_open_in_it_and_sound_the_same(
     // a set saved before the sampler: its sounds are the old ones
     let keys = c.add_track(TrackKind::Melodic, old_melodic.clone()).unwrap();
     let kit = c.add_track(TrackKind::Drums, old_kit.clone()).unwrap();
-    let json = c.save_json().unwrap();
+    let json = old_set(&c);
     assert!(json.contains("\"sample_melodic\"") && json.contains("\"sample_kit\""));
     let (mut opened, _e2) = controller();
     opened.open_json(&json).unwrap();
@@ -247,8 +247,21 @@ fn old_sets_with_a_melodic_and_a_sliced_recording_open_in_it_and_sound_the_same(
     assert!(r < -30.0 && level.abs() < 0.1, "sliced: residual {r} dB, level {level} dB");
 
     // and saved again, it is a sampler sound with its recording
-    let again = opened.save_json().unwrap();
-    assert!(again.contains("\"sampler\"") && !again.contains("\"sample_kit\""));
+    let again = opened.save_lf("2026-12-07T00:00:00.000Z");
+    let back = mjolnir_engine::lf::read(again).unwrap();
+    assert!(matches!(back.project.tracks[kit].instrument, InstrumentSpec::Sampler { .. }));
+    let tree = back.kept.tree.unwrap();
+    let sounds: Vec<&str> = tree["tracks"].as_array().unwrap().iter().filter_map(|t| t["sound"]["engine"].as_str()).collect();
+    assert_eq!(sounds.iter().filter(|e| **e == "sampler").count(), 2, "{sounds:?}");
+    assert_eq!(back.samples.len(), 2);
+}
+
+/// The text a set was saved as before 0.5.0: the project and its recordings as base64 WAV.
+fn old_set(c: &Controller) -> String {
+    use base64::Engine as _;
+    let b64 = base64::engine::general_purpose::STANDARD;
+    let samples = c.samples().iter().map(|(id, s)| (*id, b64.encode(sampling::to_wav_bytes(s)))).collect();
+    serde_json::to_string(&mjolnir_engine::controller::ProjectFile { format: "yggdrasil/1".into(), project: c.project.clone(), samples }).unwrap()
 }
 
 #[test]

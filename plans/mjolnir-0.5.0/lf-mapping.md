@@ -61,7 +61,9 @@ Every "no" in *plays* is one line of the notice shown once when the file is open
 | `song.fade_in`, `song.fade_out` | extra fields `project.fadeIn`, `project.fadeOut` (bars) | |
 | `scenes` | `scenes` (extra, below) | |
 | — | `markers`, `automation`, `chats`, `sessions`, `instructions`, `inherit`, `metronome` | read into the tree and written back; `metronome` is Mjolnir's own switch too |
-| `next_track_id` | — | gone: ids are strings |
+| `next_track_id` | extra field `nextTrack`, only when it is more than the highest `t<n>` plus one | the session numbers tracks `t<n>`; a track from Bifrost keeps its own id |
+| `mix_genre`, `mix_marks`, `mix_compare_db` | extra fields `mixGenre`, `mixMarks`, `compareGain` (dB) | what *mix it* knows of the song |
+| `master.volume` above Bifrost's 100 | `master: 100` and extra field `volume` (0–100, Mjolnir's) | Mjolnir's master goes louder than Bifrost's: the exact value is said beside it |
 
 ### Scale names
 
@@ -85,27 +87,27 @@ Reading: `key.mode`, when present and known, wins over `key.scale`.
 | `mute`, `solo` | `mute`, `solo` | |
 | `macros[Volume]` 0..1 | `mix.level` 0–100 | lf squares level to gain; Mjolnir's 0.8 is unity. Calibrated in ticket 19: a table test fixes the curve so a track at lf 65 sounds as in Bifrost |
 | `pan` −1..1 | `mix.pan` 0–100 | 50 is the middle |
-| `macros[Cutoff]` 0..1 | `mix.tone` 0–100 | lf: a low-pass from 200 Hz at 0 to open at 100; Mjolnir's filter is mapped onto that curve |
+| `macros[Cutoff]` 0..1 | `mix.tone` 0–100 | lf: a low-pass at `200 · 2^(tone/100 · 6.6)` Hz, open at 100; Mjolnir's cutoff is the same frequency. A cutoff below 200 Hz, which tone cannot say, is written as the nearest tone and extra field `mix.filter` (Mjolnir's 0–100), which wins on reading |
 | `macros[Drive]` | `mix.drive` 0–100 | |
-| `macros[Delay]` (echo send) | `mix.space` 0–100 | lf's `space` is "how much goes to the echo" |
+| `macros[Delay]` (echo send) | `sends["echo"]` 0–100 | to the echo bus (below). Reading: `sends` to the echo bus, else `mix.space` (Bifrost's fixed echo, the same send). A send Mjolnir changed is written to the bus and `mix.space` set to 0, so it is not heard twice |
 | `macros[Reverb]` (room send) | `sends["room"]` 0–100 | the room is a bus (below) |
 | `macros[Resonance]`, `macros[Saturation]` | extra fields `mix.resonance`, `mix.saturation` 0–100 | |
 | `instrument` | `sound` | below |
 | (new) effects | `effects` | pitch shift `loki`, tape echo `draupnir`, lo-fi `sindri`, mix chain `freya`: `plugin: {format: "BIFROST", path: "", class, name}`, `params` by each unit's own knob names, `bypass` |
-| `slots: Vec<Option<Pattern>>` | `patterns: Pattern[]` | only loops that exist; where each sits in the grid is `scenes` |
+| `slots: Vec<Option<Pattern>>` | `patterns: Pattern[]` | only loops that exist, in slot order; a pattern's slot is extra field `slot` where it is not its place in the list |
 | `scale`, `octave`, `chord_mode`, `humanize` | extra fields `key` (as the project's), `octave`, `chords`, `humanize` | the track's own playing settings |
-| `parts` (per-pad levels) | each kit lane's `level` | |
+| `parts` (per-pad levels) | each kit lane's `level`; extra field `parts` (0–100) when a part has no lane to say it (a pad with no notes, a synth's layers) | |
 | the mix's lock and marks | extra fields `mixLock: true`, `mixed: {field: value}` | what the mix wrote, to know what the person moved since |
 
 ## Sound
 
 | Mjolnir | lf `sound` |
 |---|---|
-| an instrument program | `engine: "valkyria"`, `name` (the sound's name on the shelf), `state` (the instrument's whole state, the JSON text of `state_json`, base64), `preset: {name, at}` |
+| an instrument program | not yet: Mjolnir's sounds are all still `mjolnir-sounds`' (next row). Bifrost 0.8.0 names a `valkyria` sound by `id` alone (the program's name) and does not use `state` (question 4) |
 | a kit (`Drums { kit }`) | `engine: "mjolnir"`, `id: "kit:<Variant>"` (the ids Bifrost already uses), `name` |
 | an older sound still played by `mjolnir-sounds` | `engine: "mjolnir"`, `id: "preset:<Variant>"` / `"texture:<Variant>"` / `"macro:<id>"`; a `CustomSynth` or `Macro` patch also as extra field `sound.patch` |
 | `CustomKit` | `engine: "mjolnir"`, `id: "kit:custom"`, extra field `sound.pads` (the pads and their names) |
-| a sampler sound | `engine: "sampler"`, `id` (the recording), `from`, `to` (seconds), `root`, `cuts` (hits, in seconds), and the sampler's own state as `state` (base64) |
+| a sampler sound | `engine: "sampler"`, `id` (the recording, an entry in `recordings` and `audio/<id>.wav`), `from`, `to` (seconds), `root`, `cuts` (hits, in seconds), and Mjolnir's whole sound as `state` (base64 of `{"spec": …}`), which wins on reading |
 | grains | `engine: "sampler"` with extra field `sound.mode: "grains"` and the texture's settings in `state` |
 
 `wave`, `tune`, `decay` (the small stand-in synth every build has) are written with the values Bifrost would use for a sound it cannot find (`sine`, 0, 0.4), so a build without the engine still makes a sound.
@@ -142,7 +144,7 @@ A lane's own `grid`, `mute`, `solo`, `level`, `pan`: `mute`, `solo` and (for kit
 
 | Mjolnir | lf | Notes |
 |---|---|---|
-| `SongClip {track, slot, start, bars}` | `Clip {id, trackId, pattern, start, length}` | bars × the meter's quarter notes. The model moves to beats: a clip from Bifrost at a fraction of a bar, with an `offset`, `muted`, or fades plays exactly so; Mjolnir's own gestures still move by bars |
+| `SongClip {track, slot, start, bars}` | `Clip {id, trackId, pattern, start, length}` | bars × the meter's quarter notes; a clip of an empty slot as extra field `slot`. In 0.5.0 (ticket 19) Mjolnir's song stays in bars: a clip from Bifrost at a fraction of a bar plays from the nearest bar, its `offset`, `muted` and fades are kept and not yet played (ticket 20). A clip Mjolnir did not move is written back exactly as it was |
 | — | a clip's `audio`, `gain`, `fadeIn`, `fadeOut` | played (above) |
 
 ## The room and the echo
@@ -154,7 +156,7 @@ Mjolnir's two shared effects are two buses in the file, so that Bifrost plays th
 | Room | `room` | one `reverb` (Bifrost's own), `params` from the room's size; the knob names and ranges are read from Bifrost's `engine/src/fx/reverb.rs` in ticket 19 |
 | Echo | `echo` | one `draupnir`, `params` the tape echo's own |
 
-A track's room send is `sends.room`. Its echo send is `mix.space`, which lf already defines as the echo; ticket 19 checks which echo Bifrost means by it and, if it is not a bus, writes `sends.echo` as well.
+A track's room send is `sends.room`, its echo send `sends.echo`. Bifrost's `mix.space` feeds a fixed echo inside its graph, not a bus (question 2), so Mjolnir reads it as the echo send when there is no send to the echo bus, and sets it to 0 when it writes the send. Both buses are written at level 84.5 (unity: `(84.5/100)² · 1.4 ≈ 1`). The master's lo-fi is the `sindri` effect with id `lofi`, last in the project's `effects`.
 
 Reading: a bus with id `room` or whose only effect is a `reverb` is the room; one with id `echo` or whose only effect is a `draupnir` is the echo. The mix Bifrost 0.8.0 plans writes exactly such buses ("Room", "Echo").
 
@@ -169,7 +171,7 @@ Known difference: Bifrost's reverb is not Mjolnir's plate. The room will sound a
 ]
 ```
 
-One per section, in order; `patterns` says which pattern of each track sits in that row. A track or pattern that no longer exists is dropped on reading.
+One per section, in order; `patterns` says which pattern of each track sits in that row. Where a row holds an empty slot, or a pattern whose place `patterns` cannot say, the extra field `slots` (`{trackId: slot | null}`) says it, and wins on reading. A track or pattern that no longer exists is dropped on reading.
 
 A project with no `scenes` (made in Bifrost): the grid is built when it opens. Markers give the rows where there are any (a row per section, holding for each track the pattern its first clip in that section plays); otherwise the n-th pattern of each track goes to row n. Patterns that fit in no row are still in the track and reachable from the timeline.
 
@@ -194,13 +196,19 @@ Additions only; a `lf/1.0` reader ignores and keeps them.
 | `pad` | lane | which of a kit's sixteen pads |
 | `fine` | note | time finer than the file's ticks |
 | `sound.patch`, `sound.pads`, `sound.mode` | sound | Mjolnir's older synth patch, a custom kit, grains |
+| `slots` | scene | the slot of each track in the row, where `patterns` cannot say it |
+| `slot` | pattern, clip | a pattern's slot in the grid; a clip of an empty slot |
+| `mix.filter`, `parts` | track | a cutoff below what `tone` says; part levels no lane says |
+| `nextTrack`, `volume`, `mixGenre`, `mixMarks`, `compareGain` | project | the session's numbering, Mjolnir's master past Bifrost's 100, what *mix it* knows |
 
 The one that matters to a person is `pad`: without it Bifrost plays only eight pads of a sixteen-pad kit.
 
-## Questions ticket 19 answers by reading Bifrost's code, before writing any
+## Questions ticket 19 answered by reading Bifrost's code
 
-1. The exact gain of `mix.level` and `master`, and where `mix.tone`'s curve sits, so the calibration tables are right.
-2. Whether `mix.space` feeds a fixed echo or a bus.
-3. The reverb's knob names and ranges.
-4. What `sound.state` holds for `engine: "valkyria"` in Bifrost 0.8.0 once that is built (this page assumes the instrument's `state_json`, as Bifrost's plan says). If 0.8.0 is not out, Mjolnir writes what the plan says and the fixture is added later.
-5. Whether a kit lane with no `drum` is kept as the format promises (it must be; the test says so).
+Read at Bifrost `e7e28dc` (0.8.0, `main`): `engine/src/graph.rs`, `engine/src/fx/reverb.rs`, `engine/src/instrument.rs`, `lib/bifrost/model.ts`, `lib/bifrost/lf.ts`, `lib/bifrost/mixing.ts`.
+
+1. **Gains and tone.** A track's gain is `(level/100)² · 1.4` (`Strip::aim` in `graph.rs`), which is Mjolnir's `volume² · 1.4`: `level = volume × 100`, so lf 65 is Mjolnir 0.65 and sounds the same. The master is `(master/100)²`; Mjolnir's is `volume² · 1.5`, so `master = 100 · volume · √1.5` (Mjolnir's default 0.8 is lf 97.98; Bifrost's default 80 is Mjolnir 0.653). Mjolnir's master can go past Bifrost's 100: it writes 100 and its own value as `volume`. `mix.tone` is a low-pass at `200 · 2^(tone/100 · 6.6)` Hz, open at 100; Mjolnir's cutoff (`30 · (20000/30)^v` Hz) is set to the same frequency, and tone 100 is cutoff 1.0 (open). The table test is `levels_tones_and_the_master_mean_the_same_loudness_on_both_sides` in `crates/engine/tests/lf.rs`.
+2. **`mix.space`** feeds a fixed echo inside Bifrost's graph, not a bus: `send = space/100 · 0.6`. Bifrost 0.8.0's own mix writes a Room (reverb) bus and an Echo (`draupnir`) bus with sends and sets `space` to 0. Mjolnir does the same (above).
+3. **The reverb** (`fx/reverb.rs`): Size 0–1 (0.5), Decay 0.2–20 s (2.5), Pre delay 0–250 ms (20), Damping 0–1 (0.5), Width 0–1 (1), Mix 0–1 (0.3); `params` are keyed by the name in lower case with `_` for spaces: `size`, `decay`, `pre_delay`, `damping`, `width`, `mix`. Mjolnir writes the room's size and its own decay, pre delay and damping for it, and `mix: 1` (a bus is all wet).
+4. **`sound.state` for `valkyria`**: Bifrost 0.8.0 does not read it. A `valkyria` sound is named by its `id` (the program's name, e.g. "Soft Felt") and built by `Valkyria::new(id)`; Mjolnir's `engine: "mjolnir"` ids (`kit:<Kit>`, `preset:<Preset>`, `texture:<Texture>`, `macro:<id>`) are played there by Valkyria's sample section. Mjolnir writes those ids (its sounds are not Valkyria programs yet) and `state` only for its sampler sounds, which Bifrost keeps.
+5. **A kit lane with no `drum`** is kept: Bifrost's `migrate` rewrites only the melodic lanes it widens, and its engine leaves a lane with neither `drum` nor `pitch` silent. The pad table (kick 0, snare 1, clap 2, hat 3, open 4, tom 5, rim 8, perc 9) is `DRUMS` in `crates/engine/src/lf.rs`. Tested by the fixtures test and by Bifrost's own reader on Mjolnir's files.

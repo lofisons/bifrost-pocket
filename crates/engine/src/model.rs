@@ -282,6 +282,11 @@ impl AutomationLane {
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Pattern {
+    /// Its id in the project file (`p1`, or whatever Bifrost gave it); empty
+    /// for a loop made since the project was last saved, which is given one
+    /// when it is.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub id: String,
     pub name: String,
     /// Loop length in bars: 1, 2, 4 or 8.
     pub bars: u32,
@@ -293,6 +298,7 @@ pub struct Pattern {
 impl Pattern {
     pub fn new(name: impl Into<String>, bars: u32) -> Self {
         Pattern {
+            id: String::new(),
             name: name.into(),
             bars: valid_bars(bars),
             notes: Vec::new(),
@@ -477,7 +483,12 @@ pub enum TrackKind {
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Track {
+    /// The session's number for the track: what actions and song clips name it by.
     pub id: u32,
+    /// Its id in the project file: `t<id>` for a track made here, Bifrost's
+    /// own for one made there. Kept for ever.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub uid: String,
     pub name: String,
     pub kind: TrackKind,
     pub instrument: InstrumentSpec,
@@ -552,6 +563,7 @@ impl Track {
         };
         Track {
             id,
+            uid: format!("t{id}"),
             name: name.into(),
             kind,
             instrument,
@@ -833,6 +845,9 @@ impl Default for Master {
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Project {
+    /// Its id in the project file, made the first time it is saved and kept for ever.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub id: String,
     pub name: String,
     pub bpm: f32,
     /// 0..1, delays every second 1/16 by up to half a step.
@@ -869,6 +884,7 @@ pub struct Project {
 impl Default for Project {
     fn default() -> Self {
         Project {
+            id: String::new(),
             name: "Untitled".into(),
             bpm: 120.0,
             swing: 0.0,
@@ -1189,6 +1205,10 @@ impl Project {
             other => other.label(),
         };
         let mut track = Track::new(id, name, kind, instrument);
+        // a track from a project file may already have this id
+        while self.tracks.iter().any(|t| t.uid == track.uid) {
+            track.uid.push('m');
+        }
         track.hue = Some(BAND_HUES[id as usize % BAND_HUES.len()]);
         self.tracks.push(track);
         for (i, scene) in self.scenes.iter_mut().enumerate() {
@@ -1217,6 +1237,9 @@ impl Project {
     pub fn normalize(&mut self) {
         for t in &mut self.tracks {
             t.slots.resize(SLOTS_PER_TRACK, None);
+            if t.uid.is_empty() {
+                t.uid = format!("t{}", t.id);
+            }
         }
         self.scenes.truncate(SLOTS_PER_TRACK);
         if self.scenes.is_empty() {

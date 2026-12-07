@@ -128,7 +128,7 @@ pub extern "C" fn mj_process(frames: usize) -> *const f32 {
     s.out.as_ptr()
 }
 
-/// Bounce a project file (JSON text) offline. `what`: 0 the mix as WAV, -1 the
+/// Bounce a project file (`.lf` bytes, or an older set's text) offline. `what`: 0 the mix as WAV, -1 the
 /// MIDI file, -2 the measure of the song and its tracks (JSON), n the stem of track n-1 as WAV. Returns 0 when there is nothing.
 /// Meant for a worker's own instance: it blocks until the song is rendered.
 ///
@@ -141,12 +141,10 @@ pub unsafe extern "C" fn mj_render(
     sample_rate: u32,
     what: i32,
 ) -> usize {
-    let Ok(text) = std::str::from_utf8(input(ptr, len)) else {
-        return 0;
-    };
+    let bytes = input(ptr, len).to_vec();
     let (_engine, endpoints) = Engine::new(sample_rate as f32);
     let mut ctrl = Controller::new(endpoints, sample_rate as f32);
-    if ctrl.open_json(text).is_err() || ctrl.project.song.length_bars() == 0 {
+    if ctrl.open_bytes(bytes).is_err() || ctrl.project.song.length_bars() == 0 {
         return answer(Vec::new());
     }
     let bytes = match what {
@@ -176,7 +174,7 @@ pub unsafe extern "C" fn mj_render(
     answer(bytes)
 }
 
-/// Start mixing a project file (JSON text) for its genre (`mix_genre`, lo-fi
+/// Start mixing a project file (`.lf` bytes, or an older set's text) for its genre (`mix_genre`, lo-fi
 /// when it has none), offline: then call `mj_mix_step` until it answers
 /// 1000. Answers 1 when it started; when there is nothing to mix, minus the
 /// length of the reason, at `mj_result_ptr`. Meant for a worker's own instance.
@@ -185,12 +183,10 @@ pub unsafe extern "C" fn mj_render(
 /// `ptr` must point at `len` bytes written into memory from `mj_alloc`.
 #[no_mangle]
 pub unsafe extern "C" fn mj_mix_begin(ptr: *const u8, len: usize, sample_rate: u32) -> i32 {
-    let Ok(text) = std::str::from_utf8(input(ptr, len)) else {
-        return -(answer(b"the set could not be read".to_vec()) as i32);
-    };
+    let bytes = input(ptr, len).to_vec();
     let (_engine, endpoints) = Engine::new(sample_rate as f32);
     let mut ctrl = Controller::new(endpoints, sample_rate as f32);
-    if let Err(e) = ctrl.open_json(text) {
+    if let Err(e) = ctrl.open_bytes(bytes) {
         return -(answer(e.into_bytes()).max(1) as i32);
     }
     let genre = mjolnir_app::measure::genre_of(&ctrl.project);

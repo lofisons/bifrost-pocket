@@ -10,6 +10,7 @@ pub mod engine;
 pub mod export;
 pub mod fx;
 pub mod grooves;
+pub mod lf;
 pub mod midi;
 pub mod mix_chain;
 pub mod model;

@@ -206,6 +206,6 @@ fn random_actions_never_break_anything() {
     check_project(&c.project);
     assert!(peak <= 1.0, "output exceeded full scale: {peak}");
     // and it still saves and opens
-    let json = c.save_json().unwrap();
-    c.open_json(&json).unwrap();
+    let json = c.save_lf("2026-12-07T00:00:00.000Z");
+    c.open_bytes(json.clone()).unwrap();
 }

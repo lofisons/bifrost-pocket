@@ -16,6 +16,7 @@ use mjolnir_engine::theory::{ChordKind, Scale, ScaleKind};
 pub mod measure;
 pub mod mix;
 
+use base64::Engine as _;
 use serde::Deserialize;
 use serde_json::{json, Value};
 
@@ -473,12 +474,45 @@ pub enum Action {
         param: Option<MacroParam>,
     },
 
-    /// The project as the text of a project file; the project is then clean.
-    SaveProject,
-    /// The same text without marking the project clean: a recovery copy.
-    Snapshot,
+    /// The project as a project file (`.lf`, its bytes as base64); the
+    /// project is then clean. `written` is the host's clock (ISO 8601, UTC).
+    SaveProject {
+        #[serde(default)]
+        written: Option<String>,
+    },
+    /// The same file without marking the project clean: the library's copy, a
+    /// recovery copy, or what a worker bounces. `genre` is the mix's for the
+    /// copy; `row` makes the copy's song that section alone, as one loop.
+    Snapshot {
+        #[serde(default)]
+        written: Option<String>,
+        #[serde(default)]
+        genre: Option<String>,
+        #[serde(default)]
+        row: Option<usize>,
+    },
+    /// Open a project file (`lf`, base64) or an older set's text (`json`:
+    /// `.mjolnir`, `.yggdrasil`, `.tinydaw`, `.json`). Answers the project,
+    /// with `notice` when the file has something to say once.
     OpenProject {
+        #[serde(default)]
+        lf: Option<String>,
+        #[serde(default)]
+        json: Option<String>,
+    },
+    /// An older set's text as a project file, changing nothing open: the
+    /// library's rows from before 0.5.0 are carried over with it.
+    ConvertSet {
         json: String,
+        #[serde(default)]
+        written: Option<String>,
+    },
+    /// A project file under another name (a copy in the library), changing nothing open.
+    RenameFile {
+        lf: String,
+        name: String,
+        #[serde(default)]
+        written: Option<String>,
     },
     /// Hold (`on`) or let go a punch effect over the whole mix.
     Punch {
@@ -587,8 +621,10 @@ impl Action {
                 | Action::SetSongMode { .. }
                 | Action::SetGrooveMode { .. }
                 | Action::Seek { .. }
-                | Action::SaveProject
-                | Action::Snapshot
+                | Action::SaveProject { .. }
+                | Action::ConvertSet { .. }
+                | Action::RenameFile { .. }
+                | Action::Snapshot { .. }
                 | Action::OpenProject { .. }
                 | Action::Midi { .. }
                 | Action::Measure
@@ -623,6 +659,31 @@ fn project(c: &Controller, session: &Session) -> Result<Value, String> {
         "redo_name": c.redo_name(),
     });
     Ok(v)
+}
+
+/// The time a file is written at when the host does not say (wasm has no clock).
+const EPOCH: &str = "1980-01-01T00:00:00.000Z";
+const B64: base64::engine::GeneralPurpose = base64::engine::general_purpose::STANDARD;
+
+/// A project file's bytes as an answer: `{lf (base64), name, bpm, tracks}`
+/// (what the library lists without opening it).
+fn file_info(p: &mjolnir_engine::model::Project, bytes: &[u8]) -> Value {
+    json!({ "lf": B64.encode(bytes), "name": p.name, "bpm": p.bpm, "tracks": p.tracks.len() })
+}
+
+/// A song made of one section alone, as long as its longest loop.
+fn only_row(p: &mut mjolnir_engine::model::Project, row: usize) {
+    let bar = p.bar_ticks();
+    let loops: Vec<(u32, u32)> = p
+        .tracks
+        .iter()
+        .filter_map(|t| t.slots.get(row).and_then(Option::as_ref).map(|l| (t.id, l.length_ticks(bar) / bar)))
+        .collect();
+    let bars = loops.iter().map(|(_, b)| *b).max().unwrap_or(1);
+    p.song = mjolnir_engine::model::Song {
+        clips: loops.iter().map(|(track, _)| mjolnir_engine::model::SongClip { track: *track, slot: row, start: 0, bars }).collect(),
+        ..Default::default()
+    };
 }
 
 fn target(track: Option<usize>) -> FxTarget {
@@ -790,13 +851,40 @@ impl App {
                 let wavs: Vec<String> = c.sampler_hits(track)?.iter().map(|w| b64.encode(w)).collect();
                 return Ok(json!({ "wavs": wavs }));
             }
-            Action::Snapshot => {
-                return Ok(json!({ "json": c.save_json()?, "dirty": session.dirty(&c.project) }))
+            Action::Snapshot { written, genre, row } => {
+                let when = written.as_deref().unwrap_or(EPOCH);
+                let bytes = c.copy_lf(when, |p| {
+                    if let Some(g) = genre {
+                        p.mix_genre = Some(g);
+                    }
+                    if let Some(row) = row {
+                        only_row(p, row);
+                    }
+                });
+                let mut out = file_info(&c.project, &bytes);
+                out["dirty"] = json!(session.dirty(&c.project));
+                return Ok(out);
             }
-            Action::SaveProject => {
-                let json = c.save_json()?;
+            Action::SaveProject { written } => {
+                let bytes = c.save_lf(written.as_deref().unwrap_or(EPOCH));
                 session.clean(&c.project, None);
-                return Ok(json!({ "json": json, "project": project(c, session)? }));
+                let mut out = file_info(&c.project, &bytes);
+                out["project"] = project(c, session)?;
+                return Ok(out);
+            }
+            Action::ConvertSet { json, written } => {
+                let mut opened = mjolnir_engine::lf::read_old(&json)?;
+                mjolnir_engine::lf::assign_ids(&mut opened.project, &opened.kept);
+                let bytes = mjolnir_engine::lf::write(&opened.project, &opened.samples, &mut opened.kept, written.as_deref().unwrap_or(EPOCH));
+                return Ok(file_info(&opened.project, &bytes));
+            }
+            Action::RenameFile { lf, name, written } => {
+                let bytes = B64.decode(lf).map_err(|e| e.to_string())?;
+                let mut opened = mjolnir_engine::lf::open(bytes)?;
+                opened.project.name = name;
+                mjolnir_engine::lf::assign_ids(&mut opened.project, &opened.kept);
+                let bytes = mjolnir_engine::lf::write(&opened.project, &opened.samples, &mut opened.kept, written.as_deref().unwrap_or(EPOCH));
+                return Ok(file_info(&opened.project, &bytes));
             }
             Action::Capture { track, slot } => {
                 let slot = c.capture(track, slot)?;
@@ -1034,9 +1122,17 @@ impl App {
             Action::ClearAutomation { track, slot, param } => {
                 c.clear_automation(track, slot, param)?
             }
-            Action::OpenProject { json } => {
-                c.open_json(&json)?;
+            Action::OpenProject { lf, json } => {
+                let bytes = match (lf, json) {
+                    (Some(lf), _) => B64.decode(lf).map_err(|e| format!("it is not a project file: {e}"))?,
+                    (None, Some(json)) => json.into_bytes(),
+                    (None, None) => return Err("there is no project to open".into()),
+                };
+                let notice = c.open_bytes(bytes)?;
                 session.clean(&c.project, None);
+                let mut out = project(c, session)?;
+                out["notice"] = json!(notice);
+                return Ok(out);
             }
             Action::MixIt { genre } => {
                 let g = freya_engine::model::Genre::from_id(&genre).ok_or("no such genre")?;

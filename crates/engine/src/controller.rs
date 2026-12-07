@@ -5,7 +5,6 @@
 use std::collections::HashMap;
 use std::sync::Arc;
 
-use base64::Engine as _;
 use rtrb::{Consumer, Producer};
 use serde::{Deserialize, Serialize};
 
@@ -84,7 +83,9 @@ pub struct TunerStatus {
     pub string: u8,
 }
 
-/// Project + embedded samples, as stored on disk (`.yggdrasil` JSON).
+/// A set as 0.4.0 and before saved it (`.mjolnir`, `.yggdrasil`: JSON, the
+/// project and its recordings as base64 WAV). Read, never written: a project
+/// is saved as a project file (`lf.rs`).
 #[derive(Serialize, Deserialize)]
 pub struct ProjectFile {
     pub format: String,
@@ -133,6 +134,9 @@ pub struct SamplerView {
 
 pub struct Controller {
     pub project: Project,
+    /// What the project file it was opened from held besides the project,
+    /// laid under the project when it is saved.
+    pub kept: crate::lf::Kept,
     samples: HashMap<SampleId, Arc<SampleData>>,
     /// The recordings as the vendored sampler holds them (for snapping and
     /// cutting), made the first time they are needed.
@@ -250,6 +254,7 @@ impl Controller {
         } = endpoints;
         let mut c = Controller {
             project: Project::default(),
+            kept: crate::lf::Kept::default(),
             samples: HashMap::new(),
             cut_from: HashMap::new(),
             next_sample_id: 1,
@@ -332,6 +337,7 @@ impl Controller {
             self.send(Command::RemoveTrack { index: 0 });
         }
         self.project = project;
+        self.kept = crate::lf::Kept::default();
         self.samples = samples;
         self.cut_from.clear();
         self.next_sample_id = self.samples.keys().max().map(|m| m + 1).unwrap_or(1);
@@ -1180,6 +1186,8 @@ impl Controller {
             .cloned()
             .ok_or("empty pattern")?;
         p.name = format!("{} (copy)", p.name);
+        // a copy is another loop: it gets an id of its own when saved
+        p.id.clear();
         self.project.tracks[track].slots[to] = Some(p);
         self.sync_pattern(track, to);
         Ok(())
@@ -1727,6 +1735,7 @@ impl Controller {
         if same.is_none() {
             let n = slots[rows..].iter().filter(|p| p.is_some()).count() + 1;
             let mut p = pattern;
+            p.id.clear();
             p.name = format!("{} · take {n}", p.name);
             self.project.tracks[track].slots[take] = Some(p);
             self.sync_pattern(track, take);
@@ -1983,46 +1992,37 @@ impl Controller {
 
     // ---------------------------------------------------------- persistence
 
-    pub fn to_file(&self) -> ProjectFile {
-        let b64 = base64::engine::general_purpose::STANDARD;
-        // only keep samples that are referenced
-        let used: Vec<SampleId> = self
-            .project
-            .tracks
-            .iter()
-            .filter_map(|t| t.instrument.sample())
-            .collect();
-        let samples = self
-            .samples
-            .iter()
-            .filter(|(id, _)| used.contains(id))
-            .map(|(id, s)| (*id, b64.encode(sampling::to_wav_bytes(s))))
-            .collect();
-        ProjectFile {
-            format: "yggdrasil/1".into(),
-            project: self.project.clone(),
-            samples,
-        }
+    /// The project as a project file's bytes (`.lf`), laid over the file it
+    /// was opened from: every loop and track gets its id, and what was
+    /// written becomes what is kept. `written` is the time, ISO 8601 in UTC.
+    pub fn save_lf(&mut self, written: &str) -> Vec<u8> {
+        crate::lf::assign_ids(&mut self.project, &self.kept);
+        crate::lf::write(&self.project, &self.samples, &mut self.kept, written)
     }
 
-    pub fn save_json(&self) -> Result<String, String> {
-        serde_json::to_string(&self.to_file()).map_err(|e| e.to_string())
+    /// The same bytes for a copy (a recovery copy, a bounce in a worker),
+    /// changing nothing here; `with` changes the copy's project first.
+    pub fn copy_lf(&self, written: &str, with: impl FnOnce(&mut Project)) -> Vec<u8> {
+        let mut project = self.project.clone();
+        let mut kept = self.kept.clone();
+        with(&mut project);
+        crate::lf::assign_ids(&mut project, &kept);
+        crate::lf::write(&project, &self.samples, &mut kept, written)
     }
 
-    pub fn open_json(&mut self, json: &str) -> Result<(), String> {
-        let file: ProjectFile =
-            serde_json::from_str(json).map_err(|e| format!("invalid file: {e}"))?;
-        let b64 = base64::engine::general_purpose::STANDARD;
-        let mut samples = HashMap::new();
-        for (id, data) in file.samples {
-            let bytes = b64.decode(data).map_err(|e| e.to_string())?;
-            samples.insert(id, Arc::new(sampling::from_wav_bytes(&bytes)?));
-        }
-        let mut project = file.project;
-        project.normalize();
-        migrate_samplers(&mut project, &samples);
+    /// Open a project file, or an older set's text: what it says once when
+    /// opened (a newer format, things it has that are not played) comes back.
+    pub fn open_bytes(&mut self, bytes: Vec<u8>) -> Result<Option<String>, String> {
+        let crate::lf::Opened { project, samples, mut kept } = crate::lf::open(bytes)?;
+        let notice = kept.notice.take();
         self.load(project, samples);
-        Ok(())
+        self.kept = kept;
+        Ok(notice)
+    }
+
+    /// Open an older set's text (`.mjolnir`, `.yggdrasil`, `.tinydaw`, `.json`).
+    pub fn open_json(&mut self, json: &str) -> Result<(), String> {
+        self.open_bytes(json.as_bytes().to_vec()).map(|_| ())
     }
 
     // ------------------------------------------------------------ sampler
@@ -2531,8 +2531,8 @@ mod tests {
             .unwrap_err()
             .contains("drum track"));
         // the project (with its designed sounds) survives a save and reload
-        let json = c.save_json().unwrap();
-        c.open_json(&json).unwrap();
+        let json = c.save_lf("2026-12-07T00:00:00.000Z");
+        c.open_bytes(json.clone()).unwrap();
         assert!(matches!(
             c.project.tracks[0].instrument,
             InstrumentSpec::CustomKit { .. }
@@ -2825,9 +2825,9 @@ mod tests {
             c.project.tracks[t].instrument,
             InstrumentSpec::Sampler { settings: SamplerSettings { root: 57, mode: SamplerMode::Keys, .. }, .. }
         ));
-        let json = c.save_json().unwrap();
+        let json = c.save_lf("2026-12-07T00:00:00.000Z");
         let (mut c2, _e2) = setup();
-        c2.open_json(&json).unwrap();
+        c2.open_bytes(json.clone()).unwrap();
         assert_eq!(c2.project, c.project);
         assert_eq!(c2.samples().len(), 1);
     }
@@ -2843,9 +2843,9 @@ mod tests {
         assert!(
             matches!(&c.project.tracks[t].instrument, InstrumentSpec::Sampler { sample, settings, .. } if *sample == id && settings.mode == SamplerMode::Grains)
         );
-        let json = c.save_json().unwrap();
+        let json = c.save_lf("2026-12-07T00:00:00.000Z");
         let (mut c2, _e2) = setup();
-        c2.open_json(&json).unwrap();
+        c2.open_bytes(json.clone()).unwrap();
         assert_eq!(c2.samples().len(), 1);
     }
 
