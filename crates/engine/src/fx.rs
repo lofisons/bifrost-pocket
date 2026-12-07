@@ -12,6 +12,8 @@ pub struct FxChain {
     filter: Svf,
     smooth: [Smoother; 7],
     counter: u32,
+    /// The cutoff and resonance the filter was last set for (set again only when they move).
+    filter_at: (f32, f32),
     // DC blocker state
     dc_x: f32,
     dc_y: f32,
@@ -29,6 +31,7 @@ impl FxChain {
             filter: Svf::default(),
             smooth: std::array::from_fn(|i| Smoother::new(macros.0[i], 0.02, sr)),
             counter: 0,
+            filter_at: (f32::NAN, f32::NAN),
             dc_x: 0.0,
             dc_y: 0.0,
         }
@@ -54,8 +57,10 @@ impl FxChain {
             let cutoff = m[MacroParam::Cutoff.index()];
             let res = m[MacroParam::Resonance.index()];
             if self.counter == 0 {
-                self.filter
-                    .set(cutoff_hz(cutoff), 0.6 + res * res * 14.0, self.sr);
+                if (cutoff.to_bits(), res.to_bits()) != (self.filter_at.0.to_bits(), self.filter_at.1.to_bits()) {
+                    self.filter.set(cutoff_hz(cutoff), 0.6 + res * res * 14.0, self.sr);
+                    self.filter_at = (cutoff, res);
+                }
                 self.counter = 8;
             }
             self.counter -= 1;

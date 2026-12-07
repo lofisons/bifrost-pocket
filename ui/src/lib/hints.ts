@@ -185,6 +185,7 @@ export const HINTS: Record<string, Hint> = {
   "mix-solo": { en: "hear only this track · solo", es: "escucha solo esta pista · solo" },
   "mix-it": { en: "mix the song for its genre, in one step of undo", es: "mezcla la canción para su género, en un paso de deshacer" },
   "mix-genre": { en: "the genre the song is mixed for: change it", es: "el género para el que se mezcla: cámbialo" },
+  "mix-compare": { en: "hold: the song as it was, as loud · long press keeps it", es: "mantén para oírla como era, igual de fuerte · pulsación larga la deja" },
   "mix-genres": { en: "which genre to mix the song for", es: "para qué género mezclar la canción" },
   "mix-genres-veil": { en: "touch outside to close", es: "toca fuera para cerrar" },
   "mix-genres-close": { en: "close without mixing", es: "cierra sin mezclar" },

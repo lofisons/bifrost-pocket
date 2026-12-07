@@ -134,13 +134,15 @@ pub fn values_of(trim_db: f32, c: &Chain) -> [f32; 24] {
 pub struct MixUnit {
     strip: Strip,
     on: bool,
+    /// Held off while the song is compared with the untouched sound.
+    held: bool,
     wet: f32,
     step: f32,
 }
 
 impl MixUnit {
     pub fn new(effect: &Effect, sr: f32) -> MixUnit {
-        let mut u = MixUnit { strip: Strip::new(sr), on: effect.on, wet: if effect.on { 1.0 } else { 0.0 }, step: 1.0 / (0.02 * sr).max(1.0) };
+        let mut u = MixUnit { strip: Strip::new(sr), on: effect.on, held: false, wet: if effect.on { 1.0 } else { 0.0 }, step: 1.0 / (0.02 * sr).max(1.0) };
         u.set(effect);
         u
     }
@@ -149,6 +151,11 @@ impl MixUnit {
         let (trim, chain) = chain_of(&effect.values);
         self.strip.set(trim, &chain);
         self.on = effect.on;
+    }
+
+    /// Held off (compare) or let be: it eases there like a bypass.
+    pub fn hold(&mut self, held: bool) {
+        self.held = held;
     }
 
     pub fn reduction_db(&self) -> f32 {
@@ -161,7 +168,7 @@ impl MixUnit {
 
     pub fn process(&mut self, block: &mut Block) {
         let n = block.out_l.len().min(block.in_l.len());
-        let target = if self.on { 1.0 } else { 0.0 };
+        let target = if self.on && !self.held { 1.0 } else { 0.0 };
         for i in 0..n {
             let (l, r) = (block.in_l[i], block.in_r[i]);
             if self.wet == target && target == 0.0 {

@@ -104,6 +104,13 @@ pub enum Command {
         pan: f32,
     },
     SetMaster(Master),
+    /// *compare*: every mix chain (the tracks' and the master's) held off,
+    /// and the song at `gain_db` before the master's lo-fi and limiter, so it
+    /// is as loud as the mix; off, the mix comes back. Both ease over 20 ms.
+    Compare {
+        on: bool,
+        gain_db: f32,
+    },
     SetHumanize {
         track: usize,
         amount: f32,
@@ -345,6 +352,9 @@ pub struct TrackRuntime {
     active: Option<usize>,
     /// Song tick where the active pattern (re)started, so loops play from their start.
     origin: f64,
+    /// The song was entered in the middle of this track's clip (an offline
+    /// bounce that jumps, `Engine::chase`): the notes held there start at once.
+    chase: bool,
     /// Some(x) = launch x (None inside = stop) at the next bar.
     queued: Option<Option<usize>>,
     pending_offs: [PendingOff; MAX_PENDING_OFFS],
@@ -384,6 +394,7 @@ impl TrackRuntime {
             slots,
             active: None,
             origin: 0.0,
+            chase: false,
             solo: false,
             pan: 0.0,
             humanize: 0.0,
@@ -497,17 +508,32 @@ pub struct Engine {
     /// Ticks per bar and per beat of the project's meter.
     bar_ticks: f64,
     beat_ticks: f64,
+    /// Offline only (a bounce that jumps over the song): entering a clip in
+    /// its middle starts the notes held there, as if it had played from its
+    /// start. Never set on the live engine.
+    pub chase: bool,
     /// Offline only (a bounce for *mix it*): where each track's sound is kept
     /// after its effects, before its pan, sends, pump and the master; and the
     /// mix before the master's effects. Never set on the live engine.
     pub taps: Option<Box<Taps>>,
+    /// *compare*: the mix chains held off, and the gain the song is played
+    /// at meanwhile (now, where it is going, and by how much a sample).
+    compare: bool,
+    compare_gain: f32,
+    compare_to: f32,
+    compare_step: f32,
 }
 
 /// What an offline bounce keeps (interleaved stereo): see `Engine::taps`.
+/// With taps set, the engine stops where what is kept is made: after the
+/// tracks (without `mix`), or at the mix before the master's effects; what
+/// it plays out is silence.
 #[derive(Default)]
 pub struct Taps {
     pub tracks: Vec<Vec<f32>>,
     pub master: Vec<f32>,
+    /// The mix before the master is wanted (else only the tracks are).
+    pub mix: bool,
 }
 
 /// Metronome: a short soft "tock" on each beat, higher on the downbeat.
@@ -623,6 +649,11 @@ impl Engine {
             bar_ticks: TICKS_PER_4_4_BAR as f64,
             beat_ticks: PPQ as f64,
             taps: None,
+            chase: false,
+            compare: false,
+            compare_gain: 1.0,
+            compare_to: 1.0,
+            compare_step: 0.0,
         };
         (
             engine,
@@ -846,6 +877,11 @@ impl Engine {
                 self.echo = m.echo.effect();
                 self.set_echo();
             }
+            Command::Compare { on, gain_db } => {
+                self.compare = on;
+                self.compare_to = if on { 10f32.powf(gain_db.clamp(-40.0, 40.0) / 20.0) } else { 1.0 };
+                self.compare_step = (self.compare_to - self.compare_gain).abs() / (0.02 * self.sr).max(1.0);
+            }
             Command::Punch { kind, on } => {
                 use crate::space::PunchKind;
                 self.punch.set(kind, on);
@@ -1055,6 +1091,12 @@ impl Engine {
                 playing: self.playing,
                 bpm: self.bpm as f64,
             };
+            // compare holds every mix chain off (a chain replaced meanwhile too)
+            let compare = self.compare;
+            for t in self.tracks.iter_mut() {
+                t.effects.hold_mix(compare);
+            }
+            self.master_fx.hold_mix(compare);
             // the slowest chain sets how far behind every other track waits
             let sr = self.sr;
             let slowest = self.tracks.iter().map(|t| t.effects.latency(sr)).max().unwrap_or(0);
@@ -1115,6 +1157,12 @@ impl Engine {
                     }
                 }
             }
+            // an offline bounce that keeps only the tracks needs nothing after them
+            if self.taps.as_deref().is_some_and(|t| !t.mix) {
+                out[frame * channels..(frame + n) * channels].fill(0.0);
+                frame += n;
+                continue;
+            }
             let mut duck = [1.0f32; CHUNK];
             if self.pump_amount > 0.001 {
                 for i in 0..n {
@@ -1159,6 +1207,19 @@ impl Engine {
                 for i in 0..n {
                     taps.master.push(chunk_l[i]);
                     taps.master.push(chunk_r[i]);
+                }
+                // what is kept is made: the master is not wanted offline
+                out[frame * channels..(frame + n) * channels].fill(0.0);
+                frame += n;
+                continue;
+            }
+            // compare: the song at the gain that makes it as loud as the mix
+            if self.compare_gain != self.compare_to || self.compare_gain != 1.0 {
+                for i in 0..n {
+                    let d = self.compare_to - self.compare_gain;
+                    self.compare_gain = if d.abs() <= self.compare_step { self.compare_to } else { self.compare_gain + self.compare_step.copysign(d) };
+                    chunk_l[i] *= self.compare_gain;
+                    chunk_r[i] *= self.compare_gain;
                 }
             }
             self.master_fx.process(&mut chunk_l[..n], &mut chunk_r[..n], transport);
@@ -1264,6 +1325,7 @@ impl Engine {
         }
         // look at the end of this chunk so a clip starting inside it fires
         let probe = self.song_tick + dt - 1e-6;
+        let (chase, at) = (self.chase, self.song_tick);
         for (i, t) in self.tracks.iter_mut().enumerate() {
             t.queued = None;
             match self.song.clip_at(i, probe) {
@@ -1271,6 +1333,7 @@ impl Engine {
                     t.release_all();
                     t.active = Some(c.slot);
                     t.origin = c.start;
+                    t.chase = chase && at > c.start + 1e-6;
                 }
                 Some(_) => {}
                 None => {
@@ -1364,6 +1427,25 @@ impl Engine {
             // Notes: collect into a small stack buffer to satisfy the borrow checker.
             let mut fire: [(u8, f32, f64); 32] = [(0, 0.0, 0.0); 32];
             let mut nfire = 0;
+            // entered mid-clip (an offline jump): the notes of this pass of
+            // the loop, or the one before, that are still held start now
+            if std::mem::take(&mut t.chase) {
+                for pass in [loop_start - len, loop_start] {
+                    if pass < t.origin - 1e-6 {
+                        continue;
+                    }
+                    let cycle = ((pass - t.origin) / len).round().max(0.0) as u64;
+                    for note in &pattern.notes {
+                        let (s, e) = (pass + note.start as f64, pass + (note.start + note.length) as f64);
+                        let key = ((note.start as u64) << 8) | note.pitch as u64;
+                        let skipped = note.chance < 100 && hash01(key ^ 0xC4A2CE, cycle) * 100.0 >= note.chance as f32;
+                        if s < t0 && e > t0 && !skipped && nfire < fire.len() {
+                            fire[nfire] = (note.pitch, note.velocity, e);
+                            nfire += 1;
+                        }
+                    }
+                }
+            }
             let (human, origin) = (t.humanize as f64, t.origin);
             let scan = |from: f64,
                         to: f64,

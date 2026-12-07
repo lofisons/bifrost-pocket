@@ -255,7 +255,7 @@ These decide every question the stories below don't.
   5. All of it is one step of undo, named "mix (lo-fi)".
 - Every value the mix wrote is remembered beside it. Mixing again replaces values still equal to what the mix wrote and leaves any the person moved since. A **lock** on a track's strip makes the mix skip it.
 - The mix chain's page shows its curve on audio/ui's plot with the four bands draggable, the compressor's reduction, and its few knobs.
-- **Compare (16).** Held (or toggled with a long press), it bypasses every mix chain and the master's, and plays at the gain that matches the mix's loudness without passing the ceiling (`bypass_gain_db`).
+- **Compare (16).** Held (or toggled with a long press), it bypasses every mix chain and the master's, and plays at the gain that matches the mix's loudness without passing the ceiling (`bypass_gain_db`, measured through Mjolnir's own master when the song is mixed and kept on the project as `mix_compare_db`; applied before the master's lo-fi and limiter).
 - Mixing works while the song plays; the bounce takes a moment and shows its progress on the key itself. It needs no network: everything runs in the app.
 
 ### Tuner (ticket 17)

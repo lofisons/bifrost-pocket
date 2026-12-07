@@ -180,8 +180,17 @@ pub fn render(
 pub struct Bounce {
     engine: Engine,
     endpoints: crate::engine::EngineEndpoints,
+    /// How many frames are rendered in all, and how many so far.
     total: usize,
     done: usize,
+    /// The stretches of the song rendered, in order (all of it, or with
+    /// `Keep::only` each piece kept and its run-in): from, to.
+    spans: Vec<(usize, usize)>,
+    /// Which span, and where in the song the engine is.
+    span: usize,
+    at: usize,
+    /// Song frames per tick, to seek to a frame.
+    per_tick: f64,
     buf: Vec<f32>,
     /// The mix as it leaves the master, interleaved stereo.
     pub out: Vec<f32>,
@@ -197,13 +206,16 @@ pub fn song_frames(project: &Project, sample_rate: u32, tail_seconds: f32) -> us
     (song_ticks * samples_per_tick).round() as usize + (tail_seconds as f64 * sr) as usize
 }
 
-/// What a bounce keeps besides the mix: each track's sound (when `tracks`)
-/// and the mix before the master's effects, over these stretches of frames
-/// only (in order), one after another.
+/// What a bounce keeps instead of the mix: each track's sound (when
+/// `tracks`) or the mix before the master's effects (otherwise), over these
+/// stretches of frames only (in order), one after another. With `only`, it
+/// renders nothing else: it starts each stretch a little before it
+/// (`RUN_IN`) and jumps over the rest of the song.
 #[derive(Clone, Debug)]
 pub struct Keep {
     pub tracks: bool,
     pub ranges: Vec<(usize, usize)>,
+    pub only: bool,
 }
 
 /// The stretches of a song of `frames` to measure: all of it when it is
@@ -218,6 +230,32 @@ pub fn sample_ranges(frames: usize, sr: f32) -> Vec<(usize, usize)> {
     let count = budget / piece;
     let stride = frames / count;
     (0..count).map(|i| (i * stride + (stride - piece) / 2, i * stride + (stride - piece) / 2 + piece)).collect()
+}
+
+/// How long before a stretch a bounce that jumps starts: enough for the
+/// room, the echo and the compressors to settle. The notes held into the
+/// stretch start where it lands (`Engine::chase`), so it need not reach back
+/// to where they began.
+pub const RUN_IN: f32 = 1.0;
+
+/// The stretches of the song to render for `keep`: all of it, or (with
+/// `Keep::only`) each stretch with its run-in, ones that touch joined.
+pub fn spans(total: usize, sample_rate: u32, keep: Option<&Keep>) -> Vec<(usize, usize)> {
+    let Some(k) = keep.filter(|k| k.only) else { return vec![(0, total)] };
+    let run_in = (RUN_IN * sample_rate as f32) as usize;
+    let mut out: Vec<(usize, usize)> = Vec::new();
+    for &(a, b) in &k.ranges {
+        let (a, b) = (a.min(total), b.min(total));
+        if a >= b {
+            continue;
+        }
+        let from = a.saturating_sub(run_in);
+        match out.last_mut() {
+            Some(last) if from <= last.1 => last.1 = last.1.max(b),
+            _ => out.push((from, b)),
+        }
+    }
+    out
 }
 
 impl Bounce {
@@ -307,7 +345,11 @@ impl Bounce {
         send(&mut engine, Command::Seek { tick: 0.0 });
         send(&mut engine, Command::Play);
 
-        let total = song_frames(project, sample_rate, tail_seconds);
+        let song = song_frames(project, sample_rate, tail_seconds);
+        let spans = spans(song, sample_rate, keep.as_ref());
+        // a bounce that jumps starts the notes held where it lands
+        engine.chase = spans.len() > 1 || spans.first().is_some_and(|s| s.0 > 0);
+        let total = spans.iter().map(|(a, b)| b - a).sum();
         let mut kept = crate::engine::Taps::default();
         if let Some(k) = &keep {
             let size: usize = k.ranges.iter().map(|(a, b)| b.saturating_sub(*a)).sum::<usize>() * 2;
@@ -315,24 +357,43 @@ impl Bounce {
             engine.taps = Some(Box::new(crate::engine::Taps {
                 tracks: (0..tracks).map(|_| Vec::with_capacity(1024)).collect(),
                 master: Vec::with_capacity(1024),
+                mix: !k.tracks,
             }));
             kept.tracks = (0..tracks).map(|_| Vec::with_capacity(size)).collect();
-            kept.master = Vec::with_capacity(size);
+            kept.master = Vec::with_capacity(if k.tracks { 0 } else { size });
         }
         // the mix itself is kept only when nothing else is asked for
         let out = if keep.is_some() { Vec::new() } else { Vec::with_capacity(total * 2) };
-        Bounce { engine, endpoints: ep, total, done: 0, buf: vec![0.0f32; 2 * 512], out, keep, kept }
+        let per_tick = sample_rate as f64 * 60.0 / (project.bpm as f64 * PPQ as f64);
+        let mut b = Bounce { engine, endpoints: ep, total, done: 0, spans, span: 0, at: 0, per_tick, buf: vec![0.0f32; 2 * 512], out, keep, kept };
+        b.seek_to_span();
+        b
+    }
+
+    /// Start the span in hand where it starts (a jump, when the engine is not there).
+    fn seek_to_span(&mut self) {
+        let Some(&(from, _)) = self.spans.get(self.span) else { return };
+        if from != self.at {
+            let _ = self.endpoints.commands.push(Command::Seek { tick: from as f64 / self.per_tick });
+            self.at = from;
+        }
     }
 
     /// Bounce up to `frames` more; true once the whole song is done.
     pub fn step(&mut self, frames: usize) -> bool {
         let until = (self.done + frames).min(self.total);
         while self.done < until {
-            let n = (until - self.done).min(512);
+            let Some(&(_, end)) = self.spans.get(self.span) else { break };
+            if self.at >= end {
+                self.span += 1;
+                self.seek_to_span();
+                continue;
+            }
+            let n = (until - self.done).min(512).min(end - self.at);
             self.engine.process(&mut self.buf[..n * 2], 2);
             match (&self.keep, self.engine.taps.as_deref_mut()) {
                 (Some(keep), Some(taps)) => {
-                    let (from, to) = (self.done, self.done + n);
+                    let (from, to) = (self.at, self.at + n);
                     for (a, b) in &keep.ranges {
                         let (a, b) = ((*a).max(from), (*b).min(to));
                         if a >= b {
@@ -342,7 +403,9 @@ impl Bounce {
                         for (k, t) in taps.tracks.iter().enumerate() {
                             self.kept.tracks[k].extend_from_slice(&t[i..j]);
                         }
-                        self.kept.master.extend_from_slice(&taps.master[i..j]);
+                        if taps.mix {
+                            self.kept.master.extend_from_slice(&taps.master[i..j]);
+                        }
                     }
                     for t in taps.tracks.iter_mut() {
                         t.clear();
@@ -352,9 +415,16 @@ impl Bounce {
                 _ => self.out.extend_from_slice(&self.buf[..n * 2]),
             }
             self.done += n;
+            self.at += n;
             while self.endpoints.garbage.pop().is_ok() {}
         }
         self.done >= self.total
+    }
+
+    /// *compare* from here on (`Command::Compare`): every mix chain held
+    /// off and the song at `gain_db`, or the mix again.
+    pub fn compare(&mut self, on: bool, gain_db: f32) {
+        let _ = self.endpoints.commands.push(Command::Compare { on, gain_db });
     }
 
     /// How far it is, 0 to 1.
@@ -699,6 +769,56 @@ mod tests {
         let end = rms(16 * bar - bar / 8, 16 * bar);
         assert!(start < middle * 0.5, "fade in: {start} vs {middle}");
         assert!(end < middle * 0.3, "fade out: {end} vs {middle}");
+    }
+
+    /// A song of one held chord: a pad whose notes last the whole four-bar
+    /// loop, over eight bars.
+    fn held_pad() -> Project {
+        use crate::model::{InstrumentSpec, Note, Pattern, SynthPreset};
+        let mut p = Project::default();
+        p.bpm = 120.0;
+        p.add_scene("A");
+        let t = p.add_track(TrackKind::Melodic, InstrumentSpec::Synth { preset: SynthPreset::Pad }).unwrap();
+        let mut pat = Pattern::new("held", 4);
+        for pitch in [57, 60, 64] {
+            pat.add_note(Note { start: 0, length: 4 * TICKS_PER_BAR - 1, pitch, velocity: 0.8, ..Default::default() }, TICKS_PER_BAR);
+        }
+        p.tracks[t].slots[0] = Some(pat);
+        let id = p.tracks[t].id;
+        p.song.insert(SongClip { track: id, slot: 0, start: 0, bars: 8 });
+        p
+    }
+
+    fn rms(s: &[f32]) -> f32 {
+        (s.iter().map(|x| x * x).sum::<f32>() / s.len().max(1) as f32).sqrt()
+    }
+
+    #[test]
+    fn a_bounce_that_jumps_keeps_what_the_whole_bounce_keeps() {
+        // 120 bpm: a bar is two seconds; the pieces land in the middle of held notes
+        let p = held_pad();
+        let sr = 22_050u32;
+        let s = sr as usize;
+        let ranges = vec![(3 * s, 4 * s), (11 * s, 12 * s)];
+        let keep = |only: bool| Some(Keep { tracks: true, ranges: ranges.clone(), only });
+        let mut whole = Bounce::new(&p, &HashMap::new(), sr, None, 0.0, keep(false));
+        let mut jumps = Bounce::new(&p, &HashMap::new(), sr, None, 0.0, keep(true));
+        assert_eq!(whole.frames(), 16 * s);
+        assert_eq!(jumps.frames(), 2 * (s + (RUN_IN * sr as f32) as usize), "only the pieces and their run-in");
+        while !whole.step(4096) {}
+        while !jumps.step(4096) {}
+        let (a, b) = (whole.kept().tracks.remove(0), jumps.kept().tracks.remove(0));
+        assert_eq!(a.len(), b.len());
+        for (k, piece) in a.chunks(2 * s).zip(b.chunks(2 * s)).enumerate() {
+            let (x, y) = (rms(piece.0), rms(piece.1));
+            assert!(x > 0.01, "the pad sounds in piece {k}");
+            // the chord held from the bar before is there (started again where
+            // the bounce lands, so a little younger: within a dB and a half)
+            assert!((20.0 * (y / x).log10()).abs() < 1.5, "piece {k}: {x} played through, {y} jumped to");
+        }
+        // the pieces are the song's: the spans join what touches
+        assert_eq!(spans(10 * s, sr, Some(&Keep { tracks: false, ranges: vec![(0, s), (s + s / 2, 2 * s), (5 * s, 6 * s)], only: true })), vec![(0, 2 * s), (4 * s, 6 * s)]);
+        assert_eq!(spans(10 * s, sr, None), vec![(0, 10 * s)]);
     }
 
     #[test]

@@ -859,6 +859,11 @@ pub struct Project {
     /// name (as a track's `mix_marks`).
     #[serde(default, skip_serializing_if = "Marks::is_empty")]
     pub mix_marks: Marks,
+    /// *compare*: the gain (dB) that makes the song without its mix chains
+    /// as loud as the mix, measured through the master when it was mixed
+    /// (none before a mix: compare plays it as it is).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub mix_compare_db: Option<f32>,
 }
 
 impl Default for Project {
@@ -877,6 +882,7 @@ impl Default for Project {
             meter: Meter::default(),
             mix_genre: None,
             mix_marks: Marks::new(),
+            mix_compare_db: None,
         }
     }
 }

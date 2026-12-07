@@ -209,6 +209,8 @@ export interface Project {
   mix_genre?: string | null;
   /** What *mix it* last wrote on the master, the room and the echo. */
   mix_marks?: Record<string, number>;
+  /** *compare*'s gain (dB): the song without its mix chains as loud as the mix. */
+  mix_compare_db?: number | null;
   record: { notes: boolean; automation: boolean; quantize: boolean; song: boolean };
   view: { song_mode: boolean; start_bar: number };
   /** Always sent by the engine; older test fixtures may leave it out (4/4). */
@@ -378,6 +380,8 @@ export type Action =
   | { type: "sampler_part"; track: number }
   | { type: "sampler_hits"; track: number }
   | { type: "punch"; effect: string; on: boolean }
+  /** *compare*: every mix chain held off, the song as loud as the mix; no undo. */
+  | { type: "compare"; on: boolean }
   | { type: "set_macro"; track: number; param: MacroParam; value: number }
   | { type: "touch"; track: number; param: MacroParam; touching: boolean }
   | { type: "set_automation"; track: number; slot: number; param: MacroParam; points: AutoPoint[] }
@@ -480,6 +484,7 @@ const ACTION_SET: Record<Action["type"], true> = {
   sampler_part: true,
   sampler_hits: true,
   punch: true,
+  compare: true,
   set_macro: true,
   touch: true,
   set_automation: true,

@@ -326,6 +326,8 @@ impl Controller {
     /// Replace the whole project (new/open).
     pub fn load(&mut self, project: Project, samples: HashMap<SampleId, Arc<SampleData>>) {
         self.send(Command::Stop);
+        // another song is not compared with this one's mix
+        self.send(Command::Compare { on: false, gain_db: 0.0 });
         for _ in 0..self.project.tracks.len() {
             self.send(Command::RemoveTrack { index: 0 });
         }
@@ -1373,6 +1375,14 @@ impl Controller {
 
     pub fn punch(&mut self, kind: crate::space::PunchKind, on: bool) {
         self.send(Command::Punch { kind, on });
+    }
+
+    /// *compare*: hear the song without every mix chain, at the gain the
+    /// mix kept for it (`mix_compare_db`), or the mix again. Nothing in the
+    /// project changes.
+    pub fn compare(&mut self, on: bool) {
+        let gain_db = self.project.mix_compare_db.unwrap_or(0.0);
+        self.send(Command::Compare { on, gain_db });
     }
 
     pub fn stop_all_clips(&mut self) {

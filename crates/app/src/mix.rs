@@ -13,7 +13,14 @@
 //!    the master before the lo-fi and the limiter.
 //! 4. The song is bounced again with those values and the master's mix chain
 //!    is fitted on Mjolnir's own master (lo-fi, volume, limiter) until the
-//!    song lands on the genre's loudness, under the ceiling.
+//!    song lands on the genre's loudness, under the ceiling. Beside it, the
+//!    song with every mix chain held off is bounced too, and the gain that
+//!    makes it as loud as the mix through the same master is kept for
+//!    *compare* (`Plan::bypass_gain_db`, the project's `mix_compare_db`).
+//!
+//! Each bounce renders only the pieces it keeps (about half a minute of the
+//! song in pieces of five seconds, each from a bar line a second or more
+//! before it, so voices, tails and compressors have settled): `Keep::only`.
 //!
 //! `apply` writes a plan with its marks: each value written is remembered
 //! beside it, and a value the person moved since (no longer equal to its
@@ -25,7 +32,7 @@ use std::collections::HashMap;
 use std::sync::Arc;
 
 use freya_engine::analysis::{analyze, Stats};
-use freya_engine::auto::auto_mix;
+use freya_engine::auto::auto_mix_tracks;
 use freya_engine::model::{Audio, Genre, Role, Session, Track as FreyaTrack};
 use freya_engine::presets;
 use lazy_core::plug::Transport;
@@ -88,7 +95,8 @@ pub struct Plan {
     pub true_peak: f32,
     pub target_lufs: f32,
     /// The gain that makes the song without its mix chains as loud as the
-    /// mix (the mixing engine's, for *compare*).
+    /// mix, before the master's lo-fi and limiter (for *compare*), measured
+    /// through Mjolnir's own master.
     pub bypass_gain_db: f32,
 }
 
@@ -228,6 +236,7 @@ fn put_chain(effects: &mut Vec<Effect>, values: &[f32], marks: &mut Marks, prefi
 /// alone, the genre kept. Answers how many tracks were mixed.
 pub fn apply(project: &mut Project, plan: &Plan) -> usize {
     project.mix_genre = Some(plan.genre.clone());
+    project.mix_compare_db = Some(plan.bypass_gain_db);
     let mut mixed = 0;
     for tp in &plan.tracks {
         let Some(t) = project.tracks.iter_mut().find(|t| t.id == tp.id) else { continue };
@@ -314,7 +323,8 @@ fn plan_from(project: &Project, genre: Genre, stems: &[Vec<f32>], sr: f32) -> Pl
             FreyaTrack { name: t.name.to_lowercase(), role: roles[i], mute: t.mute, locked: t.mix_lock, ..FreyaTrack::default() }
         })
         .collect();
-    let report = auto_mix(&mut session, &audio, &stats, sr);
+    // the master is fitted on Mjolnir's own (`fit`), not on the mixing engine's
+    auto_mix_tracks(&mut session, &audio, &stats, sr);
     let mut tracks = Vec::new();
     let mut ducks = Vec::new();
     for i in 0..n {
@@ -366,13 +376,14 @@ fn plan_from(project: &Project, genre: Genre, stems: &[Vec<f32>], sr: f32) -> Pl
         width,
         chain: mc::values_of(session.master.gain_db, &master_chain).to_vec(),
     };
-    Plan { genre: genre.id().to_string(), tracks, master, lufs: report.mix.lufs, true_peak: report.mix.peak_db, target_lufs: fm.target_lufs, bypass_gain_db: report.bypass_gain_db }
+    Plan { genre: genre.id().to_string(), tracks, master, lufs: 0.0, true_peak: 0.0, target_lufs: fm.target_lufs, bypass_gain_db: 0.0 }
 }
 
 /// The song's loudness and true peak through the master as `project` has
-/// it, with its mix chain's trim at `gain`: `pre` is the mix before the
-/// master's effects.
-fn through_master(project: &Project, pre: &[f32], sr: f32, chain_at: Option<usize>, gain: f32, thresh: f32) -> (f32, f32) {
+/// it: `pre` is the mix before the master's effects, `input_db` a gain
+/// before them (compare's), and the master's mix chain (at `chain_at`) has
+/// its trim at `gain` and its threshold at `thresh`.
+fn through_master(project: &Project, pre: &[f32], sr: f32, input_db: f32, chain_at: Option<usize>, gain: f32, thresh: f32) -> (f32, f32) {
     let mut effects = project.master_effects.clone();
     if let Some(i) = chain_at {
         effects[i].values[mc::TRIM as usize] = gain.clamp(-40.0, 40.0);
@@ -384,12 +395,13 @@ fn through_master(project: &Project, pre: &[f32], sr: f32, chain_at: Option<usiz
     bus.set(project.master);
     let mut loud = LiveLoudness::new(sr);
     let transport = Transport { playing: true, bpm: project.bpm as f64 };
+    let input = 10f32.powf(input_db / 20.0);
     let (mut l, mut r) = ([0.0f32; 64], [0.0f32; 64]);
     for block in pre.chunks(chunk * 2) {
         let n = block.len() / 2;
         for i in 0..n {
-            l[i] = block[i * 2];
-            r[i] = block[i * 2 + 1];
+            l[i] = block[i * 2] * input;
+            r[i] = block[i * 2 + 1] * input;
         }
         fx.process(&mut l[..n], &mut r[..n], transport);
         bus.colour(&mut l[..n], &mut r[..n]);
@@ -401,49 +413,98 @@ fn through_master(project: &Project, pre: &[f32], sr: f32, chain_at: Option<usiz
     (loud.integrated(), loud.true_peak_db())
 }
 
-/// Fit the master's mix chain so that the song reaches the genre's loudness
-/// through Mjolnir's own master; `pre` is the mix before the master's effects.
-fn fit(project: &Project, plan: &mut Plan, pre: &[f32], sr: f32) {
-    let mut p = project.clone();
-    // fitted at the volume the mix writes: a master volume the person moved stays as far from it
-    p.master.volume = plan.master.volume;
-    let at = p.master_effects.iter().position(|e| e.kind == EffectKind::MixChain);
+/// The loudness of `pre`, as it is.
+fn loudness_of(pre: &[f32], sr: f32) -> f32 {
     let mut loud = LiveLoudness::new(sr);
     for f in pre.chunks_exact(2) {
         loud.push(f[0], f[1]);
     }
-    let pre_lufs = loud.integrated();
-    if pre_lufs < -70.0 || at.is_none() {
-        let (lufs, peak) = through_master(&p, pre, sr, None, 0.0, 0.0);
-        plan.lufs = (lufs * 10.0).round() / 10.0;
-        plan.true_peak = (peak * 10.0).round() / 10.0;
-        return;
-    }
-    let target = plan.target_lufs;
-    let mut gain = (target - pre_lufs).clamp(-30.0, 36.0);
-    let comp = plan.master.chain[mc::RATIO as usize] > 1.0;
-    let thresh_at = |gain: f32| if comp { ((pre_lufs + gain - 2.0).min(0.0) * 10.0).round() / 10.0 } else { 0.0 };
-    let mut result = (pre_lufs, 0.0);
-    for pass in 0..8 {
-        result = through_master(&p, pre, sr, at, gain, thresh_at(gain));
-        let miss = target - result.0;
-        if miss.abs() < 0.1 || pass == 7 {
+    loud.integrated()
+}
+
+/// Find the gain that brings `measure(gain)` to `target` (within 0.1 LU):
+/// from `guess`, then along the line through the last two tries (the
+/// limiter gives back less than it is pushed). Answers the gain and what it
+/// measured.
+fn aim(target: f32, guess: f32, lo: f32, hi: f32, mut measure: impl FnMut(f32) -> (f32, f32)) -> (f32, (f32, f32)) {
+    let mut gain = guess.clamp(lo, hi);
+    let mut got = measure(gain);
+    let mut last: Option<(f32, f32)> = None;
+    for _ in 0..7 {
+        let miss = target - got.0;
+        if miss.abs() < 0.1 {
             break;
         }
-        // the limiter gives back less than it is pushed: overshoot a little
-        gain = (gain + miss * if miss > 0.0 { 1.3 } else { 1.0 }).clamp(-30.0, 36.0);
+        // how much louder a dB more makes it: 1 until two tries say otherwise
+        let slope = match last {
+            Some((g, l)) if (gain - g).abs() > 0.01 => ((got.0 - l) / (gain - g)).clamp(0.2, 1.5),
+            _ => 1.0,
+        };
+        let next = (gain + miss / slope).clamp(lo, hi);
+        if (next - gain).abs() < 0.005 {
+            break;
+        }
+        last = Some((gain, got.0));
+        gain = next;
+        got = measure(gain);
     }
-    plan.master.chain[mc::TRIM as usize] = (gain * 100.0).round() / 100.0;
-    plan.master.chain[mc::THRESHOLD as usize] = thresh_at(gain);
-    plan.lufs = (result.0 * 10.0).round() / 10.0;
-    plan.true_peak = (result.1 * 10.0).round() / 10.0;
+    (gain, got)
+}
+
+/// Fit the master's mix chain so that the song reaches the genre's loudness
+/// through Mjolnir's own master; `pre` is the mix before the master's
+/// effects. Then compare's gain: what makes `bare` (the song with every mix
+/// chain held off, before the master's effects) as loud as the mix through
+/// the same master without its mix chain.
+fn fit(project: &Project, plan: &mut Plan, pre: &[f32], bare: &[f32], sr: f32) {
+    let mut p = project.clone();
+    // fitted at the volume the mix writes: a master volume the person moved stays as far from it
+    p.master.volume = plan.master.volume;
+    let at = p.master_effects.iter().position(|e| e.kind == EffectKind::MixChain);
+    let pre_lufs = loudness_of(pre, sr);
+    let round = |v: f32| (v * 10.0).round() / 10.0;
+    let mix = if pre_lufs < -70.0 || at.is_none() {
+        through_master(&p, pre, sr, 0.0, None, 0.0, 0.0)
+    } else {
+        let comp = plan.master.chain[mc::RATIO as usize] > 1.0;
+        let thresh_at = |gain: f32| if comp { round((pre_lufs + gain - 2.0).min(0.0)) } else { 0.0 };
+        let (gain, got) = aim(plan.target_lufs, plan.target_lufs - pre_lufs, -30.0, 36.0, |g| through_master(&p, pre, sr, 0.0, at, g, thresh_at(g)));
+        plan.master.chain[mc::TRIM as usize] = (gain * 100.0).round() / 100.0;
+        plan.master.chain[mc::THRESHOLD as usize] = thresh_at(gain);
+        got
+    };
+    plan.lufs = round(mix.0);
+    plan.true_peak = round(mix.1);
+    // compare: the master's mix chain held off too
+    let bare_lufs = loudness_of(bare, sr);
+    plan.bypass_gain_db = if bare_lufs < -70.0 || mix.0 < -70.0 {
+        0.0
+    } else {
+        for e in p.master_effects.iter_mut().filter(|e| e.kind == EffectKind::MixChain) {
+            e.on = false;
+        }
+        let (gain, _) = aim(mix.0, mix.0 - bare_lufs, -30.0, 36.0, |g| through_master(&p, bare, sr, g, None, 0.0, 0.0));
+        (gain * 100.0).round() / 100.0
+    };
+}
+
+/// The song as compare plays it: every mix chain held off.
+fn held_off(project: &Project) -> Project {
+    let mut p = project.clone();
+    for e in p.tracks.iter_mut().flat_map(|t| t.effects.iter_mut()).chain(p.master_effects.iter_mut()) {
+        if e.kind == EffectKind::MixChain {
+            e.on = false;
+        }
+    }
+    p
 }
 
 enum Stage {
     /// Each track bounced alone (in one pass: the tracks' own taps).
     Tracks(Box<Bounce>),
-    /// The song bounced again with the plan written, to fit the master.
-    Song(Box<Bounce>, Box<Plan>),
+    /// The song bounced again with the plan written, to fit the master, and
+    /// beside it as compare plays it.
+    Song(Box<Bounce>, Box<Bounce>, Box<Plan>),
     Done(Box<Plan>),
 }
 
@@ -458,8 +519,8 @@ pub struct Mixing {
     stage: Stage,
 }
 
-/// How much of the work the first bounce is, the second the rest.
-const FIRST: f32 = 0.55;
+/// How much of the work the first bounce is, the second (two songs) the rest.
+const FIRST: f32 = 0.4;
 
 impl Mixing {
     pub fn new(project: &Project, samples: &HashMap<SampleId, Arc<SampleData>>, sr: u32, genre: Genre) -> Result<Mixing, String> {
@@ -467,7 +528,7 @@ impl Mixing {
             return Err("nothing to mix → put loops on the song first".into());
         }
         let ranges = sample_ranges(mjolnir_engine::export::song_frames(project, sr, 0.5), sr as f32);
-        let first = Bounce::new(&dry(project), samples, sr, None, 0.5, Some(Keep { tracks: true, ranges: ranges.clone() }));
+        let first = Bounce::new(&dry(project), samples, sr, None, 0.5, Some(Keep { tracks: true, ranges: ranges.clone(), only: true }));
         Ok(Mixing { project: project.clone(), samples: samples.clone(), sr, genre, ranges, stage: Stage::Tracks(Box::new(first)) })
     }
 
@@ -483,22 +544,28 @@ impl Mixing {
                     let plan = plan_from(&self.project, self.genre, &stems, sr);
                     let mut song = self.project.clone();
                     apply(&mut song, &plan);
-                    let second = Bounce::new(&song, &self.samples, self.sr, None, 0.5, Some(Keep { tracks: false, ranges: self.ranges.clone() }));
+                    let keep = Keep { tracks: false, ranges: self.ranges.clone(), only: true };
+                    let second = Bounce::new(&song, &self.samples, self.sr, None, 0.5, Some(keep.clone()));
+                    let bare = Bounce::new(&held_off(&song), &self.samples, self.sr, None, 0.5, Some(keep));
                     self.project = song;
-                    self.stage = Stage::Song(Box::new(second), Box::new(plan));
+                    self.stage = Stage::Song(Box::new(second), Box::new(bare), Box::new(plan));
                     return FIRST;
                 }
                 FIRST * b.progress()
             }
-            Stage::Song(b, plan) => {
-                if b.step(frames) {
+            Stage::Song(b, bare, plan) => {
+                // the two side by side, half the step each
+                let one = b.step(frames / 2);
+                let two = bare.step(frames / 2);
+                if one && two {
                     let pre = b.kept().master;
+                    let held = bare.kept().master;
                     let mut plan = plan.clone();
-                    fit(&self.project, &mut plan, &pre, sr);
+                    fit(&self.project, &mut plan, &pre, &held, sr);
                     self.stage = Stage::Done(plan);
                     return 1.0;
                 }
-                FIRST + (1.0 - FIRST) * 0.98 * b.progress()
+                FIRST + (1.0 - FIRST) * 0.95 * (b.progress() + bare.progress()) / 2.0
             }
             Stage::Done(_) => 1.0,
         }

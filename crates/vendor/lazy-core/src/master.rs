@@ -53,6 +53,9 @@ pub struct MasterBus {
     noise: Noise,
     crackle: f32,
     hiss_lp: f32,
+    /// The warmth's filter and drive for the warmth they were worked out
+    /// for (worked out again only when it moves): a, drive, 1 / tanh(drive).
+    warm: (f32, f32, f32, f32),
 }
 
 impl MasterBus {
@@ -79,6 +82,7 @@ impl MasterBus {
             noise: Noise::new(4242),
             crackle: 0.0,
             hiss_lp: 0.0,
+            warm: (f32::NAN, 0.0, 1.0, 1.0),
         }
     }
 
@@ -133,13 +137,16 @@ impl MasterBus {
 
         // Warmth: low-pass sweeping from ~18 kHz down to ~2.2 kHz plus soft drive.
         if warmth > 0.001 {
-            let cutoff = 18000.0 * (2200.0f32 / 18000.0).powf(warmth);
-            let a = 1.0 - (-std::f32::consts::TAU * cutoff / self.sr).exp();
+            if warmth.to_bits() != self.warm.0.to_bits() {
+                let cutoff = 18000.0 * (2200.0f32 / 18000.0).powf(warmth);
+                let g = 1.0 + warmth * 1.5;
+                self.warm = (warmth, 1.0 - (-std::f32::consts::TAU * cutoff / self.sr).exp(), g, g.tanh());
+            }
+            let (_, a, g, norm) = self.warm;
             self.lp_l += a * (l - self.lp_l);
             self.lp_r += a * (r - self.lp_r);
-            let g = 1.0 + warmth * 1.5;
-            l = (self.lp_l * g).tanh() / g.tanh();
-            r = (self.lp_r * g).tanh() / g.tanh();
+            l = (self.lp_l * g).tanh() / norm;
+            r = (self.lp_r * g).tanh() / norm;
         } else {
             self.lp_l = l;
             self.lp_r = r;

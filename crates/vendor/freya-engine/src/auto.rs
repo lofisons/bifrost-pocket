@@ -107,6 +107,14 @@ fn place(session: &mut Session, stats: &[Stats], changed: &[bool]) {
 /// Apply the session's genre to every track that is not locked, then fit
 /// the master. `stats` are the files' own measures, one per track.
 pub fn auto_mix(session: &mut Session, audio: &[Arc<Audio>], stats: &[Stats], sr: f32) -> Report {
+    auto_mix_tracks(session, audio, stats, sr);
+    fit_master(session, audio, stats, sr)
+}
+
+/// `auto_mix` without fitting the master: each track's chain, level and
+/// place, the room and the echo, and the genre's master as it is (for a
+/// host that fits the master on its own).
+pub fn auto_mix_tracks(session: &mut Session, audio: &[Arc<Audio>], stats: &[Stats], sr: f32) {
     let genre = session.genre;
     let changed: Vec<bool> = session.tracks.iter().map(|t| !t.locked).collect();
     // how many tracks share each role: two guitars each a little lower than one would be
@@ -135,7 +143,6 @@ pub fn auto_mix(session: &mut Session, audio: &[Arc<Audio>], stats: &[Stats], sr
     session.master.on = was.on;
     session.master.fade_in = was.fade_in;
     session.master.fade_out = was.fade_out;
-    fit_master(session, audio, stats, sr)
 }
 
 /// Set the master's gain (and its compressor's threshold) so the song

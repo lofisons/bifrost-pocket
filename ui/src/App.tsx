@@ -124,6 +124,7 @@ export default function App() {
   const sentence = (() => {
     if (app.note) return tx(app.note);
     if (app.hinting) return app.hint || tx("hints: touch a part to see what it does");
+    if (app.comparing) return tx("as it was");
     if (app.said) return app.said;
     if (controllers.learning) return `${tx("learn")} ${controllers.learning.part} · ${tx("move a knob or press a key")}`;
     if (controllers.said) return controllers.said;

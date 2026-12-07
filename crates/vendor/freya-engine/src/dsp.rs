@@ -220,6 +220,10 @@ impl Compressor {
             self.slope * x * x / (2.0 * self.knee)
         };
         self.reduction_db = -cut;
+        // under the knee nothing is cut: no need to work out a gain of one
+        if cut == 0.0 {
+            return self.makeup;
+        }
         db_to_gain(-cut) * self.makeup
     }
 

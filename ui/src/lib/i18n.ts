@@ -39,6 +39,8 @@ const ES: Record<string, string> = {
   mixed: "mezclada",
   genre: "género",
   "not chosen": "sin elegir",
+  compare: "comparar",
+  "as it was": "como era",
   "mix it for which genre?": "¿mezclar para qué género?",
   "lo-fi": "lo-fi",
   acoustic: "acústico",

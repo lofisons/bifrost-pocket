@@ -77,6 +77,8 @@ export const app = reactive({
   midi: [] as string[],
   /** *mix it* is listening: how far, 0..1 (null: not mixing). */
   mixing: null as number | null,
+  /** *compare* is on: the song without its mix chains, as loud as the mix. */
+  comparing: false,
   /** What the last *mix it* heard each track as, by track id ("drums", "bass"…). */
   roles: {} as Record<number, string>,
 });
@@ -137,6 +139,7 @@ export function say(words: string): void {
 export async function undo(redo = false): Promise<void> {
   const h = app.project?.history;
   const name = redo ? h?.redo_name : h?.undo_name;
+  compare(false);
   await act({ type: redo ? "redo" : "undo" });
   if (name && !app.note) say(`${tx(redo ? "redid" : "undid")} · ${tx(name.replace(/_/g, " "))}`);
 }
@@ -148,6 +151,8 @@ export async function undo(redo = false): Promise<void> {
  */
 export async function mixSong(genre: string): Promise<boolean> {
   if (app.mixing !== null) return false;
+  // a new mix is heard as it is, not compared
+  compare(false);
   app.mixing = 0;
   try {
     const json = (await engine.call<{ json: string }>({ type: "snapshot" })).json;
@@ -410,6 +415,17 @@ async function listenMidi(): Promise<void> {
 /** Hold or let go a punch effect. */
 export function punch(effect: string, on: boolean): void {
   live({ type: "punch", effect, on });
+}
+
+/**
+ * *compare*: the song as it was, without every mix chain (the tracks' and
+ * the master's) and as loud as the mix, or the mix again. Nothing in the
+ * project changes and nothing goes to undo.
+ */
+export function compare(on: boolean): void {
+  if (app.comparing === on) return;
+  app.comparing = on;
+  live({ type: "compare", on });
 }
 
 /** Keep what was just played on the track as its loop for this section. */

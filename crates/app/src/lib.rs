@@ -485,6 +485,12 @@ pub enum Action {
         effect: String,
         on: bool,
     },
+    /// *compare*: the song without every mix chain (the tracks' and the
+    /// master's), as loud as the mix (`on`), or the mix again. Nothing in the
+    /// project changes and nothing is added to undo.
+    Compare {
+        on: bool,
+    },
     /// Bounce the song and each track, measure them, and say what to fix:
     /// `{lufs, true_peak, genre, target_lufs, notes: [{code, track, en, es}]}`.
     /// It renders: a host runs it off the audio path.
@@ -589,6 +595,7 @@ impl Action {
                 | Action::Tuner { .. }
                 | Action::Tunings
                 | Action::Punch { .. }
+                | Action::Compare { .. }
                 | Action::SetSampler { live: true, .. }
                 | Action::SamplerView { .. }
                 | Action::SamplerPart { .. }
@@ -740,6 +747,10 @@ impl App {
                 let kind =
                     mjolnir_engine::space::PunchKind::from_id(&effect).ok_or("no such effect")?;
                 c.punch(kind, on);
+                return Ok(Value::Null);
+            }
+            Action::Compare { on } => {
+                c.compare(on);
                 return Ok(Value::Null);
             }
             Action::Midi { bytes } => {

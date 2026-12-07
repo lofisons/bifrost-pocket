@@ -299,6 +299,13 @@ impl EffectUnit {
         }
     }
 
+    /// A mix chain held off while comparing (the other kinds stay as they are).
+    pub fn hold_mix(&mut self, held: bool) {
+        if let Unit::Mix(m) = &mut self.unit {
+            m.hold(held);
+        }
+    }
+
     /// The lo-fi unit without its own limiter (the master's comes after).
     pub fn without_limiter(mut self) -> EffectUnit {
         if let Unit::Lofi(s, _) = &mut self.unit {
@@ -403,6 +410,13 @@ impl EffectChain {
     /// The most any mix chain in it holds back right now, in dB (0 or below).
     pub fn reduction_db(&self) -> f32 {
         self.units.iter().flatten().map(|u| u.reduction_db()).fold(0.0, f32::min)
+    }
+
+    /// Every mix chain in it held off (compare), or let be.
+    pub fn hold_mix(&mut self, held: bool) {
+        for u in self.units.iter_mut().flatten() {
+            u.hold_mix(held);
+        }
     }
 
     /// The delay the chain adds, in samples.
