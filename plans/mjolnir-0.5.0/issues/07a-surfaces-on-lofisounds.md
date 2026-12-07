@@ -20,7 +20,7 @@ Then look at everything: every face and sheet, at 360, 412, 1280, 1440 and 1920 
 
 ## Comments
 
-**Split in 0.8.0** (read "audio/ui" as lofisounds, `plans/mjolnir-0.8.0/README.md`). This half, 07a, **extracts** Mjolnir's surfaces into lofisounds and uses them back; **07b** keeps what needs parts lofisounds has only as proposals (the transport bar and the LCD readouts on the screen) and the screenshots at 1440 and 1920.
+**Split in 0.8.0** (read "audio/ui" as lofisounds, `plans/mjolnir-1.0.0/README.md`). This half, 07a, **extracts** Mjolnir's surfaces into lofisounds and uses them back; **07b** keeps what needs parts lofisounds has only as proposals (the transport bar and the LCD readouts on the screen) and the screenshots at 1440 and 1920.
 
 **In lofisounds** (the standard's repository): `react/Keys.tsx`, `PianoRoll.tsx`, `Timeline.tsx`, `Pads.tsx`, `StepLanes.tsx`, `Tuner.tsx`, `Scope.tsx`, their look in `lofisounds.css`, and their numbers in `core/geometry.ts` with tests (`blackKey`, `strike`, `computerKey`, `pitchName`, `rollSizes`, `rollStep`, `rollAt`, `rollNote`, `zoomBy`, `rulerMarks`, `barBeat`, `padPlace`, `hertz`, `ease`, `trigger`). The look is Mjolnir's, kept as it was; with it, what the DAW review asked of each part:
 

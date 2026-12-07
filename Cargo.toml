@@ -3,7 +3,7 @@ resolver = "2"
 members = ["crates/lf", "crates/sounds", "crates/engine", "crates/app", "crates/web", "crates/vendor/valkyria-engine", "crates/vendor/freya-engine", "crates/vendor/heimdall", "crates/bench", "crates/vendor/lazy-core", "crates/vendor/muninn", "crates/vendor/loki", "crates/vendor/draupnir", "crates/vendor/sindri"]
 
 [workspace.package]
-version = "0.8.0"
+version = "1.0.0"
 edition = "2021"
 license = "MIT"
 
