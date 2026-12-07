@@ -9,6 +9,7 @@ import NoteDetail from "./NoteDetail";
 import { app, act, refreshPads, track, pattern, setBars, pasteLoop, capture as keep } from "../lib/app";
 import { INTERVALS, intervalFrom, shiftInKey, type ChordKind, type Note } from "../lib/api";
 import "./Melodic.css";
+import { Button } from "./kit/Button";
 
 const LENGTHS: [number, string][] = [[1, "1/16"], [2, "1/8"], [4, "1/4"], [8, "1/2"], [16, "1"]];
 const CHORDS: [ChordKind | null, string][] = [[null, "off"], ["triad", "triad"], ["seventh", "7th"], ["sus2", "sus2"], ["sus4", "sus4"], ["power", "5th"]];
@@ -118,22 +119,22 @@ export default function Melodic() {
           <NoteDetail inline />
         ) : (
           <>
-            <button data-mjolnir="note-length" className="tool" aria-expanded={sheet === "length"} aria-pressed={sheet === "length"} aria-label={`note length: ${lengthName}`} onClick={() => toggle("length")}>
+            <Button data-mjolnir="note-length" className="tool" aria-expanded={sheet === "length"} aria-pressed={sheet === "length"} aria-label={`note length: ${lengthName}`} onClick={() => toggle("length")}>
               <span className="label">{tx("note")}</span>
               {lengthName}
-            </button>
-            <button data-mjolnir="loop-bars" className="tool" aria-expanded={sheet === "bars"} aria-pressed={sheet === "bars"} aria-label={`bars: ${bars}`} onClick={() => toggle("bars")}>
+            </Button>
+            <Button data-mjolnir="loop-bars" className="tool" aria-expanded={sheet === "bars"} aria-pressed={sheet === "bars"} aria-label={`bars: ${bars}`} onClick={() => toggle("bars")}>
               <span className="label">bars</span>
               {bars}
-            </button>
-            <button data-mjolnir="chords" className="tool" aria-expanded={sheet === "chords"} aria-pressed={sheet === "chords"} aria-label={`chords: ${chordName}`} onClick={() => toggle("chords")}>
+            </Button>
+            <Button data-mjolnir="chords" className="tool" aria-expanded={sheet === "chords"} aria-pressed={sheet === "chords"} aria-label={`chords: ${chordName}`} onClick={() => toggle("chords")}>
               <span className="label">{tx("chords")}</span>
               {chordName}
-            </button>
+            </Button>
             <span className="grow"></span>
-            <button data-mjolnir="loop-edit" className="tool" aria-expanded={sheet === "edit"} aria-pressed={sheet === "edit"} onClick={() => toggle("edit")}>
+            <Button data-mjolnir="loop-edit" className="tool" aria-expanded={sheet === "edit"} aria-pressed={sheet === "edit"} onClick={() => toggle("edit")}>
               {tx("edit")}
-            </button>
+            </Button>
           </>
         )}
       </div>
@@ -143,13 +144,13 @@ export default function Melodic() {
         {sheet && (
           <>
             {/* a touch on the roll behind an open sheet closes it, and writes nothing */}
-            <button data-mjolnir="sheet-close" className="veil" aria-label="close" onClick={() => setSheet(null)}></button>
+            <Button data-mjolnir="sheet-close" className="veil" aria-label="close" onClick={() => setSheet(null)}></Button>
             <div className="sheet" data-mjolnir="loop-sheet" role="group" aria-label={sheet}>
               {sheet === "length" ? (
                 <div className="line">
                   <span className="label">{tx("note")}</span>
                   {LENGTHS.map(([n, name], i) => (
-                    <button
+                    <Button
                       data-mjolnir="note-length" data-at={i}
                       key={i}
                       className="opt"
@@ -160,14 +161,14 @@ export default function Melodic() {
                       }}
                     >
                       {name}
-                    </button>
+                    </Button>
                   ))}
                 </div>
               ) : sheet === "bars" ? (
                 <div className="line">
                   <span className="label">bars</span>
                   {[1, 2, 4, 8].map((b, i) => (
-                    <button
+                    <Button
                       data-mjolnir="loop-bars" data-at={b}
                       key={i}
                       className="opt"
@@ -178,16 +179,16 @@ export default function Melodic() {
                       }}
                     >
                       {b}
-                    </button>
+                    </Button>
                   ))}
                 </div>
               ) : sheet === "chords" ? (
                 <div className="line">
                   <span className="label">{tx("chords")}</span>
                   {CHORDS.map(([mode, name], i) => (
-                    <button data-mjolnir="chords" data-at={i} key={i} className="opt" aria-pressed={(t.chord_mode ?? null) === mode} onClick={() => chords(mode)}>
+                    <Button data-mjolnir="chords" data-at={i} key={i} className="opt" aria-pressed={(t.chord_mode ?? null) === mode} onClick={() => chords(mode)}>
                       {name}
-                    </button>
+                    </Button>
                   ))}
                 </div>
               ) : (
@@ -195,41 +196,41 @@ export default function Melodic() {
                   <div className="line" role="group" aria-label={tx("move")}>
                     <span className="label">{tx("move")}</span>
                     <span className="pair">
-                      <button data-mjolnir="octave-lower" className="opt" disabled={!pat?.notes.length} aria-label="octave lower" onClick={() => carry({ octaves: -1 })}>
+                      <Button data-mjolnir="octave-lower" className="opt" disabled={!pat?.notes.length} aria-label="octave lower" onClick={() => carry({ octaves: -1 })}>
                         −
-                      </button>
+                      </Button>
                       <span className="unit">{tx("octave")}</span>
-                      <button data-mjolnir="octave-higher" className="opt" disabled={!pat?.notes.length} aria-label="octave higher" onClick={() => carry({ octaves: 1 })}>
+                      <Button data-mjolnir="octave-higher" className="opt" disabled={!pat?.notes.length} aria-label="octave higher" onClick={() => carry({ octaves: 1 })}>
                         +
-                      </button>
+                      </Button>
                     </span>
                     <span className="pair">
-                      <button data-mjolnir="note-lower" className="opt" disabled={!pat?.notes.length} aria-label="note lower" onClick={() => carry({ degrees: -1 })}>
+                      <Button data-mjolnir="note-lower" className="opt" disabled={!pat?.notes.length} aria-label="note lower" onClick={() => carry({ degrees: -1 })}>
                         −
-                      </button>
+                      </Button>
                       <span className="unit">{tx("note")}</span>
-                      <button data-mjolnir="note-higher" className="opt" disabled={!pat?.notes.length} aria-label="note higher" onClick={() => carry({ degrees: 1 })}>
+                      <Button data-mjolnir="note-higher" className="opt" disabled={!pat?.notes.length} aria-label="note higher" onClick={() => carry({ degrees: 1 })}>
                         +
-                      </button>
+                      </Button>
                     </span>
                   </div>
                   <div className="line" role="group" aria-label={tx("harmony")}>
                     <span className="label">{tx("harmony")}</span>
-                    <button data-mjolnir="harmony-above" className="opt" aria-pressed={!below} onClick={() => setBelow(false)}>
+                    <Button data-mjolnir="harmony-above" className="opt" aria-pressed={!below} onClick={() => setBelow(false)}>
                       {tx("above")}
-                    </button>
-                    <button data-mjolnir="harmony-below" className="opt" aria-pressed={below} onClick={() => setBelow(true)}>
+                    </Button>
+                    <Button data-mjolnir="harmony-below" className="opt" aria-pressed={below} onClick={() => setBelow(true)}>
                       {tx("below")}
-                    </button>
+                    </Button>
                     <span className="sep"></span>
                     {INTERVALS.map((iv, i) => (
-                      <button data-mjolnir="harmony" data-at={i} key={i} className="opt" disabled={!pat?.notes.length} onClick={() => harmonise(iv)}>
+                      <Button data-mjolnir="harmony" data-at={i} key={i} className="opt" disabled={!pat?.notes.length} onClick={() => harmonise(iv)}>
                         {tx(iv.name)}
-                      </button>
+                      </Button>
                     ))}
                   </div>
                   <div className="line" role="group" aria-label={tx("start from a loop")}>
-                    <button
+                    <Button
                       className="opt"
                       data-mjolnir="start-from-loop"
                       onClick={() => {
@@ -238,27 +239,27 @@ export default function Melodic() {
                       }}
                     >
                       {tx("start from a loop")}
-                    </button>
+                    </Button>
                   </div>
                   <div className="line" role="group" aria-label="loop">
                     <span className="label">loop</span>
-                    <button data-mjolnir="loop-copy" className="opt" disabled={!pat} aria-pressed={copied} onClick={() => (app.clip = { track: app.track, slot: app.section })}>
+                    <Button data-mjolnir="loop-copy" className="opt" disabled={!pat} aria-pressed={copied} onClick={() => (app.clip = { track: app.track, slot: app.section })}>
                       {copied ? tx("copied") : tx("copy")}
-                    </button>
-                    <button data-mjolnir="loop-paste" className="opt" disabled={!app.clip || copied} onClick={pasteLoop}>
+                    </Button>
+                    <Button data-mjolnir="loop-paste" className="opt" disabled={!app.clip || copied} onClick={pasteLoop}>
                       {tx("paste")}
-                    </button>
-                    <button data-mjolnir="loop-snap" className="opt" disabled={!pat} onClick={() => act({ type: "quantize", track: app.track, slot: app.section })}>
+                    </Button>
+                    <Button data-mjolnir="loop-snap" className="opt" disabled={!pat} onClick={() => act({ type: "quantize", track: app.track, slot: app.section })}>
                       {tx("snap")}
-                    </button>
+                    </Button>
                     {!!pat?.automation.length && (
-                      <button data-mjolnir="loop-forget-moves" className="opt" onClick={() => act({ type: "clear_automation", track: app.track, slot: app.section, param: null })}>
+                      <Button data-mjolnir="loop-forget-moves" className="opt" onClick={() => act({ type: "clear_automation", track: app.track, slot: app.section, param: null })}>
                         {tx("forget knob moves")}
-                      </button>
+                      </Button>
                     )}
-                    <button data-mjolnir="loop-clear" className="opt" disabled={!pat} onClick={() => act({ type: "delete_pattern", track: app.track, slot: app.section })}>
+                    <Button data-mjolnir="loop-clear" className="opt" disabled={!pat} onClick={() => act({ type: "delete_pattern", track: app.track, slot: app.section })}>
                       {tx("clear")}
-                    </button>
+                    </Button>
                   </div>
                 </>
               )}
@@ -269,7 +270,7 @@ export default function Melodic() {
 
       {/* what plays the track by hand; folded away, the roll has the whole screen */}
       <div className="playbar">
-        <button
+        <Button
           data-mjolnir="surface-keys"
           className="tool"
           aria-expanded={keysShown}
@@ -277,8 +278,8 @@ export default function Melodic() {
           onClick={() => (keysShown && app.surface === "keys" ? showKeys(false) : ((app.surface = "keys"), showKeys(true)))}
         >
           {tx("keys")}
-        </button>
-        <button
+        </Button>
+        <Button
           data-mjolnir="surface-pads"
           className="tool"
           aria-expanded={keysShown}
@@ -286,21 +287,21 @@ export default function Melodic() {
           onClick={() => (keysShown && app.surface === "pads" ? showKeys(false) : ((app.surface = "pads"), showKeys(true)))}
         >
           pads
-        </button>
+        </Button>
         <span className="grow"></span>
-        <button data-mjolnir="capture" className="tool" title="keep what you just played as this loop" onClick={keep}>
+        <Button data-mjolnir="capture" className="tool" title="keep what you just played as this loop" onClick={keep}>
           {tx("capture")}
-        </button>
+        </Button>
         <span className="pair">
-          <button data-mjolnir="octave-down" className="tool sq" aria-label="octave down" onClick={() => octave(-1)}>
+          <Button data-mjolnir="octave-down" className="tool sq" aria-label="octave down" onClick={() => octave(-1)}>
             −
-          </button>
+          </Button>
           <span className="unit" aria-label="octave">
             {t.octave}
           </span>
-          <button data-mjolnir="octave-up" className="tool sq" aria-label="octave up" onClick={() => octave(1)}>
+          <Button data-mjolnir="octave-up" className="tool sq" aria-label="octave up" onClick={() => octave(1)}>
             +
-          </button>
+          </Button>
         </span>
       </div>
 

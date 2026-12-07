@@ -30,34 +30,20 @@
       display: grid;
       gap: 8px;
     }
+    /* a way in: its key, and a line of what it does */
     :is(:scope, :scope *):is(.way) {
-      height: auto;
-      padding: 14px 16px;
       display: grid;
-      gap: 2px;
-      text-align: left;
-      white-space: normal;
-    }
-    :is(:scope, :scope *):is(.way.primary) {
-      background: var(--ink);
-      border-color: var(--ink);
-      color: var(--ground);
-    }
-    :is(:scope, :scope *):is(.do) {
-      font: var(--ui-strong);
+      grid-template-columns: 128px 1fr;
+      align-items: center;
+      gap: 12px;
     }
     :is(:scope, :scope *):is(.what) {
-      opacity: 0.72;
+      color: var(--soft);
     }
     :is(:scope, :scope *):is(.foot) {
       display: flex;
       align-items: center;
       gap: 6px;
       margin-top: 8px;
-    }
-    :is(:scope, :scope *):is(.mini) {
-      height: 28px;
-      padding: 0 8px;
-      border-color: var(--line);
     }
 }

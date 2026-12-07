@@ -152,9 +152,4 @@
         padding: 0 8px;
       }
     }
-    @media (pointer: coarse) {
-      :is(:scope, :scope *):is(.status button) {
-        height: 44px;
-      }
-    }
 }

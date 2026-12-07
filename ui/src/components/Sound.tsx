@@ -7,8 +7,11 @@ import { app, act, live, track, setInstrument, selectTrack, sampleFromFile, addS
 import { MACROS, type InstrumentSpec, type ParamSpec } from "../lib/api";
 import { cx } from "../lib/dom";
 import "./Sound.css";
-import Toggle from "./ui/Toggle";
-import List from "./ui/List";
+import Toggle from "./kit/Toggle";
+import List from "./kit/List";
+import Tabs from "./kit/Tabs";
+import { Input, Led } from "./lofisounds/react/ui";
+import { Button } from "./kit/Button";
 
 interface Choice {
   label: string;
@@ -187,39 +190,40 @@ export default function Sound() {
     <div className="sound" data-s="Sound">
       <div className="name" data-mjolnir="sound-name">{name.toLowerCase()}</div>
 
-      <div className="shelves" role="tablist" aria-label="kinds of sound">
-        {categories.map((c, i) => (
-          <button data-mjolnir="sound-shelf" data-value={c} key={i} role="tab" aria-selected={shelf === c} onClick={() => setPicked(c)}>
-            {tx(c)}
-          </button>
-        ))}
-      </div>
+      <Tabs
+        name="sound-shelf"
+        className="shelves"
+        label="kinds of sound"
+        value={shelf}
+        items={categories.map((c) => ({ value: c, label: tx(c) }))}
+        onChange={(c) => setPicked(c)}
+      />
       {shelf === "yours" ? (
         <div className="yours">
           <div className="tools">
             <span className="label">{tx("play it")}</span>
             {!drums ? (
               <>
-                <button data-mjolnir="sample-melodic" aria-pressed={mode === "melodic"} onClick={() => setMode("melodic")}>
+                <Button data-mjolnir="sample-melodic" aria-pressed={mode === "melodic"} onClick={() => setMode("melodic")}>
                   {tx("across the keys")}
-                </button>
-                <button data-mjolnir="sample-granular" aria-pressed={mode === "granular"} onClick={() => setMode("granular")}>
+                </Button>
+                <Button data-mjolnir="sample-granular" aria-pressed={mode === "granular"} onClick={() => setMode("granular")}>
                   {tx("as grains")}
-                </button>
+                </Button>
               </>
             ) : (
-              <button data-mjolnir="sample-kit" aria-pressed={mode === "kit"} onClick={() => setMode("kit")}>
+              <Button data-mjolnir="sample-kit" aria-pressed={mode === "kit"} onClick={() => setMode("kit")}>
                 {tx("sliced on the pads")}
-              </button>
+              </Button>
             )}
           </div>
           <div className="tools">
-            <button data-mjolnir="sample-file" onClick={() => sampleFromFile(mode, app.track)}>{tx("from a file")}</button>
+            <Button data-mjolnir="sample-file" onClick={() => sampleFromFile(mode, app.track)}>{tx("from a file")}</Button>
             {canRecord && (
-              <button data-mjolnir="sample-record" className="lit" aria-pressed={!!taking} onClick={recordToggle}>
-                <span className={cx("led", { rd: !!taking, blink: !!taking })}></span>
+              <Button data-mjolnir="sample-record" className="lit" aria-pressed={!!taking} onClick={recordToggle}>
+                <Led signal={taking ? "stop" : "off"} blink={!!taking} />
                 {taking ? tx("stop and keep") : tx("record the microphone")}
-              </button>
+              </Button>
             )}
           </div>
           <span className="label">{tx("up to twenty seconds; it replaces this track's sound")}</span>
@@ -256,7 +260,7 @@ export default function Sound() {
       </div>
 
       <div className="tools">
-        <input
+        <Input
           data-mjolnir="track-name"
           type="text"
           className="tname"
@@ -283,14 +287,14 @@ export default function Sound() {
           }}
         />
         <span className="grow"></span>
-        <button data-mjolnir="track-remove" disabled={(app.project?.tracks.length ?? 0) < 2} onClick={removeTrack}>
+        <Button data-mjolnir="track-remove" disabled={(app.project?.tracks.length ?? 0) < 2} onClick={removeTrack}>
           {tx("remove track")}
-        </button>
+        </Button>
       </div>
 
       {!designed && openable ? (
         <div className="tools">
-          <button data-mjolnir="sound-design" onClick={() => act({ type: "design_sound", track: app.track })}>{tx("open the sound")}</button>
+          <Button data-mjolnir="sound-design" onClick={() => act({ type: "design_sound", track: app.track })}>{tx("open the sound")}</Button>
         </div>
       ) : patch ? (
         <>

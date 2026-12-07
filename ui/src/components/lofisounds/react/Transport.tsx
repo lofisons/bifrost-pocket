@@ -64,12 +64,12 @@ export function Transport({ playing, armed = false, countingIn = false, onPlay, 
       )}
       {onRecord && (
         <button {...keyProps.rec} ref={keyRef ? (el) => void keyRef("rec", el) : undefined} type="button" data-slot="transport-rec" aria-pressed={armed} onClick={onRecord}>
-          <span className="lofi-led" data-led={led.rec} aria-hidden="true" />
+          <span className="lofi-led" data-slot="led" data-led={led.rec} aria-hidden="true" />
           {words.rec}
         </button>
       )}
       <button {...keyProps.play} ref={keyRef ? (el) => void keyRef("play", el) : undefined} type="button" data-slot="transport-play" aria-pressed={playing} aria-label={playing ? words.stop : words.play} onClick={onPlay}>
-        <span className="lofi-led" data-led={led.play} aria-hidden="true" />
+        <span className="lofi-led" data-slot="led" data-led={led.play} aria-hidden="true" />
         <Icon name={playing ? "stop" : "play"} size={12} />
         {playing ? words.stop : words.play}
       </button>

@@ -20,7 +20,7 @@ for (const scheme of ["light", "dark"] as const) {
     for (const face of FACES) {
       if (face === "track") await page.locator('[data-mjolnir="loops-cell"][data-filled]').nth(1).dblclick();
       else if (face === "sound") {
-        if (isMobile) await page.getByRole("tab", { name: "sound" }).click();
+        if (isMobile) await page.locator('[data-mjolnir="pane-sound"]').click();
       } else {
         if (face === "timeline") await page.locator('[data-mjolnir="track-back"]').click().catch(() => {});
         await page.locator('[data-mjolnir="face"]', { hasText: new RegExp(`^${face}$`) }).click();

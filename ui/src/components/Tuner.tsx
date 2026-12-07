@@ -8,6 +8,9 @@ import { lang, tx } from "../lib/i18n";
 import Knob from "./kit/Knob";
 import { Tuner as LofiTuner } from "./lofisounds/react/Tuner";
 import "./Tuner.css";
+import { Card, CardHeader, NumberBox } from "./lofisounds/react/ui";
+import { Button } from "./kit/Button";
+import Choose from "./kit/Choose";
 
 const KEY = "mjolnir.tuner";
 const name = (midi: number) => NOTE_NAMES[midi % 12].replace("#", "♯").toLowerCase();
@@ -71,40 +74,25 @@ export default function Tuner() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // A4 is kept when it is changed (a native change, not every keystroke)
-  const a4Input = useRef<HTMLInputElement>(null);
-  useEffect(() => {
-    const el = a4Input.current!;
-    const change = () => send();
-    el.addEventListener("change", change);
-    return () => el.removeEventListener("change", change);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
   return (
-    <div className="tuner" data-s="Tuner" data-mjolnir="tuner" role="dialog" aria-label="tuner">
-      <header>
-        <select
-          data-mjolnir="tuner-instrument"
-          aria-label={tx("instrument")}
-          value={instrument}
-          onChange={(e) => {
-            const v = Number(e.currentTarget.value);
+    <Card className="tuner" data-s="Tuner" data-mjolnir="tuner" role="region" aria-label="tuner">
+      <CardHeader>
+        <Choose
+          name="tuner-instrument"
+          label={tx("instrument")}
+          value={String(instrument)}
+          options={tunings.map((t, i) => ({ value: String(i), label: lang.code === "es" ? t.es : t.en }))}
+          onChange={(value) => {
+            const v = Number(value);
             setInstrument(v);
             setString(null);
             send({ instrument: v, string: null });
           }}
-        >
-          {tunings.map((t, i) => (
-            <option key={i} value={i}>
-              {lang.code === "es" ? t.es : t.en}
-            </option>
-          ))}
-        </select>
-        <button className="plain" data-mjolnir="tuner-close" aria-label={tx("close")} onClick={() => (app.tuning = false)}>
+        />
+        <Button variant="ghost" className="plain" data-mjolnir="tuner-close" aria-label={tx("close")} onClick={() => (app.tuning = false)}>
           ×
-        </button>
-      </header>
+        </Button>
+      </CardHeader>
 
       {refused && <p className="refused">{refused}</p>}
 
@@ -118,7 +106,7 @@ export default function Tuner() {
       </div>
 
       <div className="strings" role="group" aria-label={tx("string")}>
-        <button
+        <Button
           data-mjolnir="tuner-string-auto"
           aria-pressed={string === null}
           onClick={() => {
@@ -127,9 +115,9 @@ export default function Tuner() {
           }}
         >
           auto
-        </button>
+        </Button>
         {strings.map((n, i) => (
-          <button
+          <Button
             key={i}
             data-mjolnir="tuner-string"
             aria-pressed={string === i || (string === null && heard && reading!.string === i)}
@@ -139,30 +127,28 @@ export default function Tuner() {
             }}
           >
             {name(n)}
-          </button>
+          </Button>
         ))}
       </div>
 
       <div className="more">
-        <label className="a4">
-          A4{" "}
-          <input
-            ref={a4Input}
-            data-mjolnir="tuner-a4"
-            type="number"
-            min="430"
-            max="450"
-            step="1"
-            value={a4 ?? ""}
-            onChange={(e) => {
-              const v = e.currentTarget.value === "" ? (null as unknown as number) : Number(e.currentTarget.value);
-              setA4(v);
-              now.current = { ...now.current, a4: v };
-            }}
-          />{" "}
-          Hz
-        </label>
-        <button
+        <NumberBox
+          data-mjolnir="tuner-a4"
+          className="a4"
+          label="A4"
+          unit="Hz"
+          min={430}
+          max={450}
+          step={1}
+          value={a4 ?? 440}
+          onValueChange={(v: number | null) => {
+            if (v == null) return;
+            setA4(v);
+            now.current = { ...now.current, a4: v };
+          }}
+          onValueCommit={() => send()}
+        />
+        <Button
           data-mjolnir="tuner-tone"
           aria-pressed={tone}
           onClick={() => {
@@ -171,7 +157,7 @@ export default function Tuner() {
           }}
         >
           {tx("reference tone")}
-        </button>
+        </Button>
         <Knob
           size={32}
           name="tuner-tone-level"
@@ -184,6 +170,6 @@ export default function Tuner() {
           }}
         />
       </div>
-    </div>
+    </Card>
   );
 }

@@ -1,0 +1,76 @@
+/* One scale for the whole app: spaces, heights, type and the app's own
+   names for the theme's colours. Put it on :root (not on the app's element):
+   menus and dialogs are drawn outside the app and read these too.
+   Every colour here is a theme token from theme.css: never a raw colour. */
+:root {
+  --s1: 4px;
+  --s2: 8px;
+  --s3: 12px;
+  --s4: 16px;
+  --s6: 24px;
+  --s8: 32px;
+  /* Control heights: dense (inside screens and lists), the usual, the big one (a transport). */
+  --h-dense: 24px;
+  --h: 32px;
+  --h-big: 40px;
+  /* Type: an engraved legend, a control, body, a title, a numeral. Nothing smaller than 10px. */
+  --t-legend: 10px;
+  --t: 12px;
+  --t-body: 13px;
+  --t-title: 16px;
+  --t-hero: 24px;
+  /* What a colour is for, said once; the theme says what it is. */
+  --mono: var(--font-mono);
+  --ground: var(--background);
+  --raise: var(--card);
+  --screen: color-mix(in oklab, var(--muted) 55%, var(--background));
+  --ink: var(--foreground);
+  --soft: color-mix(in oklab, var(--foreground) 68%, var(--background));
+  --faint: var(--muted-foreground);
+  --line: var(--border);
+  /* An edge a key, a field or a switch is drawn with (stronger than a line),
+     and the washes of ink under a pointer, a selection and a press:
+     Mjolnir's, the standard's since lofisounds 1.1 (ui.css reads them). */
+  --edge: color-mix(in oklab, var(--foreground) 38%, var(--background));
+  --hover: color-mix(in oklab, var(--foreground) 7%, transparent);
+  --selected: color-mix(in oklab, var(--foreground) 12%, transparent);
+  --pressed: color-mix(in oklab, var(--foreground) 20%, transparent);
+  --on: var(--primary);
+  --go: var(--success);
+  --warn: var(--warning);
+  --stop: var(--destructive);
+  --note: var(--info);
+  --legend: 500 var(--t-legend) / 1 var(--mono);
+  /* A control's type, and a tick's (a number on a ruler, a key's name). */
+  --ui: 400 var(--t) / 18px var(--mono);
+  --ui-strong: 600 var(--t) / 18px var(--mono);
+  --tick: 400 var(--t-legend) / 12px var(--mono);
+  /* The height a control takes: a pointer's, or a finger's (below). */
+  --row: var(--h);
+  --dur-fast: 140ms;
+  --dur-base: 220ms;
+  --ease: cubic-bezier(0.2, 0, 0, 1);
+  --ease-settle: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+/* fingers need more than a pointer does */
+@media (pointer: coarse) {
+  :root {
+    --row: var(--h-big);
+  }
+}
+
+/* Square corners: the lofisons look. lofisounds' round things (a knob, a
+   LED) stay round; everything with an edge is square. */
+[data-app] :is(button, input, select, textarea, [role="dialog"], [role="menu"], [role="listbox"]) {
+  border-radius: 0;
+}
+
+/* A ring of ink around what the keyboard is on, and only then. */
+[data-app] :is(button, [role="tab"], [role="spinbutton"], [role="option"], [tabindex]):focus {
+  outline: none;
+}
+[data-app] :is(button, [role="tab"], [role="spinbutton"], [role="option"], a, summary):focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}

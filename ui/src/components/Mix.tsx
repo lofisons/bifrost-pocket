@@ -11,7 +11,8 @@ import { lang, tx } from "../lib/i18n";
 import { useAction } from "../lib/action";
 import { css, cx } from "../lib/dom";
 import "./Mix.css";
-import Toggle from "./ui/Toggle";
+import Toggle from "./kit/Toggle";
+import { Button } from "./kit/Button";
 
 const M = { volume: 6, reverb: 4, delay: 5 };
 
@@ -58,10 +59,10 @@ export default function Mix() {
     <div className="mix" data-s="Mix">
       {tracks.map((t, i) => (
         <div key={i} className={cx("strip", { sel: app.track === i, open: more === i })} data-mjolnir="mix-strip" data-picked={app.track === i ? "" : undefined} style={css(trackStyle(t))}>
-          <button data-mjolnir="mix-open" data-at={i} className={cx("plain name", { off: t.mute })} onClick={() => openCell(i, app.section)} title="open">
+          <Button variant="ghost" data-mjolnir="mix-open" data-at={i} className={cx("plain name", { off: t.mute })} onClick={() => openCell(i, app.section)} title="open">
             <span className="chip"></span>
             {t.name.toLowerCase()}
-          </button>
+          </Button>
           <div className="fade">
             <Fader
               value={shown(i, M.volume)}
@@ -114,9 +115,9 @@ export default function Mix() {
             />
           </div>
           <div className="gates">
-            <button data-mjolnir="mix-more" data-at={i} className="fx" aria-expanded={more === i} aria-label={`${t.name}: pan, room, echo`} onClick={() => setMore(more === i ? null : i)}>
+            <Button data-mjolnir="mix-more" data-at={i} className="fx" aria-expanded={more === i} aria-label={`${t.name}: pan, room, echo`} onClick={() => setMore(more === i ? null : i)}>
               ···
-            </button>
+            </Button>
             <Toggle name="mix-mute" pressed={t.mute} onPressed={(mute) => act({ type: "set_mute", track: i, mute })}>
               mute
             </Toggle>
@@ -130,9 +131,9 @@ export default function Mix() {
       <div className="strip master" data-mjolnir="mix-master">
         <span className="name">master</span>
         <p className="loud" data-mjolnir="master-loudness" ref={loud}></p>
-        <button className="notes" data-mjolnir="mix-notes" aria-busy={measuring} disabled={measuring} onClick={notes}>
+        <Button className="notes" data-mjolnir="mix-notes" aria-busy={measuring} disabled={measuring} onClick={notes}>
           {measuring ? tx("listening…") : tx("notes")}
-        </button>
+        </Button>
         <div className="fade">
           <Fader
             value={p.master.volume}
@@ -159,9 +160,9 @@ export default function Mix() {
             <span>
               {found.lufs <= -70 ? "–" : found.lufs.toFixed(1)} LUFS · {tx("aiming")} {found.target_lufs} · peak {found.true_peak.toFixed(1)}
             </span>
-            <button data-mjolnir="mix-found-close" className="plain" aria-label={tx("close")} onClick={() => setFound(null)}>
+            <Button variant="ghost" data-mjolnir="mix-found-close" className="plain" aria-label={tx("close")} onClick={() => setFound(null)}>
               ×
-            </button>
+            </Button>
           </header>
           {found.notes.length === 0 && <p>{tx("nothing to fix")}</p>}
           {found.notes.map((n, i) => (

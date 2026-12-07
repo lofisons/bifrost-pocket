@@ -5,6 +5,7 @@ import { STYLES, type Style } from "../lib/styles.ts";
 import { app, newSet, startStyle } from "../lib/app";
 import { lang, tx } from "../lib/i18n";
 import "./StyleCards.css";
+import { Button } from "./kit/Button";
 
 export default function StyleCards({ ondone }: { ondone: () => void }) {
   const [busy, setBusy] = useState(false);
@@ -28,21 +29,21 @@ export default function StyleCards({ ondone }: { ondone: () => void }) {
   return (
     <>
       <div className="cards" data-mjolnir="style-cards" role="group" aria-label={tx("start a beat")} data-s="StyleCards">
-        <button className="card" data-mjolnir="style-card" data-style="empty" disabled={busy} onClick={() => pick(null)}>
+        <Button className="card" data-mjolnir="style-card" data-style="empty" disabled={busy} onClick={() => pick(null)}>
           <span className="do">{tx("empty")}</span>
           <span className="what">{tx("drums, a bass, an air and a piano, ready")}</span>
-        </button>
+        </Button>
         {STYLES.map((s, k) => (
-          <button key={k} className="card" data-mjolnir="style-card" data-style={s.id} aria-pressed={chosen === s.id} disabled={busy} onClick={() => pick(s)}>
+          <Button key={k} className="card" data-mjolnir="style-card" data-style={s.id} aria-pressed={chosen === s.id} disabled={busy} onClick={() => pick(s)}>
             <span className="do">{lang.code === "es" ? s.es : s.en}</span>
             <span className="what">{s.bpm} bpm</span>
-          </button>
+          </Button>
         ))}
       </div>
       {chosen && chosen !== "empty" && (
-        <button className="primary go" data-mjolnir="style-start" onClick={ondone} data-s="StyleCards">
+        <Button variant="primary" className="primary go" data-mjolnir="style-start" onClick={ondone} data-s="StyleCards">
           {tx("start")}
-        </button>
+        </Button>
       )}
     </>
   );

@@ -26,12 +26,22 @@ playable in `lofisounds/showcase/index.html`.
 - The app's parts meet lofisounds in `ui/src/components/kit/`: thin wrappers that
   say Mjolnir's units (0..1), its `data-mjolnir` names and how a gesture becomes one
   step of undo.
-- The theme is the lofisons theme (Geist Mono with Geist for headings, the neutral palette,
-  square corners), in the one global sheet, `ui/src/app.css`. Colours are tokens
+- The interface's parts (keys, switches, fields, menus, tabs, dialogs, toasts)
+  are lofisounds' too (`ui/src/components/lofisounds/react/ui`, drawn by `ui.css`),
+  used through `ui/src/components/kit/`. Never shadcn's `components/ui/`, never a
+  `rounded-*` class: everything with an edge is square. A setting that acts at
+  once is a switch; one that waits for a key to carry it out is a checkbox
+  (`kit/Setting`).
+- The theme is the lofisons theme (`ui/src/theme/`: `theme-plain.css`, `scale.css`,
+  `colors.css`; Geist Mono and Geist from the app's own fonts), imported once in
+  `ui/src/main.tsx` before `lofisounds.css` and then `ui.css`. Colours are tokens
   or the app's bands (`ui/src/lib/bands.ts`): never a raw colour.
-- Before using ui-sdk itself (menus, sheets), follow the ui-sdk skill.
+- Before using ui-sdk itself, follow the ui-sdk skill.
 - The app's own parts carry `data-mjolnir` attributes, which styles, hints, lessons,
   controllers and tests select on: keep them when a part is replaced.
+  `tests/lofisounds.spec.ts` checks the look on every face: nothing round but a
+  knob or a LED, no text under 10 px, a key a row tall (32, 40 under a finger),
+  the square switch, a knob's value read in one place.
 
 Mjolnir's own, beside the block:
 

@@ -7,6 +7,7 @@ import { app, act, pattern } from "../lib/app";
 import { noteName, type Note } from "../lib/api";
 import { cx } from "../lib/dom";
 import "./NoteDetail.css";
+import { Button } from "./kit/Button";
 
 export default function NoteDetail({ named = true, inline = false }: { named?: boolean; inline?: boolean }) {
   const note = pattern()?.notes.find((n) => n.start === app.pick?.start && n.pitch === app.pick?.pitch) ?? null;
@@ -72,10 +73,10 @@ export default function NoteDetail({ named = true, inline = false }: { named?: b
         onend={commit}
       />
       <span className="grow"></span>
-      <button data-mjolnir="note-remove" onClick={remove}>{tx("remove")}</button>
-      <button data-mjolnir="note-done" className="plain" aria-label="done" onClick={() => (app.pick = null)}>
+      <Button data-mjolnir="note-remove" onClick={remove}>{tx("remove")}</Button>
+      <Button variant="ghost" data-mjolnir="note-done" className="plain" aria-label="done" onClick={() => (app.pick = null)}>
         ×
-      </button>
+      </Button>
     </div>
   );
 }

@@ -40,20 +40,26 @@
       align-items: center;
       gap: 4px;
       border-bottom: 1px solid var(--line);
-      min-height: 44px;
     }
     :is(:scope, :scope *):is(.row.open) {
       box-shadow: inset 2px 0 0 var(--ink);
     }
+    /* a set: its name is the key that opens it, what it holds a line below */
     :is(:scope, :scope *):is(.pick) {
       flex: 1;
       min-width: 0;
-      height: auto;
-      padding: 4px 8px;
       display: flex;
       flex-direction: column;
       align-items: flex-start;
-      text-align: left;
+      padding: 4px 0;
+    }
+    :is(:scope, :scope *):is(.pick [data-slot="button"]) {
+      max-width: 100%;
+      padding: 0 8px;
+      justify-content: flex-start;
+    }
+    :is(:scope, :scope *):is(.meta) {
+      padding: 0 8px;
     }
     :is(:scope, :scope *):is(.sname) {
       max-width: 100%;

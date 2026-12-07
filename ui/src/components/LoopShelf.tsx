@@ -12,6 +12,8 @@ import { audition, stopAudition } from "../lib/loops/audition.ts";
 import { barTicks } from "../lib/api";
 import { tx } from "../lib/i18n";
 import "./LoopShelf.css";
+import { Card, CardHeader, CardTitle, Input } from "./lofisounds/react/ui";
+import { Button } from "./kit/Button";
 
 const ROLES = ["bass", "chords", "arp", "lead"] as const;
 const PARTS = ["main", "variation", "fill", "intro"];
@@ -78,37 +80,37 @@ export default function LoopShelf() {
   useEffect(() => stopAudition, []);
 
   return (
-    <div className="shelf" data-mjolnir="loop-shelf" role="dialog" aria-label={tx("start from a loop")} data-s="LoopShelf">
-      <header>
-        <span className="title">
+    <Card className="shelf" data-mjolnir="loop-shelf" role="region" aria-label={tx("start from a loop")} data-s="LoopShelf">
+      <CardHeader>
+        <CardTitle className="title">
           {tx("start from a loop")} · {track?.name.toLowerCase()}
-        </span>
-        <button className="plain" data-mjolnir="loop-shelf-close" aria-label={tx("close")} onClick={() => (app.shelf = null)}>
+        </CardTitle>
+        <Button variant="ghost" className="plain" data-mjolnir="loop-shelf-close" aria-label={tx("close")} onClick={() => (app.shelf = null)}>
           ×
-        </button>
-      </header>
-      <input data-mjolnir="loop-search" type="text" placeholder={tx("find: lo-fi, four on the floor, blues…")} value={query} onChange={(e) => setQuery(e.currentTarget.value)} />
+        </Button>
+      </CardHeader>
+      <Input data-mjolnir="loop-search" type="text" placeholder={tx("find: lo-fi, four on the floor, blues…")} value={query} onChange={(e) => setQuery(e.currentTarget.value)} />
       <div className="chips" role="group" aria-label="genre">
-        <button data-mjolnir="loop-genre-all" className="chip" aria-pressed={genre === null} onClick={() => setGenre(null)}>
+        <Button data-mjolnir="loop-genre-all" className="chip" aria-pressed={genre === null} onClick={() => setGenre(null)}>
           {tx("all")}
-        </button>
+        </Button>
         {GENRES.map((g, k) => (
-          <button key={k} className="chip" data-mjolnir="loop-genre" aria-pressed={genre === g} onClick={() => setGenre(genre === g ? null : g)}>
+          <Button key={k} className="chip" data-mjolnir="loop-genre" aria-pressed={genre === g} onClick={() => setGenre(genre === g ? null : g)}>
             {g}
-          </button>
+          </Button>
         ))}
       </div>
       <div className="chips" role="group" aria-label={drums ? "part" : "role"}>
         {drums
           ? PARTS.map((p, k) => (
-              <button data-mjolnir="loop-part" data-at={p} key={k} className="chip" aria-pressed={part === p} onClick={() => setPart(part === p ? null : p)}>
+              <Button data-mjolnir="loop-part" data-at={p} key={k} className="chip" aria-pressed={part === p} onClick={() => setPart(part === p ? null : p)}>
                 {tx(p)}
-              </button>
+              </Button>
             ))
           : ROLES.map((r, k) => (
-              <button key={k} className="chip" data-mjolnir="loop-role" aria-pressed={role === r} onClick={() => setRole(r)}>
+              <Button key={k} className="chip" data-mjolnir="loop-role" aria-pressed={role === r} onClick={() => setRole(r)}>
                 {tx(r)}
-              </button>
+              </Button>
             ))}
       </div>
       <ul className="list">
@@ -120,30 +122,30 @@ export default function LoopShelf() {
             .filter((g) => g.kind !== "hats")
             .map((g, k) => (
               <li key={`g${k}`}>
-                <button className="item" data-mjolnir="loop-item" onClick={() => groove(g.id)}>
+                <Button className="item" data-mjolnir="loop-item" onClick={() => groove(g.id)}>
                   <span>{g.label.toLowerCase()}</span>
                   <span className="label">essentials · mjolnir</span>
-                </button>
+                </Button>
               </li>
             ))}
         {rows.map(({ loop, p }) => (
           <li key={loop.id}>
-            <button className="item" data-mjolnir="loop-item" data-loop={loop.id} aria-pressed={picked === loop} disabled={!p.fits} title={p.why} onClick={() => hear(loop)}>
+            <Button className="item" data-mjolnir="loop-item" data-loop={loop.id} aria-pressed={picked === loop} disabled={!p.fits} title={p.why} onClick={() => hear(loop)}>
               <span>{loop.name.toLowerCase()}</span>
               <span className="label">{p.fits ? `${loop.tags.genre} · ${loop.tags.part} · ${p.bars} ${p.bars === 1 ? "bar" : "bars"}` : p.why}</span>
-            </button>
+            </Button>
           </li>
         ))}
       </ul>
       <footer>
         <span className="label said" data-mjolnir="loop-said">{placed ? (placed.chords.length ? placed.chords.join(" ") : placed.said) : tx("touch one to hear it")}</span>
-        <button data-mjolnir="loop-next" onClick={next}>
+        <Button data-mjolnir="loop-next" onClick={next}>
           {tx("next")}
-        </button>
-        <button className="primary" data-mjolnir="loop-keep" disabled={!placed?.fits} onClick={keep}>
+        </Button>
+        <Button variant="primary" className="primary" data-mjolnir="loop-keep" disabled={!placed?.fits} onClick={keep}>
           {tx("keep")}
-        </button>
+        </Button>
       </footer>
-    </div>
+    </Card>
   );
 }

@@ -12,12 +12,14 @@ import { hold } from "../lib/hold";
 import { useAction } from "../lib/action";
 import { css, cx } from "../lib/dom";
 import "./Loops.css";
+import { Input, Led } from "./lofisounds/react/ui";
+import { Button, type ButtonProps } from "./kit/Button";
 
 type At = { x: number; y: number };
 
 /** A button that also answers a long press or the right button (`use:hold`), one per item of a list. */
-function HoldButton({ onhold, ...props }: React.ButtonHTMLAttributes<HTMLButtonElement> & { onhold: (at: At) => void }) {
-  return <button ref={useAction(hold, onhold)} {...props} />;
+function HoldButton({ onhold, ...props }: ButtonProps & { onhold: (at: At) => void }) {
+  return <Button ref={useAction(hold, onhold)} {...props} />;
 }
 
 export default function Loops() {
@@ -190,14 +192,14 @@ export default function Loops() {
           </HoldButton>
         ))}
         {tracks.length < 8 && (
-          <button data-mjolnir="loops-add-track" className="plain th add" aria-label="add a track" aria-haspopup="menu" onClick={addMenu}>
+          <Button variant="ghost" data-mjolnir="loops-add-track" className="plain th add" aria-label="add a track" aria-haspopup="menu" onClick={addMenu}>
             +
-          </button>
+          </Button>
         )}
 
         {scenes.slice(0, shown).flatMap((scene, s) => [
           renaming === s ? (
-            <input
+            <Input
               data-mjolnir="section-name" data-at={s}
               key={`h${s}`}
               className="rename"
@@ -255,8 +257,8 @@ export default function Loops() {
                       <NotePreview pattern={p} drums={t.kind === "drums"} />
                     </span>
                     {live && <span className="sweep" style={{ transform: `scaleX(${st?.progress ?? 0})` }}></span>}
-                    {queued && <span className="led yl blink corner"></span>}
-                    {leaving && <span className="led rd blink corner"></span>}
+                    {queued && <span className="corner"><Led signal="warn" blink /></span>}
+                    {leaving && <span className="corner"><Led signal="stop" blink /></span>}
                   </>
                 ) : (
                   <span className="plus">+</span>

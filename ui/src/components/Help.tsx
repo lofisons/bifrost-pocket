@@ -1,9 +1,11 @@
 // How to play: one sheet, the few things worth knowing.
 import { app } from "../lib/app";
 import { tx, lang } from "../lib/i18n";
-import Sheet from "./ui/Sheet";
+import Sheet from "./kit/Sheet";
 import { WORDS } from "../lib/hints";
 import "./Help.css";
+import { DialogHeader, DialogTitle } from "./lofisounds/react/ui";
+import { Button } from "./kit/Button";
 
 type Parts = [string, [string, string][]][];
 const EN: Parts = [
@@ -108,10 +110,10 @@ export default function Help() {
   const code = lang.code === "es" ? "es" : "en";
   return (
     <Sheet name="help" label={tx("how to play")} part="Help" onClose={() => (app.help = false)}>
-        <div className="top">
-          <span className="title">{tx("how to play")}</span>
-          <button data-mjolnir="help-close" onClick={() => (app.help = false)}>{tx("close")}</button>
-        </div>
+        <DialogHeader className="top">
+          <DialogTitle className="title">{tx("how to play")}</DialogTitle>
+          <Button data-mjolnir="help-close" onClick={() => (app.help = false)}>{tx("close")}</Button>
+        </DialogHeader>
         {PARTS.map(([name, rows], i) => (
           <section key={i}>
             <div className="group">{name}</div>

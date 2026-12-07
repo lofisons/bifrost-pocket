@@ -11,6 +11,8 @@ import { Readout } from "./lofisounds/react/Readout";
 import { clock } from "./lofisounds/core/geometry";
 import { cx } from "../lib/dom";
 import "./Screen.css";
+import { Led } from "./lofisounds/react/ui";
+import { Button } from "./kit/Button";
 
 export default function Screen() {
 
@@ -89,7 +91,7 @@ export default function Screen() {
           <Readout label="bar" value={position} sub={on ? clock(seconds) : undefined} rootProps={{ "data-mjolnir": "screen-position" }} />
         </div>
         <div className="bl">
-          <span className={cx("led", { gr: on && !rec, rd: on && rec })}></span>
+          <Led signal={on ? (rec ? "stop" : "go") : "off"} />
           <span className={cx({ quiet: !on })}>{rec && on ? tx("recording") : on ? tx("playing") : tx("stopped")}</span>
         </div>
         <div className="br">
@@ -106,20 +108,20 @@ export default function Screen() {
 
       {tempo && (
         <div className="tempo" data-s="Screen" ref={sheet} role="group" aria-label="tempo" style={{ right: `${tempo.right}px`, top: `${tempo.top}px` }}>
-          <button data-mjolnir="tempo-down-5" aria-label="slower by five" onClick={() => nudge(-5)}>
+          <Button data-mjolnir="tempo-down-5" aria-label="slower by five" onClick={() => nudge(-5)}>
             −5
-          </button>
-          <button data-mjolnir="tempo-down" aria-label="slower" onClick={() => nudge(-1)}>
+          </Button>
+          <Button data-mjolnir="tempo-down" aria-label="slower" onClick={() => nudge(-1)}>
             −
-          </button>
+          </Button>
           <span className="now">{bpm}</span>
-          <button data-mjolnir="tempo-up" aria-label="faster" onClick={() => nudge(1)}>
+          <Button data-mjolnir="tempo-up" aria-label="faster" onClick={() => nudge(1)}>
             +
-          </button>
-          <button data-mjolnir="tempo-up-5" aria-label="faster by five" onClick={() => nudge(5)}>
+          </Button>
+          <Button data-mjolnir="tempo-up-5" aria-label="faster by five" onClick={() => nudge(5)}>
             +5
-          </button>
-          <button data-mjolnir="tempo-tap" onClick={tapTempo}>tap</button>
+          </Button>
+          <Button data-mjolnir="tempo-tap" onClick={tapTempo}>tap</Button>
         </div>
       )}
     </>

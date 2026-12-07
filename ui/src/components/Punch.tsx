@@ -6,6 +6,7 @@ import { app, punch } from "../lib/app";
 import { capture } from "../lib/api";
 import { cx } from "../lib/dom";
 import "./Punch.css";
+import { Button } from "./kit/Button";
 
 const NAMES: Record<string, string> = {
   loop: "loop",
@@ -79,7 +80,7 @@ export default function Punch() {
   return (
     <div className="punch from-right" data-s="Punch" role="group" aria-label="punch effects">
       {keys.map((k, i) => (
-        <button
+        <Button
           key={i}
           ref={learn}
           className={cx("key", { held: held.current[k] })}
@@ -91,7 +92,7 @@ export default function Punch() {
           onContextMenu={(e) => e.preventDefault()}
         >
           <span className="n">{i + 1}</span> {NAMES[k] ?? k}
-        </button>
+        </Button>
       ))}
     </div>
   );

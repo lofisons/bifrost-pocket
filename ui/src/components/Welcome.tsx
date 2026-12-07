@@ -4,6 +4,9 @@ import { tx, lang, setLang } from "../lib/i18n";
 import { app, playRow } from "../lib/app";
 import StyleCards from "./StyleCards";
 import "./Welcome.css";
+import { ButtonGroup } from "./lofisounds/react/ui";
+import { Button } from "./kit/Button";
+import Sheet from "./kit/Sheet";
 
 export default function Welcome() {
   const [styles, setStyles] = useState(false);
@@ -24,34 +27,38 @@ export default function Welcome() {
   }
 
   return (
-    <div className="veil" data-s="Welcome">
-      <div className="sheet" role="dialog" aria-modal="true" aria-label="mjolnir">
+    <Sheet name="welcome" label="mjolnir" part="Welcome" onClose={() => (app.welcome = false)}>
         <div className="name">mjolnir</div>
         <p className="say">{tx("An instrument for sketching beats.")}</p>
         {styles ? (
           <StyleCards ondone={() => (app.welcome = false)} />
         ) : (
           <div className="ways">
-            <button className="way primary" data-mjolnir="welcome-start" disabled={busy} onClick={() => setStyles(true)}>
-              <span className="do">{tx("start a beat")}</span>
+            <div className="way">
+              <Button variant="primary" data-mjolnir="welcome-start" disabled={busy} onClick={() => setStyles(true)}>
+                {tx("start a beat")}
+              </Button>
               <span className="what">{tx("pick a style and hear it at once, or start empty")}</span>
-            </button>
-            <button data-mjolnir="welcome-listen" className="way" disabled={busy} onClick={listen}>
-              <span className="do">{tx("listen first")}</span>
+            </div>
+            <div className="way">
+              <Button data-mjolnir="welcome-listen" disabled={busy} onClick={listen}>
+                {tx("listen first")}
+              </Button>
               <span className="what">{tx("a finished piece, to hear what it does and take apart")}</span>
-            </button>
+            </div>
           </div>
         )}
         <div className="foot">
           <span className="label">{tx("language")}</span>
-          <button data-mjolnir="lang-en" className="mini" aria-pressed={lang.code === "en"} onClick={() => setLang("en")}>
-            english
-          </button>
-          <button data-mjolnir="lang-es" className="mini" aria-pressed={lang.code === "es"} onClick={() => setLang("es")}>
-            español
-          </button>
+          <ButtonGroup aria-label={tx("language")}>
+            <Button size="sm" data-mjolnir="lang-en" className="mini" aria-pressed={lang.code === "en"} onClick={() => setLang("en")}>
+              english
+            </Button>
+            <Button size="sm" data-mjolnir="lang-es" className="mini" aria-pressed={lang.code === "es"} onClick={() => setLang("es")}>
+              español
+            </Button>
+          </ButtonGroup>
         </div>
-      </div>
-    </div>
+    </Sheet>
   );
 }

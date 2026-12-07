@@ -10,7 +10,9 @@ import { barTicks, type SongClip } from "../lib/api";
 import { css } from "../lib/dom";
 import { Timeline } from "./lofisounds/react/Timeline";
 import "./Song.css";
-import Toggle from "./ui/Toggle";
+import Toggle from "./kit/Toggle";
+import { Button } from "./kit/Button";
+import Choose from "./kit/Choose";
 
 export default function Song() {
   const tracks = app.project?.tracks ?? [];
@@ -105,20 +107,20 @@ export default function Song() {
           <>
             <span className="hand" role="group" aria-label="section in hand">
               {used.map((s, k) => (
-                <button data-mjolnir="song-section" data-at={s.i} key={k} className="sq" aria-pressed={hand === s.i} aria-label={`section ${s.name}`} onClick={() => setChosen(s.i)}>
+                <Button data-mjolnir="song-section" data-at={s.i} key={k} className="sq" aria-pressed={hand === s.i} aria-label={`section ${s.name}`} onClick={() => setChosen(s.i)}>
                   {letter(s.i)}
-                </button>
+                </Button>
               ))}
             </span>
-            <button data-mjolnir="song-append" className="add" disabled={hand == null} onClick={() => hand != null && act({ type: "append_scene", scene: hand })}>
+            <Button data-mjolnir="song-append" className="add" disabled={hand == null} onClick={() => hand != null && act({ type: "append_scene", scene: hand })}>
               {tx("add to the end")}
-            </button>
+            </Button>
           </>
         ) : (
           <span className="quiet">{tx("no loops yet")}</span>
         )}
         <span className="grow"></span>
-        {pickedIndex >= 0 && <button data-mjolnir="song-remove-clip" onClick={remove}>{tx("remove clip")}</button>}
+        {pickedIndex >= 0 && <Button data-mjolnir="song-remove-clip" onClick={remove}>{tx("remove clip")}</Button>}
       </div>
 
       <Timeline<SongClip & { lane: number }>
@@ -136,9 +138,9 @@ export default function Song() {
         clipLabel={(c) => `loop ${letter(c.slot)}, bar ${c.start + 1}, ${c.bars} bars`}
         corner={<span className="label">{songBars} bars</span>}
         head={(ti) => (
-          <button data-mjolnir="song-track" data-at={ti} className="plain tname" onClick={() => (app.track = ti)}>
+          <Button variant="ghost" data-mjolnir="song-track" data-at={ti} className="plain tname" onClick={() => (app.track = ti)}>
             {tracks[ti].name.toLowerCase()}
-          </button>
+          </Button>
         )}
         onPlace={(ti, bar) => void place(ti, bar)}
         onSeek={(bar) => void act({ type: "seek", bar })}
@@ -164,53 +166,43 @@ export default function Song() {
         <Toggle name="song-loop" pressed={song?.looping ?? false} onPressed={(looping) => act({ type: "set_song_looping", looping })}>
           loop
         </Toggle>
-        <button data-mjolnir="song-more" aria-expanded={more} aria-pressed={more} onClick={() => setMore(!more)}>
+        <Button data-mjolnir="song-more" aria-expanded={more} aria-pressed={more} onClick={() => setMore(!more)}>
           {tx("edit")}
-        </button>
+        </Button>
         <span className="grow"></span>
-        <button data-mjolnir="song-export" onClick={() => (app.exporting = true)}>{tx("export")}</button>
+        <Button data-mjolnir="song-export" onClick={() => (app.exporting = true)}>{tx("export")}</Button>
       </div>
       {more && (
         <div className="tools foot from-right">
-          <label className="label">
-            fade in
-            <select
-              data-mjolnir="song-fade-in"
-              value={song?.fade_in ?? 0}
-              onChange={(e) => act({ type: "set_song_fades", fade_in: +e.currentTarget.value, fade_out: song?.fade_out ?? 0 })}
-            >
-              {[0, 1, 2, 4, 8].map((b) => (
-                <option key={b} value={b}>
-                  {b || "none"}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="label">
-            fade out
-            <select
-              data-mjolnir="song-fade-out"
-              value={song?.fade_out ?? 0}
-              onChange={(e) => act({ type: "set_song_fades", fade_in: song?.fade_in ?? 0, fade_out: +e.currentTarget.value })}
-            >
-              {[0, 1, 2, 4, 8].map((b) => (
-                <option key={b} value={b}>
-                  {b || "none"}
-                </option>
-              ))}
-            </select>
-          </label>
+          <span className="label">fade in</span>
+          <Choose
+            name="song-fade-in"
+            label="fade in"
+            size="sm"
+            value={String(song?.fade_in ?? 0)}
+            options={[0, 1, 2, 4, 8].map((b) => ({ value: String(b), label: b ? String(b) : "none" }))}
+            onChange={(v) => act({ type: "set_song_fades", fade_in: +v, fade_out: song?.fade_out ?? 0 })}
+          />
+          <span className="label">fade out</span>
+          <Choose
+            name="song-fade-out"
+            label="fade out"
+            size="sm"
+            value={String(song?.fade_out ?? 0)}
+            options={[0, 1, 2, 4, 8].map((b) => ({ value: String(b), label: b ? String(b) : "none" }))}
+            onChange={(v) => act({ type: "set_song_fades", fade_in: song?.fade_in ?? 0, fade_out: +v })}
+          />
           <span className="grow"></span>
-          <button data-mjolnir="song-zoom-out" aria-label="zoom out" onClick={() => setBarW(Math.max(10, barW - 6))}>
+          <Button data-mjolnir="song-zoom-out" aria-label="zoom out" onClick={() => setBarW(Math.max(10, barW - 6))}>
             −
-          </button>
+          </Button>
           <span className="label">zoom</span>
-          <button data-mjolnir="song-zoom-in" aria-label="zoom in" onClick={() => setBarW(Math.min(76, barW + 6))}>
+          <Button data-mjolnir="song-zoom-in" aria-label="zoom in" onClick={() => setBarW(Math.min(76, barW + 6))}>
             +
-          </button>
-          <button data-mjolnir="song-clear" disabled={!songBars} onClick={() => act({ type: "clear_song" })}>
+          </Button>
+          <Button data-mjolnir="song-clear" disabled={!songBars} onClick={() => act({ type: "clear_song" })}>
             {tx("clear")}
-          </button>
+          </Button>
         </div>
       )}
     </div>

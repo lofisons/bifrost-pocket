@@ -14,12 +14,12 @@
       display: grid;
       gap: 4px;
       grid-auto-rows: minmax(48px, 92px);
-      grid-template-rows: 36px;
+      grid-template-rows: var(--row);
       flex: 0 1 auto;
     }
     :is(:scope, :scope *):is(.th) {
       position: relative;
-      height: 36px;
+      height: var(--row);
       white-space: normal;
       line-height: 14px;
       padding: 0 4px;

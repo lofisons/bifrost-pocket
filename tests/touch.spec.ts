@@ -24,7 +24,8 @@ async function measure(page: Page) {
     for (const e of document.querySelectorAll("button, [role=button], [role=slider], input:not([type=range]), select, a[href], [role=tab], [role=option], [role=menuitem], [data-slot=knob], [data-slot=fader]")) {
       // a note in the roll is as high as the roll's row: the roll is a surface with a scale of its own
       if (e.closest('[data-mjolnir="roll"]')) continue;
-      const r = seen(e);
+      // a box with its word beside it is hit by the whole row (lofisounds' Choice)
+      const r = seen(e.closest('[data-slot="choice"]') ?? e);
       if (r && r.height < 39.5) small.push(`${name(e)} ${Math.round(r.width)}x${Math.round(r.height)}`);
     }
     const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
@@ -62,7 +63,7 @@ test("inside a track is made for a thumb", async ({ page, hasTouch }) => {
 
 test("a track's sound and the help are made for a thumb", async ({ page, hasTouch, isMobile }) => {
   await page.locator('[data-mjolnir="loops-cell"][data-filled]').nth(1).dblclick();
-  if (isMobile) await page.getByRole("tab", { name: "sound" }).click();
+  if (isMobile) await page.locator('[data-mjolnir="pane-sound"]').click();
   await page.waitForTimeout(300);
   let { small, tiny } = await measure(page);
   expect(tiny, "text under 10 px").toEqual([]);

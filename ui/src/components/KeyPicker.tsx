@@ -3,6 +3,7 @@
 import { app, act, refreshPads } from "../lib/app";
 import { NOTE_NAMES } from "../lib/api";
 import "./KeyPicker.css";
+import { Button } from "./kit/Button";
 
 export default function KeyPicker() {
   const scale = app.project?.scale ?? { root: 0, kind: "minor" };
@@ -16,16 +17,16 @@ export default function KeyPicker() {
     <div className="key" data-s="KeyPicker">
       <div className="roots" role="group" aria-label="root">
         {NOTE_NAMES.map((n, i) => (
-          <button data-mjolnir="key-root" data-at={i} key={i} aria-pressed={scale.root === i} onClick={() => set(i, scale.kind)}>
+          <Button data-mjolnir="key-root" data-at={i} key={i} aria-pressed={scale.root === i} onClick={() => set(i, scale.kind)}>
             {n}
-          </button>
+          </Button>
         ))}
       </div>
       <div className="kinds" role="group" aria-label="scale">
         {kinds.map((k, i) => (
-          <button data-mjolnir="key-kind" data-at={k.id} key={i} aria-pressed={scale.kind === k.id} onClick={() => set(scale.root, k.id)}>
+          <Button data-mjolnir="key-kind" data-at={k.id} key={i} aria-pressed={scale.kind === k.id} onClick={() => set(scale.root, k.id)}>
             {k.label.toLowerCase()}
-          </button>
+          </Button>
         ))}
       </div>
     </div>

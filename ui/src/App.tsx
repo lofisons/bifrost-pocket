@@ -21,11 +21,13 @@ import { raw, useStore } from "./lib/store";
 import { useAction } from "./lib/action";
 import { cx } from "./lib/dom";
 import "./App.css";
-import Toggle from "./components/ui/Toggle";
-import { useAppKeys } from "./components/ui/keys";
+import Toggle from "./components/kit/Toggle";
+import Tabs from "./components/kit/Tabs";
+import { useAppKeys } from "./lib/keys";
 import { Transport } from "./components/lofisounds/react/Transport";
 import { watchHints } from "./lib/hinting";
 import { HINTS } from "./lib/hints";
+import { Button } from "./components/kit/Button";
 
 // the play key learns a controller once, however often the foot is drawn
 const learnt = new WeakSet<HTMLElement>();
@@ -153,26 +155,27 @@ export default function App() {
         <div className={cx("shell", { wide })} data-s="App" data-mjolnir="shell">
           <header className="bar">
             <span className="app">mjolnir</span>
-            <div className="nav" role="tablist">
-              {FACES.map((f) => (
-                <button data-mjolnir="face" data-value={f} key={f} className="plain tab" role="tab" aria-selected={app.face === f} onClick={() => go(f)}>
-                  {f === "song" ? "timeline" : f}
-                </button>
-              ))}
-            </div>
-            <button className="plain slim tools" data-mjolnir="tools-tuner" aria-label={tx("tuner")} aria-pressed={app.tuning} onClick={() => (app.tuning = !app.tuning)}>
+            <Tabs
+              name="face"
+              className="nav"
+              label="faces"
+              value={app.face}
+              items={FACES.map((f) => ({ value: f, label: f === "song" ? "timeline" : f }))}
+              onChange={(f) => go(f as typeof app.face)}
+            />
+            <Button variant="ghost" className="plain slim tools" data-mjolnir="tools-tuner" aria-label={tx("tuner")} aria-pressed={app.tuning} onClick={() => (app.tuning = !app.tuning)}>
               {/* a tuning fork */}
               <Icon name="tuner" />
-            </button>
+            </Button>
             <div className="history">
-              <button data-mjolnir="app-undo" className="plain slim" aria-label={tx("undo")} title={`${tx("undo")} · ctrl z`} disabled={!app.project?.history.undo} onClick={() => void undo()}>
+              <Button variant="ghost" data-mjolnir="app-undo" className="plain slim" aria-label={tx("undo")} title={`${tx("undo")} · ctrl z`} disabled={!app.project?.history.undo} onClick={() => void undo()}>
                 <Icon name="undo" />
                 <span className="word">{tx("undo")}</span>
-              </button>
-              <button data-mjolnir="app-redo" className="plain slim" aria-label={tx("redo")} title={`${tx("redo")} · ctrl shift z`} disabled={!app.project?.history.redo} onClick={() => void undo(true)}>
+              </Button>
+              <Button variant="ghost" data-mjolnir="app-redo" className="plain slim" aria-label={tx("redo")} title={`${tx("redo")} · ctrl shift z`} disabled={!app.project?.history.redo} onClick={() => void undo(true)}>
                 <Icon name="redo" />
                 <span className="word">{tx("redo")}</span>
-              </button>
+              </Button>
             </div>
           </header>
 

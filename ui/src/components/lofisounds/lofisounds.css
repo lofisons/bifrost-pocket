@@ -83,6 +83,10 @@
   left: 50%;
   translate: -50% 0;
 }
+/* with its value at rest (showValue), the readout covers that value, not the word: the number stays where it is read */
+.lofi-knob:has(.lofi-knob-at-rest) [data-slot="knob-value"] {
+  top: calc(var(--lofi-knob) + 2px + var(--t-legend) + 2px - 1px);
+}
 .lofi-knob:is([data-dragging], :has(:focus-visible)) [data-slot="knob-value"],
 .lofi-fader:is(:has([data-dragging]), :has(:focus-visible)) [data-slot="fader-value"],
 .lofi-knob [data-slot="knob-value"][data-editing],
@@ -867,11 +871,48 @@ button.lofi-readout[aria-expanded="true"] {
   gap: 4px;
   min-width: 0;
 }
+/* the transport's keys are keys: a row tall (a finger's under a finger), an
+   edge, inverted while on, the ring of ink only for the keyboard */
 .lofi-transport > button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 6px;
+  flex: none;
+  height: var(--row, var(--h));
+  min-width: var(--row, var(--h));
+  padding: 0 12px;
+  font: 400 var(--t) / 1 var(--mono);
+  color: var(--ink);
+  background: transparent;
+  border: 1px solid var(--edge);
+  border-radius: 0;
+  white-space: nowrap;
+  cursor: pointer;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  transition: background var(--dur-fast, 140ms) var(--ease, ease);
+}
+.lofi-transport > button:hover {
+  background: var(--hover);
+}
+.lofi-transport > button:active {
+  background: var(--pressed);
+}
+.lofi-transport > button[aria-pressed="true"] {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--ground);
+}
+.lofi-transport > button:focus {
+  outline: none;
+}
+.lofi-transport > button:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+.lofi-transport > button[aria-pressed="true"] > .lofi-led {
+  box-shadow: 0 0 0 1px var(--ground);
 }
 .lofi-transport [data-slot="transport-play"] {
   min-width: 72px;
@@ -880,9 +921,6 @@ button.lofi-readout[aria-expanded="true"] {
   padding: 0 8px;
 }
 @media (pointer: coarse) {
-  .lofi-transport > button {
-    height: 44px;
-  }
   .lofi-transport [data-slot="transport-play"] {
     min-width: 96px;
   }

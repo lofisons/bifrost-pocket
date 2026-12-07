@@ -179,7 +179,7 @@ test("a held press or the right button on a loop offers to delete it", async ({ 
 
 test("sounds are filed by kind and a macro sound opens every knob", async ({ page, isMobile }) => {
   await page.locator('[data-mjolnir="loops-track"]').nth(4).click();
-  if (isMobile) await page.getByRole("tab", { name: "sound" }).click();
+  if (isMobile) await page.locator('[data-mjolnir="pane-sound"]').click();
   await expect(page.locator('[data-mjolnir="sound-name"]')).toHaveText("dark bell");
   await expect(page.locator('[data-mjolnir="sound-shelf"]')).toHaveText(["bass", "keys", "pads", "leads", "yours"]);
   await expect(page.locator('[data-mjolnir="sound-group"]')).toHaveText(["tone", "envelope", "space"]);
@@ -193,7 +193,7 @@ test("sounds are filed by kind and a macro sound opens every knob", async ({ pag
 
 test("an audio file becomes a sound of your own", async ({ page, isMobile }) => {
   await page.locator('[data-mjolnir="loops-track"]').nth(4).click();
-  if (isMobile) await page.getByRole("tab", { name: "sound" }).click();
+  if (isMobile) await page.locator('[data-mjolnir="pane-sound"]').click();
   await page.locator('[data-mjolnir="sound-shelf"]', { hasText: "yours" }).click();
   // a second of a decaying 220 Hz tone, as a WAV
   const rate = 22050;
@@ -275,7 +275,7 @@ test("the song places, moves and exports", async ({ page }) => {
   expect((await clip.boundingBox())!.x).toBe(from.x);
   // export the mix and the midi: they arrive together as one zip
   await page.getByRole("button", { name: "export", exact: true }).click();
-  await page.getByRole("button", { name: "midi" }).click();
+  await page.locator('[data-mjolnir="export-midi"]').click();
   const [download] = await Promise.all([
     page.waitForEvent("download", { timeout: 60_000 }),
     page.locator('[data-mjolnir="export"]').getByRole("button", { name: "export", exact: true }).click(),
@@ -437,7 +437,7 @@ test("a track is added from where the hand is, and opens on its sounds", async (
   await expect(page.locator('[data-mjolnir="track"]')).toBeVisible();
   // a new track plays a sound that is on the shelves
   await expect(page.locator('[data-mjolnir="track-tab"][aria-selected="true"]')).toContainText("soft piano");
-  if (isMobile) await expect(page.getByRole("tab", { name: "sound" })).toHaveAttribute("aria-selected", "true");
+  if (isMobile) await expect(page.locator('[data-mjolnir="pane-sound"]')).toHaveAttribute("aria-pressed", "true");
 });
 
 test("the tempo is changed on the screen; a row is copied down from its letter", async ({ page }) => {

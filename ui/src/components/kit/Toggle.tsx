@@ -1,6 +1,6 @@
-// A button that stays pressed (mute, solo, the metronome): ui-sdk's toggle,
-// with the part's name on it.
-import { Toggle as UiToggle } from "@ui-sdk/react/toggle";
+// A key that stays down (mute, solo, loop, follow, the fx key): lofisounds'
+// toggle, with the part's name on it.
+import { Toggle as LofiToggle } from "../lofisounds/react/ui";
 
 export type ToggleProps = {
   /** Its `data-mjolnir` name. */
@@ -10,14 +10,15 @@ export type ToggleProps = {
   disabled?: boolean;
   className?: string;
   title?: string;
+  size?: "sm" | "default" | "lg";
   "aria-label"?: string;
   children?: React.ReactNode;
 };
 
 export default function Toggle({ name, pressed, onPressed, children, ...rest }: ToggleProps) {
   return (
-    <UiToggle data-mjolnir={name} pressed={pressed} onPressedChange={(p: boolean) => onPressed(p)} {...rest}>
+    <LofiToggle data-mjolnir={name} pressed={pressed} onPressedChange={(p: boolean) => void onPressed(p)} {...rest}>
       {children}
-    </UiToggle>
+    </LofiToggle>
   );
 }

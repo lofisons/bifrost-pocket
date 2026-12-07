@@ -10,7 +10,9 @@ import StyleCards from "./StyleCards";
 import { controllers, clearLayout, layoutFile, takeLayout } from "../lib/controllers/index";
 import { cx } from "../lib/dom";
 import "./Setup.css";
-import Toggle from "./ui/Toggle";
+import Setting from "./kit/Setting";
+import { ButtonGroup, Input } from "./lofisounds/react/ui";
+import { Button } from "./kit/Button";
 
 function saveLayout(name: string) {
   const a = document.createElement("a");
@@ -57,7 +59,7 @@ function NameInput({ value }: { value: string }) {
     el.addEventListener("change", change);
     return () => el.removeEventListener("change", change);
   }, []);
-  return <input data-mjolnir="rename-input" ref={ref} type="text" aria-label="name" defaultValue={value} />;
+  return <Input data-mjolnir="rename-input" ref={ref} type="text" aria-label="name" defaultValue={value} />;
 }
 
 export default function Setup() {
@@ -89,15 +91,17 @@ export default function Setup() {
         <div className="sets" role="list">
           {app.sets.map((s) => (
             <div key={s.id} className={cx("row", { open: s.id === app.set })} data-mjolnir="set-row" data-open={s.id === app.set ? "" : undefined} role="listitem">
-              <button data-mjolnir="set-pick" className="plain pick" aria-current={s.id === app.set} onClick={() => openSet(s.id)}>
-                <span className="sname" data-mjolnir="set-name">{s.name.toLowerCase()}</span>
-                <span className="label">
+              <div className="pick">
+                <Button variant="ghost" data-mjolnir="set-pick" aria-current={s.id === app.set} onClick={() => openSet(s.id)}>
+                  <span className="sname" data-mjolnir="set-name">{s.name.toLowerCase()}</span>
+                </Button>
+                <span className="label meta">
                   {s.bpm} bpm · {s.tracks} tracks · {when(s.updated)}
                 </span>
-              </button>
+              </div>
               {removing === s.id ? (
                 <>
-                  <button
+                  <Button
                     data-mjolnir="set-remove-sure"
                     onClick={() => {
                       setRemoving(null);
@@ -105,36 +109,36 @@ export default function Setup() {
                     }}
                   >
                     {tx("remove for good")}
-                  </button>
-                  <button data-mjolnir="set-keep" onClick={() => setRemoving(null)}>{tx("keep")}</button>
+                  </Button>
+                  <Button data-mjolnir="set-keep" onClick={() => setRemoving(null)}>{tx("keep")}</Button>
                 </>
               ) : (
                 <>
-                  <button data-mjolnir="set-copy" aria-label={`copy ${s.name}`} onClick={() => duplicateSet(s.id)}>
+                  <Button data-mjolnir="set-copy" aria-label={`copy ${s.name}`} onClick={() => duplicateSet(s.id)}>
                     {tx("copy")}
-                  </button>
-                  <button data-mjolnir="set-remove" aria-label={`remove ${s.name}`} onClick={() => setRemoving(s.id)}>
+                  </Button>
+                  <Button data-mjolnir="set-remove" aria-label={`remove ${s.name}`} onClick={() => setRemoving(s.id)}>
                     {tx("remove")}
-                  </button>
+                  </Button>
                 </>
               )}
             </div>
           ))}
         </div>
         <div className="line wrap">
-          <button data-mjolnir="set-new" aria-expanded={choosing} onClick={() => setChoosing(!choosing)}>
+          <Button data-mjolnir="set-new" aria-expanded={choosing} onClick={() => setChoosing(!choosing)}>
             {tx("new set")}
-          </button>
-          <button data-mjolnir="set-open-file" onClick={openFile}>{tx("open a file")}</button>
-          <button data-mjolnir="set-save-file" onClick={saveFile}>{tx("save this set to a file")}</button>
+          </Button>
+          <Button data-mjolnir="set-open-file" onClick={openFile}>{tx("open a file")}</Button>
+          <Button data-mjolnir="set-save-file" onClick={saveFile}>{tx("save this set to a file")}</Button>
         </div>
         {choosing && <StyleCards ondone={() => setChoosing(false)} />}
         <div className="line wrap">
           <span className="label">{tx("listen to a demo")}</span>
           {DEMOS.map(([file, name], i) => (
-            <button data-mjolnir="set-demo" data-at={i} key={i} onClick={() => openDemo(file)}>
+            <Button data-mjolnir="set-demo" data-at={i} key={i} onClick={() => openDemo(file)}>
               {name}
-            </button>
+            </Button>
           ))}
         </div>
       </section>
@@ -169,21 +173,21 @@ export default function Setup() {
             }}
           />
           <div className="tempo">
-            <button data-mjolnir="setup-tap" onClick={tap}>tap</button>
-            <button data-mjolnir="setup-slower" aria-label="slower" onClick={() => act({ type: "set_bpm", bpm: p.bpm - 1 })}>
+            <Button data-mjolnir="setup-tap" onClick={tap}>tap</Button>
+            <Button data-mjolnir="setup-slower" aria-label="slower" onClick={() => act({ type: "set_bpm", bpm: p.bpm - 1 })}>
               −
-            </button>
+            </Button>
             <span className="big">{Math.round(p.bpm)}</span>
-            <button data-mjolnir="setup-faster" aria-label="faster" onClick={() => act({ type: "set_bpm", bpm: p.bpm + 1 })}>
+            <Button data-mjolnir="setup-faster" aria-label="faster" onClick={() => act({ type: "set_bpm", bpm: p.bpm + 1 })}>
               +
-            </button>
+            </Button>
           </div>
         </div>
         <div className="line">
           <span className="label">key</span>
-          <button data-mjolnir="setup-key" aria-expanded={keyOpen} aria-pressed={keyOpen} onClick={() => setKeyOpen(!keyOpen)}>
+          <Button data-mjolnir="setup-key" aria-expanded={keyOpen} aria-pressed={keyOpen} onClick={() => setKeyOpen(!keyOpen)}>
             {NOTE_NAMES[p.scale.root % 12].toLowerCase()} {(kinds.find((k) => k.id === p.scale.kind)?.label ?? p.scale.kind).toLowerCase()}
-          </button>
+          </Button>
         </div>
         {keyOpen && <KeyPicker />}
       </section>
@@ -191,32 +195,36 @@ export default function Setup() {
       <section>
         <div className="group">{tx("recording")}</div>
         <div className="line wrap">
-          <Toggle name="setup-metronome" pressed={app.status?.metronome ?? false} onPressed={(on) => live({ type: "set_metronome", on })}>
+          <Setting name="setup-metronome" on={app.status?.metronome ?? false} onChange={(on) => live({ type: "set_metronome", on })}>
             {tx("metronome")}
-          </Toggle>
-          <Toggle name="setup-snap" pressed={p.record.quantize} onPressed={(quantize) => record({ quantize })}>
+          </Setting>
+          <Setting name="setup-snap" on={p.record.quantize} onChange={(quantize) => record({ quantize })}>
             {tx("snap to the grid")}
-          </Toggle>
+          </Setting>
           <span className="label">{tx("count in")}</span>
-          {[0, 1, 2].map((b) => (
-            <button data-mjolnir="setup-count-in" data-at={b} key={b} aria-pressed={countIn === b} onClick={() => setCountIn(b)}>
-              {b === 0 ? "none" : `${b} bar${b > 1 ? "s" : ""}`}
-            </button>
-          ))}
+          <ButtonGroup aria-label={tx("count in")}>
+            {[0, 1, 2].map((b) => (
+              <Button data-mjolnir="setup-count-in" data-at={b} key={b} aria-pressed={countIn === b} onClick={() => setCountIn(b)}>
+                {b === 0 ? "none" : `${b} bar${b > 1 ? "s" : ""}`}
+              </Button>
+            ))}
+          </ButtonGroup>
         </div>
       </section>
 
       <section>
         <div className="group">{tx("this device")}</div>
         <div className="line wrap">
-          <button data-mjolnir="setup-help" onClick={() => (app.help = true)}>{tx("how to play")}</button>
+          <Button data-mjolnir="setup-help" onClick={() => (app.help = true)}>{tx("how to play")}</Button>
           <span className="label">{tx("language")}</span>
-          <button data-mjolnir="lang-en" aria-pressed={lang.code === "en"} onClick={() => setLang("en")}>
-            english
-          </button>
-          <button data-mjolnir="lang-es" aria-pressed={lang.code === "es"} onClick={() => setLang("es")}>
-            español
-          </button>
+          <ButtonGroup aria-label={tx("language")}>
+            <Button data-mjolnir="lang-en" aria-pressed={lang.code === "en"} onClick={() => setLang("en")}>
+              english
+            </Button>
+            <Button data-mjolnir="lang-es" aria-pressed={lang.code === "es"} onClick={() => setLang("es")}>
+              español
+            </Button>
+          </ButtonGroup>
         </div>
         <div className="line wrap readings">
           <span>
@@ -240,13 +248,13 @@ export default function Setup() {
                 <span className="label">
                   {controllers.connected.includes(name) ? tx("connected") : tx("not connected")} · {l?.bindings.length ?? 0} {tx("learned")}
                 </span>
-                <button data-mjolnir="controller-clear" data-at={i} disabled={!l} onClick={() => clearLayout(name)}>
+                <Button data-mjolnir="controller-clear" data-at={i} disabled={!l} onClick={() => clearLayout(name)}>
                   {tx("clear")}
-                </button>
-                <button data-mjolnir="controller-export" data-at={i} disabled={!l} onClick={() => saveLayout(name)}>
+                </Button>
+                <Button data-mjolnir="controller-export" data-at={i} disabled={!l} onClick={() => saveLayout(name)}>
                   {tx("export")}
-                </button>
-                <button data-mjolnir="controller-import" data-at={i} onClick={() => openLayout(name)}>{tx("import")}</button>
+                </Button>
+                <Button data-mjolnir="controller-import" data-at={i} onClick={() => openLayout(name)}>{tx("import")}</Button>
               </div>
             );
           })

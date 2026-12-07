@@ -3,7 +3,7 @@
 // lofisons/audio-ui-implementations; the checkout may still carry that name):
 //   node tools/lofisounds.mjs [path to the checkout]
 // It writes ui/src/components/lofisounds/ (core, primitives, react, the
-// sheet). The files are ours once copied; copying again overwrites them.
+// sheets: lofisounds.css and ui.css). The files are ours once copied; copying again overwrites them.
 import { cpSync, existsSync, mkdirSync, rmSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -13,7 +13,7 @@ const checkout = process.argv[2] ?? ["../lofisounds", "../audio-ui-implementatio
 const from = join(checkout, "lofisounds");
 const to = join(root, "ui/src/components/lofisounds");
 // a wrong path must not cost the app its copy
-for (const part of ["core", "primitives", "react", "lofisounds.css"]) {
+for (const part of ["core", "primitives", "react", "lofisounds.css", "ui.css"]) {
   if (!existsSync(join(from, part))) {
     console.error(`no lofisounds at ${from} (missing ${part}): nothing changed`);
     process.exit(1);
@@ -21,5 +21,5 @@ for (const part of ["core", "primitives", "react", "lofisounds.css"]) {
 }
 rmSync(to, { recursive: true, force: true });
 mkdirSync(to, { recursive: true });
-for (const part of ["core", "primitives", "react", "lofisounds.css"]) cpSync(join(from, part), join(to, part), { recursive: true });
+for (const part of ["core", "primitives", "react", "lofisounds.css", "ui.css"]) cpSync(join(from, part), join(to, part), { recursive: true });
 console.log(`lofisounds copied from ${from}: see what changed with git diff ui/src/components/lofisounds`);

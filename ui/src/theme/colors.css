@@ -1,0 +1,28 @@
+/* The colours that are not black and white: a thing that has a colour of
+   its own (a track, a pad, a voice, a lane, a preset) carries a hue, and is
+   drawn in it. The theme decides how light and how strong (light and dark
+   differ); a band of the app's palette (bands.ts) moves that by its own
+   amount, so a yellow stays a yellow. Set it with bandStyle(hue) on the
+   element; everything inside reads --tone, --tone-ink and --tone-fill. */
+:root {
+  --tone-l: 0.56;
+  --tone-c: 0.15;
+  --tone-ink-l: 0.4;
+  --tone-ink-c: 0.13;
+  --tone-fill-l: 0.9;
+  --tone-fill-c: 0.05;
+}
+/* After the light ones, so that it is these that hold in the dark. */
+.dark {
+  --tone-l: 0.78;
+  --tone-c: 0.12;
+  --tone-ink-l: 0.86;
+  --tone-ink-c: 0.08;
+  --tone-fill-l: 0.34;
+  --tone-fill-c: 0.07;
+}
+[style*="--hue"] {
+  --tone: oklch(calc(var(--tone-l) + var(--band-dl, 0)) calc(var(--tone-c) * var(--band-k, 1)) var(--hue));
+  --tone-ink: oklch(calc(var(--tone-ink-l) + var(--band-dl, 0) * 0.5) calc(var(--tone-ink-c) * var(--band-k, 1)) var(--hue));
+  --tone-fill: oklch(var(--tone-fill-l) calc(var(--tone-fill-c) * var(--band-k, 1)) var(--hue));
+}
