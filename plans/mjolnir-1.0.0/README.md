@@ -41,7 +41,7 @@ and their core in the tree · 06b every part named, tests by name, toggles,
 sheets, lists and keys on ui-sdk, undo says what it undid, Escape cancels a
 drag · 23 a hint for every part (hover, and hint mode for touch) and the nine
 words · 07b the transport and the readouts from lofisounds, pictures at five
-widths and of both sheets · lofisounds 1.1's interface parts in place of the app's own · 13 pitch shift, tape echo and lo-fi, on a track and the master (lofisounds' `Device` and `Chain`) · 12 the sampler: keys, one shot, hits and grains through the vendored sampler, old sets in it, up to a minute from the microphone, parts and hits kept as files (lofisounds' `Waveform`) · 15 mix it: one key mixes the song for its genre in a worker while it plays, one step of undo, marks keep what the person moved, a lock per strip, the mix chain on each track and the master with its page (lofisounds' `Plot` and `Reduction`); not met: under ten seconds on a phone (7–9 s for the demos on a desktop core, from 18–27 s: only the pieces it keeps are bounced) · 16 compare: held, every mix chain off and the song as loud as the mix (the gain measured through the master when it is mixed, kept on the project), lit, "as it was"; a long press latches it under a finger.
+widths and of both sheets · lofisounds 1.1's interface parts in place of the app's own · 13 pitch shift, tape echo and lo-fi, on a track and the master (lofisounds' `Device` and `Chain`) · 12 the sampler: keys, one shot, hits and grains through the vendored sampler, old sets in it, up to a minute from the microphone, parts and hits kept as files (lofisounds' `Waveform`) · 15 mix it: one key mixes the song for its genre in a worker while it plays, one step of undo, marks keep what the person moved, a lock per strip, the mix chain on each track and the master with its page (lofisounds' `Plot` and `Reduction`); not met: under ten seconds on a phone (7–9 s for the demos on a desktop core, from 18–27 s: only the pieces it keeps are bounced) · 16 compare: held, every mix chain off and the song as loud as the mix (the gain measured through the master when it is mixed, kept on the project), lit, "as it was"; a long press latches it under a finger. · 19 a project is an lf project: saved and opened as `.lf`, laid over the file it read so nothing unknown is lost, levels, tone and the master calibrated to Bifrost's, the room and the echo as buses, the loops grid as `scenes`, old sets and the browser's 0.4.0 library converted (the old rows left), *project* in the interface; Bifrost's fixtures come back unchanged and Bifrost's own reader reads Mjolnir's files; the song stays in bars (clips at fractions, offsets and audio are ticket 20).
 
 ## Started, not finished
 
@@ -56,13 +56,12 @@ widths and of both sheets · lofisounds 1.1's interface parts in place of the ap
 | Ticket | Blocked by | Note |
 |---|---|---|
 | [11 four knobs](../mjolnir-0.5.0/issues/11-sound-knobs.md) | 10 | The XY pad is a lofisounds proposal: draw it there first. |
-| [19 `.lf` as the project](../mjolnir-0.5.0/issues/19-model-takes-lf-shape.md) | 10 | The container is done (18); the model's reshaping is the release's biggest risk. |
-| [20 Bifrost's projects](../mjolnir-0.5.0/issues/20-play-what-bifrost-made.md) | 19 | Fixtures written by Bifrost's own `lf.ts` are in `tests/fixtures/lf/`. |
+| [20 Bifrost's projects](../mjolnir-0.5.0/issues/20-play-what-bifrost-made.md) | — | Fixtures written by Bifrost's own `lf.ts` are in `tests/fixtures/lf/`; what 19 keeps and does not play, and where, is in 19's comments. |
 | [24 lessons](../mjolnir-0.5.0/issues/24-lessons.md) | 22, 11, 29 | The nine words are in `lib/hints.ts`. |
-| [25 desktop shell](../mjolnir-0.5.0/issues/25-desktop-shell.md) | 19 | |
-| [26 Android and installed web](../mjolnir-0.5.0/issues/26-android-and-installed-web.md) | 19 | `android/build.sh` could not reach Maven Central (429) from the session. |
+| [25 desktop shell](../mjolnir-0.5.0/issues/25-desktop-shell.md) | — | |
+| [26 Android and installed web](../mjolnir-0.5.0/issues/26-android-and-installed-web.md) | — | `android/build.sh` could not reach Maven Central (429) from the session. |
 | [28 controllers on Android](../mjolnir-0.5.0/issues/28-android-midi.md) | 27, a phone | |
-| [29 export sheet](../mjolnir-0.5.0/issues/29-export.md) | 19 | |
+| [29 export sheet](../mjolnir-0.5.0/issues/29-export.md) | — | |
 | [30 release](../mjolnir-0.5.0/issues/30-release.md) | all | As 1.0.0. |
 
 ## What a person must do
