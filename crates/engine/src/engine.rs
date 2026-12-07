@@ -136,6 +136,12 @@ pub enum Command {
         track: usize,
         instrument: Box<Instrument>,
     },
+    /// A sampler sound's settings, and its part's peak for normalise: live.
+    SetSampler {
+        track: usize,
+        settings: crate::sampler::SamplerSettings,
+        peak: f32,
+    },
     InsertTrack {
         index: usize,
         track: Box<TrackRuntime>,
@@ -896,6 +902,11 @@ impl Engine {
                     None => instrument,
                 };
                 self.trash(old);
+            }
+            Command::SetSampler { track, settings, peak } => {
+                if let Some(t) = self.tracks.get_mut(track) {
+                    t.instrument.set_sampler(settings, peak);
+                }
             }
             Command::InsertTrack { index, mut track } => {
                 if self.tracks.len() < MAX_TRACKS {

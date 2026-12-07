@@ -337,6 +337,16 @@ pub enum InstrumentSpec {
         sample: SampleId,
         slices: Vec<(u32, u32)>,
     },
+    /// A recording played by the sampler: across the keys, once, one hit
+    /// per pad, or as grains (`settings.mode`). `cuts` are where its hits
+    /// start, in frames, found when it was made.
+    Sampler {
+        sample: SampleId,
+        #[serde(default)]
+        cuts: Vec<u32>,
+        #[serde(default)]
+        settings: crate::sampler::SamplerSettings,
+    },
     /// Granular texture: a built-in source, or a recorded sample (`sample`
     /// takes precedence when set), sprayed into overlapping grains.
     Granular {
@@ -434,12 +444,50 @@ impl TextureKind {
 }
 
 impl InstrumentSpec {
+    /// The recording the sound plays, when it plays one.
+    pub fn sample(&self) -> Option<SampleId> {
+        match self {
+            InstrumentSpec::SampleMelodic { sample, .. }
+            | InstrumentSpec::SampleKit { sample, .. }
+            | InstrumentSpec::Sampler { sample, .. }
+            | InstrumentSpec::Granular { sample: Some(sample), .. } => Some(*sample),
+            _ => None,
+        }
+    }
+
+    /// A sound of the sampler's from before it: a melodic recording plays in
+    /// keys mode from its root, a sliced one in hits mode with its slices,
+    /// with the envelope and level they always had. Others are kept.
+    pub fn into_sampler(self) -> InstrumentSpec {
+        use crate::sampler::{SamplerMode, SamplerSettings};
+        let old = SamplerSettings { snap: false, attack: 2.0, release: 80.0, volume: 0.8, ..SamplerSettings::default() };
+        match self {
+            InstrumentSpec::SampleMelodic { sample, root } => InstrumentSpec::Sampler {
+                sample,
+                cuts: Vec::new(),
+                settings: SamplerSettings { mode: SamplerMode::Keys, root, ..old },
+            },
+            InstrumentSpec::SampleKit { sample, slices } => InstrumentSpec::Sampler {
+                sample,
+                cuts: slices.iter().map(|s| s.0).collect(),
+                settings: SamplerSettings {
+                    mode: SamplerMode::Hits,
+                    start: slices.first().map_or(0, |s| s.0),
+                    end: slices.last().map_or(0, |s| s.1),
+                    ..old
+                },
+            },
+            other => other,
+        }
+    }
+
     pub fn label(&self) -> String {
         match self {
             InstrumentSpec::Drums { kit } => format!("Kit {}", kit.label()),
             InstrumentSpec::Synth { preset } => preset.label().to_string(),
             InstrumentSpec::SampleMelodic { sample, .. } => format!("Sample #{sample}"),
             InstrumentSpec::SampleKit { sample, .. } => format!("Kit sample #{sample}"),
+            InstrumentSpec::Sampler { sample, .. } => format!("Sampler #{sample}"),
             InstrumentSpec::Granular {
                 sample: Some(id), ..
             } => format!("Granular #{id}"),

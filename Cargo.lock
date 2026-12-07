@@ -546,6 +546,7 @@ name = "mjolnir-sounds"
 version = "1.0.0"
 dependencies = [
  "hound",
+ "muninn",
  "serde",
  "serde_json",
 ]

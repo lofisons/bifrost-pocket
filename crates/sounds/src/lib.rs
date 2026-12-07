@@ -9,5 +9,6 @@ pub mod library;
 pub mod macro_synth;
 pub mod model;
 pub mod piano;
+pub mod sampler;
 pub mod sampling;
 pub mod sound;

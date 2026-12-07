@@ -4,7 +4,7 @@
 use std::sync::Arc;
 
 use crate::dsp::{midi_to_hz, Adsr, Decay, Noise, Osc, Svf};
-use crate::model::{DrumKitId, InstrumentSpec, SynthPreset, DRUM_BASE_NOTE, DRUM_PADS, MAX_PARTS};
+use crate::model::{DrumKitId, InstrumentSpec, SynthPreset, TextureKind, DRUM_BASE_NOTE, DRUM_PADS, MAX_PARTS};
 
 /// Mono PCM sample shared between the control and audio threads.
 #[derive(Debug, Clone, PartialEq)]
@@ -18,6 +18,8 @@ pub enum Instrument {
     Drums(DrumKit),
     Sampler(Sampler),
     Granular(crate::granular::Granular),
+    /// A recording, through the sampler.
+    Recording(crate::sampler::Player),
     Piano(crate::piano::FeltPiano),
     Macro(crate::macro_synth::MacroSynth),
 }
@@ -67,14 +69,19 @@ impl Instrument {
             InstrumentSpec::Macro { patch, .. } => {
                 Instrument::Macro(crate::macro_synth::MacroSynth::new(*patch, sr))
             }
-            InstrumentSpec::SampleMelodic { root, .. } => {
-                Instrument::Sampler(Sampler::melodic(sample.unwrap_or_else(empty), *root, sr))
+            // a recording from before the sampler plays through it, as it did
+            InstrumentSpec::SampleMelodic { .. } | InstrumentSpec::SampleKit { .. } => {
+                Instrument::build(&spec.clone().into_sampler(), sample, sr)
             }
-            InstrumentSpec::SampleKit { slices, .. } => Instrument::Sampler(Sampler::kit(
-                sample.unwrap_or_else(empty),
-                slices.clone(),
-                sr,
-            )),
+            InstrumentSpec::Sampler { cuts, settings, .. } => {
+                let src = sample.unwrap_or_else(empty);
+                if settings.mode == crate::sampler::SamplerMode::Grains {
+                    use crate::granular::Granular;
+                    Instrument::Granular(Granular::new(src, settings.root, TextureKind::Cloud, true, sr))
+                } else {
+                    Instrument::Recording(crate::sampler::Player::new(src, cuts.clone(), *settings, sr))
+                }
+            }
             InstrumentSpec::Granular { texture, .. } => {
                 use crate::granular::Granular;
                 match sample {
@@ -97,6 +104,7 @@ impl Instrument {
             Instrument::Drums(d) => d.note_on(pitch, velocity),
             Instrument::Sampler(s) => s.note_on(pitch, velocity),
             Instrument::Granular(g) => g.note_on(pitch, velocity),
+            Instrument::Recording(r) => r.note_on(pitch, velocity),
             Instrument::Piano(p) => p.note_on(pitch, velocity),
             Instrument::Macro(m) => m.note_on(pitch, velocity),
         }
@@ -108,6 +116,7 @@ impl Instrument {
             Instrument::Drums(_) => {}
             Instrument::Sampler(s) => s.note_off(pitch),
             Instrument::Granular(g) => g.note_off(pitch),
+            Instrument::Recording(r) => r.note_off(pitch),
             Instrument::Piano(p) => p.note_off(pitch),
             Instrument::Macro(m) => m.note_off(pitch),
         }
@@ -119,6 +128,7 @@ impl Instrument {
             Instrument::Drums(_) => {}
             Instrument::Sampler(s) => s.voices.iter_mut().for_each(|v| v.env.gate_off()),
             Instrument::Granular(g) => g.all_notes_off(),
+            Instrument::Recording(r) => r.all_notes_off(),
             Instrument::Piano(p) => p.all_notes_off(),
             Instrument::Macro(m) => m.all_notes_off(),
         }
@@ -132,8 +142,17 @@ impl Instrument {
             Instrument::Drums(d) => d.parts = *gains,
             Instrument::Sampler(s) => s.parts = *gains,
             Instrument::Granular(_) => {}
+            Instrument::Recording(r) => r.parts = *gains,
             Instrument::Piano(p) => p.set_part_gains(gains[0], gains[1]),
             Instrument::Macro(_) => {}
+        }
+    }
+
+    /// A sampler sound's new settings (and its part's peak, for normalise),
+    /// from the next note. Anything else ignores them.
+    pub fn set_sampler(&mut self, settings: crate::sampler::SamplerSettings, peak: f32) {
+        if let Instrument::Recording(r) = self {
+            r.set(settings, peak);
         }
     }
 
@@ -142,6 +161,7 @@ impl Instrument {
         match self {
             Instrument::Drums(_) => true,
             Instrument::Sampler(s) => s.slices.is_some(),
+            Instrument::Recording(r) => r.is_kit(),
             _ => false,
         }
     }
@@ -153,6 +173,7 @@ impl Instrument {
             Instrument::Drums(d) => d.render(out),
             Instrument::Sampler(s) => s.render(out),
             Instrument::Granular(g) => g.render(out),
+            Instrument::Recording(r) => r.render(out),
             Instrument::Piano(p) => p.render(out),
             Instrument::Macro(m) => m.render(out),
         }
@@ -392,6 +413,9 @@ pub fn part_names(spec: &InstrumentSpec) -> Vec<(usize, String)> {
         InstrumentSpec::SampleKit { .. } => (0..DRUM_PADS)
             .map(|i| (i, format!("Slice {}", i + 1)))
             .collect(),
+        InstrumentSpec::Sampler { settings, .. } if settings.mode == crate::sampler::SamplerMode::Hits => (0..DRUM_PADS)
+            .map(|i| (i, format!("Hit {}", i + 1)))
+            .collect(),
         InstrumentSpec::Synth {
             preset: SynthPreset::Piano,
         } => vec![(0, "Strings".into()), (1, "Hammer".into())],
@@ -436,7 +460,7 @@ pub fn part_names(spec: &InstrumentSpec) -> Vec<(usize, String)> {
                 Vec::new()
             }
         }
-        InstrumentSpec::SampleMelodic { .. } | InstrumentSpec::Granular { .. } => Vec::new(),
+        InstrumentSpec::SampleMelodic { .. } | InstrumentSpec::Granular { .. } | InstrumentSpec::Sampler { .. } => Vec::new(),
     }
 }
 

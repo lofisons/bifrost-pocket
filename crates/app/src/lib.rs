@@ -411,9 +411,10 @@ pub enum Action {
         #[serde(default)]
         slot: Option<usize>,
     },
-    /// A recording or an audio file (a WAV, as base64) becomes a sound: on a
-    /// new track, or on `track` when given. `mode` is how it is played:
-    /// across the keys, sliced into pads, or as grains.
+    /// A recording or an audio file (a WAV, as base64) becomes a sampler
+    /// sound: on a new track, or on `track` when given. `mode` is how it is
+    /// played: `keys`, `one_shot`, `hits` or `grains` (`melodic`, `kit` and
+    /// `granular` still read).
     AddSample {
         wav: String,
         mode: mjolnir_engine::controller::SampleMode,
@@ -421,6 +422,32 @@ pub enum Action {
         track: Option<usize>,
         #[serde(default)]
         name: Option<String>,
+    },
+    /// A sampler sound's settings (start, end and the loop's point snap to
+    /// zero crossings unless `free`). `live`: a step of a gesture the UI
+    /// opened with `checkpoint`, answered with the settings as kept; else a
+    /// step of undo of its own, answered with the project.
+    SetSampler {
+        track: usize,
+        settings: mjolnir_engine::sampler::SamplerSettings,
+        #[serde(default)]
+        free: bool,
+        #[serde(default)]
+        live: bool,
+    },
+    /// What the sampler's page draws: `{peaks, frames, rate, hits}`.
+    SamplerView {
+        track: usize,
+        #[serde(default = "columns")]
+        columns: usize,
+    },
+    /// The part that plays as a WAV file: `{wav}` (base64).
+    SamplerPart {
+        track: usize,
+    },
+    /// Every hit of the part, each a WAV file: `{wavs: [base64]}`.
+    SamplerHits {
+        track: usize,
     },
 
     SetMacro {
@@ -485,6 +512,9 @@ pub enum Action {
     },
 }
 
+fn columns() -> usize {
+    1024
+}
 fn a440() -> f32 {
     440.0
 }
@@ -540,6 +570,10 @@ impl Action {
                 | Action::Tuner { .. }
                 | Action::Tunings
                 | Action::Punch { .. }
+                | Action::SetSampler { live: true, .. }
+                | Action::SamplerView { .. }
+                | Action::SamplerPart { .. }
+                | Action::SamplerHits { .. }
         )
     }
 }
@@ -698,6 +732,26 @@ impl App {
                 return serde_json::to_value(measure::measure(&c.project, c.samples(), sr)).map_err(|e| e.to_string());
             }
             Action::SoundFile { track } => return Ok(json!({ "json": c.sound_file(track)? })),
+            Action::SetSampler { track, settings, free, live } => {
+                let kept = c.set_sampler(track, settings, free)?;
+                if live {
+                    return Ok(json!({ "settings": kept }));
+                }
+            }
+            Action::SamplerView { track, columns } => {
+                return serde_json::to_value(c.sampler_view(track, columns)?).map_err(|e| e.to_string())
+            }
+            Action::SamplerPart { track } => {
+                use base64::Engine as _;
+                let wav = c.sampler_part(track)?;
+                return Ok(json!({ "wav": base64::engine::general_purpose::STANDARD.encode(wav) }));
+            }
+            Action::SamplerHits { track } => {
+                use base64::Engine as _;
+                let b64 = base64::engine::general_purpose::STANDARD;
+                let wavs: Vec<String> = c.sampler_hits(track)?.iter().map(|w| b64.encode(w)).collect();
+                return Ok(json!({ "wavs": wavs }));
+            }
             Action::Snapshot => {
                 return Ok(json!({ "json": c.save_json()?, "dirty": session.dirty(&c.project) }))
             }

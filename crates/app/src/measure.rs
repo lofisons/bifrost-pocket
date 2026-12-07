@@ -48,7 +48,7 @@ pub fn genre_of(project: &Project) -> Genre {
 /// What a track is in the mix: a kit is drums; then its name; then how it sounds.
 pub fn role_of(project: &Project, track: usize, stats: Option<&Stats>) -> Role {
     let t = &project.tracks[track];
-    if t.kind == TrackKind::Drums || matches!(t.instrument, InstrumentSpec::Drums { .. } | InstrumentSpec::SampleKit { .. } | InstrumentSpec::CustomKit { .. }) {
+    if t.kind == TrackKind::Drums || matches!(t.instrument, InstrumentSpec::Drums { .. } | InstrumentSpec::SampleKit { .. } | InstrumentSpec::CustomKit { .. }) || matches!(&t.instrument, InstrumentSpec::Sampler { settings, .. } if settings.mode == mjolnir_engine::sampler::SamplerMode::Hits) {
         return Role::Drums;
     }
     role_from_name(&t.name).or_else(|| role_from_name(&t.instrument.label())).unwrap_or_else(|| stats.map(role_from_sound).unwrap_or(Role::Synth))

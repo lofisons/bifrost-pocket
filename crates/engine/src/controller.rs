@@ -16,6 +16,7 @@ use crate::engine::{
 };
 use crate::instruments::{Instrument, SampleData};
 use crate::model::*;
+use crate::sampler::{SamplerMode, SamplerSettings};
 use crate::sampling;
 use crate::theory::{note_name, ChordKind, Scale};
 
@@ -88,18 +89,50 @@ pub struct ProjectFile {
     pub samples: HashMap<SampleId, String>,
 }
 
+/// How a new sampler sound plays its recording (the older names still read).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum SampleMode {
-    Melodic,
-    Kit,
-    /// Granular texture made from the recording.
-    Granular,
+    /// Across the keys from the note it holds.
+    #[serde(alias = "melodic")]
+    Keys,
+    /// Once, to its end, whatever the key.
+    OneShot,
+    /// One hit found in it per pad.
+    #[serde(alias = "kit")]
+    Hits,
+    /// The granular player through it.
+    #[serde(alias = "granular")]
+    Grains,
+}
+
+impl SampleMode {
+    fn sampler(self) -> SamplerMode {
+        match self {
+            SampleMode::Keys => SamplerMode::Keys,
+            SampleMode::OneShot => SamplerMode::OneShot,
+            SampleMode::Hits => SamplerMode::Hits,
+            SampleMode::Grains => SamplerMode::Grains,
+        }
+    }
+}
+
+/// What the sampler's page draws: the recording's peaks, how long it is,
+/// and where its hits start (in frames).
+#[derive(Debug, Clone, Serialize)]
+pub struct SamplerView {
+    pub peaks: Vec<f32>,
+    pub frames: usize,
+    pub rate: u32,
+    pub hits: Vec<u32>,
 }
 
 pub struct Controller {
     pub project: Project,
     samples: HashMap<SampleId, Arc<SampleData>>,
+    /// The recordings as the vendored sampler holds them (for snapping and
+    /// cutting), made the first time they are needed.
+    cut_from: HashMap<SampleId, Arc<crate::sampler::Sample>>,
     next_sample_id: SampleId,
     commands: Producer<Command>,
     events: Consumer<EngineEvent>,
@@ -153,6 +186,26 @@ pub struct Controller {
 
 const UNDO_DEPTH: usize = 100;
 
+/// Sounds of the sampler's from before it open in it: a melodic recording
+/// in keys mode, a sliced one in hits mode, grains made from a recording in
+/// grains mode (from the note the recording holds, as they always played).
+pub fn migrate_samplers(project: &mut Project, samples: &HashMap<SampleId, Arc<SampleData>>) {
+    for t in &mut project.tracks {
+        let spec = std::mem::replace(&mut t.instrument, InstrumentSpec::Drums { kit: DrumKitId::LoFi });
+        t.instrument = match spec {
+            InstrumentSpec::Granular { texture: TextureKind::Cloud, sample: Some(sample) } => {
+                let root = samples.get(&sample).and_then(|d| sampling::detect_pitch(d)).unwrap_or(60);
+                InstrumentSpec::Sampler {
+                    sample,
+                    cuts: Vec::new(),
+                    settings: SamplerSettings { mode: SamplerMode::Grains, root, snap: false, ..SamplerSettings::default() },
+                }
+            }
+            other => other.into_sampler(),
+        };
+    }
+}
+
 /// Build the audio-thread representation of a track.
 pub fn track_runtime(
     track: &Track,
@@ -179,16 +232,7 @@ pub fn build_instrument(
     samples: &HashMap<SampleId, Arc<SampleData>>,
     sr: f32,
 ) -> Instrument {
-    let sample = match spec {
-        InstrumentSpec::SampleMelodic { sample, .. } | InstrumentSpec::SampleKit { sample, .. } => {
-            samples.get(sample).cloned()
-        }
-        InstrumentSpec::Granular {
-            sample: Some(sample),
-            ..
-        } => samples.get(sample).cloned(),
-        _ => None,
-    };
+    let sample = spec.sample().and_then(|id| samples.get(&id).cloned());
     Instrument::build(spec, sample, sr)
 }
 
@@ -203,6 +247,7 @@ impl Controller {
         let mut c = Controller {
             project: Project::default(),
             samples: HashMap::new(),
+            cut_from: HashMap::new(),
             next_sample_id: 1,
             commands,
             events,
@@ -282,6 +327,7 @@ impl Controller {
         }
         self.project = project;
         self.samples = samples;
+        self.cut_from.clear();
         self.next_sample_id = self.samples.keys().max().map(|m| m + 1).unwrap_or(1);
         self.record_notes = false;
         self.record_automation = false;
@@ -711,14 +757,8 @@ impl Controller {
     /// "Swap": change the sound source keeping every note.
     pub fn swap_instrument(&mut self, track: usize, spec: InstrumentSpec) -> Result<(), String> {
         self.check_track(track)?;
-        if let InstrumentSpec::SampleKit { sample, .. }
-        | InstrumentSpec::SampleMelodic { sample, .. }
-        | InstrumentSpec::Granular {
-            sample: Some(sample),
-            ..
-        } = &spec
-        {
-            if !self.samples.contains_key(sample) {
+        if let Some(sample) = spec.sample() {
+            if !self.samples.contains_key(&sample) {
                 return Err("unknown sample".into());
             }
         }
@@ -882,15 +922,7 @@ impl Controller {
     pub fn sound_file(&self, track: usize) -> Result<String, String> {
         self.check_track(track)?;
         let sound = self.project.tracks[track].instrument.clone();
-        if matches!(
-            sound,
-            InstrumentSpec::SampleKit { .. }
-                | InstrumentSpec::SampleMelodic { .. }
-                | InstrumentSpec::Granular {
-                    sample: Some(_),
-                    ..
-                }
-        ) {
+        if sound.sample().is_some() {
             return Err("Sounds made from a recording can't be saved as a sound file yet".into());
         }
         let file = crate::sound::SoundFile {
@@ -928,11 +960,9 @@ impl Controller {
                     .collect(),
                 names: names.into_iter().take(DRUM_PADS).collect(),
             },
-            InstrumentSpec::SampleKit { .. }
-            | InstrumentSpec::SampleMelodic { .. }
-            | InstrumentSpec::Granular {
-                sample: Some(_), ..
-            } => return Err("this sound needs a recording that is not in the file".into()),
+            other if other.sample().is_some() => {
+                return Err("this sound needs a recording that is not in the file".into())
+            }
             other => other,
         };
         let is_kit = matches!(
@@ -962,6 +992,19 @@ impl Controller {
     pub fn pad_layout(&self, track: usize) -> Result<Vec<PadInfo>, String> {
         self.check_track(track)?;
         let t = &self.project.tracks[track];
+        // a sampler's hits: a pad each, on whatever track
+        if let InstrumentSpec::Sampler { settings, .. } = &t.instrument {
+            if settings.mode == SamplerMode::Hits {
+                let count = self.sampler_hit_count(track).max(1);
+                return Ok((0..DRUM_PADS)
+                    .map(|i| PadInfo {
+                        label: if i < count { format!("Hit {}", i + 1) } else { format!("Hit {} again", i % count + 1) },
+                        pitches: vec![DRUM_BASE_NOTE + i as u8],
+                        root: false,
+                    })
+                    .collect());
+            }
+        }
         if t.kind == TrackKind::Drums {
             let names: Vec<String> = match &t.instrument {
                 InstrumentSpec::Drums { kit } => {
@@ -1873,25 +1916,20 @@ impl Controller {
     }
 
     pub fn sample_spec(
-        &self,
+        &mut self,
         sample: SampleId,
         mode: SampleMode,
     ) -> Result<InstrumentSpec, String> {
-        let data = self.samples.get(&sample).ok_or("unknown sample")?;
-        Ok(match mode {
-            SampleMode::Melodic => InstrumentSpec::SampleMelodic {
-                sample,
-                root: sampling::detect_pitch(data).unwrap_or(60),
-            },
-            SampleMode::Granular => InstrumentSpec::Granular {
-                texture: TextureKind::Cloud,
-                sample: Some(sample),
-            },
-            SampleMode::Kit => InstrumentSpec::SampleKit {
-                sample,
-                slices: sampling::slice_onsets(data),
-            },
-        })
+        let data = self.samples.get(&sample).ok_or("unknown sample")?.clone();
+        let root = sampling::detect_pitch(&data).unwrap_or(60);
+        let mut settings = SamplerSettings { mode: mode.sampler(), root, ..SamplerSettings::default() };
+        let mut cuts = Vec::new();
+        if mode == SampleMode::Hits {
+            // the hits the vendored detection finds; the part starts at the first
+            cuts = crate::sampler::find_hits(&*self.cut_source(sample)?);
+            settings.start = cuts.first().copied().unwrap_or(0);
+        }
+        Ok(InstrumentSpec::Sampler { sample, cuts, settings })
     }
 
     /// Create a new track that plays a recorded sample.
@@ -1901,16 +1939,17 @@ impl Controller {
         mode: SampleMode,
     ) -> Result<usize, String> {
         let spec = self.sample_spec(sample, mode)?;
-        let kind = if mode == SampleMode::Kit {
+        let kind = if mode == SampleMode::Hits {
             TrackKind::Drums
         } else {
             TrackKind::Melodic
         };
         let idx = self.add_track(kind, spec)?;
         self.project.tracks[idx].name = match mode {
-            SampleMode::Kit => format!("Slices {sample}"),
-            SampleMode::Melodic => format!("Sample {sample}"),
-            SampleMode::Granular => format!("Grains {sample}"),
+            SampleMode::Hits => format!("Hits {sample}"),
+            SampleMode::Keys => format!("Sample {sample}"),
+            SampleMode::OneShot => format!("Shot {sample}"),
+            SampleMode::Grains => format!("Grains {sample}"),
         };
         Ok(idx)
     }
@@ -1929,15 +1968,7 @@ impl Controller {
             .project
             .tracks
             .iter()
-            .filter_map(|t| match &t.instrument {
-                InstrumentSpec::SampleKit { sample, .. }
-                | InstrumentSpec::SampleMelodic { sample, .. }
-                | InstrumentSpec::Granular {
-                    sample: Some(sample),
-                    ..
-                } => Some(*sample),
-                _ => None,
-            })
+            .filter_map(|t| t.instrument.sample())
             .collect();
         let samples = self
             .samples
@@ -1967,8 +1998,136 @@ impl Controller {
         }
         let mut project = file.project;
         project.normalize();
+        migrate_samplers(&mut project, &samples);
         self.load(project, samples);
         Ok(())
+    }
+
+    // ------------------------------------------------------------ sampler
+
+    /// The recording as the vendored sampler holds it, made once.
+    fn cut_source(&mut self, id: SampleId) -> Result<Arc<crate::sampler::Sample>, String> {
+        if let Some(s) = self.cut_from.get(&id) {
+            return Ok(s.clone());
+        }
+        let data = self.samples.get(&id).ok_or("unknown sample")?;
+        let s = Arc::new(crate::sampler::to_sample(&format!("sample {id}"), data));
+        self.cut_from.insert(id, s.clone());
+        Ok(s)
+    }
+
+    fn sampler_of(&self, track: usize) -> Result<(SampleId, &Vec<u32>, SamplerSettings), String> {
+        self.check_track(track)?;
+        match &self.project.tracks[track].instrument {
+            InstrumentSpec::Sampler { sample, cuts, settings } => Ok((*sample, cuts, *settings)),
+            _ => Err("this track's sound is not a recording".into()),
+        }
+    }
+
+    fn sampler_hit_count(&self, track: usize) -> usize {
+        let Ok((id, cuts, s)) = self.sampler_of(track) else { return 0 };
+        let Some(d) = self.samples.get(&id) else { return 0 };
+        let (lo, hi) = s.region(d.frames.len());
+        crate::sampler::hit_parts(cuts, lo, hi, crate::sampler::lead(d.sample_rate)).count()
+    }
+
+    /// New settings for a track's sampler sound. Start, end and the loop's
+    /// point land on zero crossings unless `snap` is off or `free` (shift
+    /// held); grains in or out rebuild the sound, anything else is live.
+    /// Answers the settings as kept.
+    pub fn set_sampler(&mut self, track: usize, settings: SamplerSettings, free: bool) -> Result<SamplerSettings, String> {
+        let (id, _, before) = self.sampler_of(track)?;
+        let mut s = settings.clamped();
+        let len = self.samples.get(&id).map_or(0, |d| d.frames.len()) as u32;
+        let fit = |v: u32| v.min(len);
+        s.start = fit(s.start);
+        s.end = if s.end >= len { 0 } else { s.end };
+        s.loop_start = fit(s.loop_start);
+        if s.snap && !free && len > 1 {
+            let src = self.cut_source(id)?;
+            let end_of = |e: u32| if e == 0 { len } else { e };
+            if s.start != before.start {
+                s.start = crate::sampler::snap(&src, s.start, before.start);
+            }
+            if s.end != before.end && s.end != 0 {
+                s.end = crate::sampler::snap(&src, s.end, end_of(before.end));
+            }
+            if s.loop_start != before.loop_start && s.loop_start != 0 {
+                s.loop_start = crate::sampler::snap(&src, s.loop_start, before.loop_start);
+            }
+        }
+        // the hits are found the first time they are asked for
+        let needs_hits = s.mode == SamplerMode::Hits && before.mode != SamplerMode::Hits;
+        let rebuild = (s.mode == SamplerMode::Grains) != (before.mode == SamplerMode::Grains)
+            || (s.mode == SamplerMode::Grains && s.root != before.root);
+        if needs_hits {
+            let found = crate::sampler::find_hits(&*self.cut_source(id)?);
+            if let InstrumentSpec::Sampler { cuts, .. } = &mut self.project.tracks[track].instrument {
+                if cuts.is_empty() {
+                    *cuts = found;
+                }
+                // hits from pad 1: the part starts at the first
+                if let Some(&first) = cuts.first() {
+                    if s.start < first {
+                        s.start = first;
+                    }
+                }
+            }
+        }
+        if let InstrumentSpec::Sampler { settings, .. } = &mut self.project.tracks[track].instrument {
+            *settings = s;
+        }
+        if rebuild || needs_hits {
+            let instrument = build_instrument(&self.project.tracks[track].instrument, &self.samples, self.sr);
+            self.send(Command::SetInstrument { track, instrument: Box::new(instrument) });
+        } else {
+            let peak = self.samples.get(&id).map_or(0.0, |d| crate::sampler::part_peak(d, &s));
+            self.send(Command::SetSampler { track, settings: s, peak });
+        }
+        self.revision += 1;
+        Ok(s)
+    }
+
+    /// What the sampler's page draws for a track: `columns` peaks of the
+    /// whole recording, its length and its hits.
+    pub fn sampler_view(&mut self, track: usize, columns: usize) -> Result<SamplerView, String> {
+        let (id, cuts, _) = self.sampler_of(track)?;
+        let cuts = cuts.clone();
+        let data = self.samples.get(&id).ok_or("unknown sample")?;
+        let n = data.frames.len();
+        let columns = columns.clamp(16, 4096).min(n.max(1));
+        let src = self.cut_source(id)?;
+        let peaks = src
+            .overview(0, n, columns)
+            .into_iter()
+            .map(|(lo, hi)| (lo.abs().max(hi.abs()) * 1000.0).round() / 1000.0)
+            .collect();
+        Ok(SamplerView { peaks, frames: n, rate: src.rate, hits: cuts })
+    }
+
+    /// The part that plays, as a WAV file (24-bit): reversed and normalised
+    /// as it plays.
+    pub fn sampler_part(&mut self, track: usize) -> Result<Vec<u8>, String> {
+        let (id, _, s) = self.sampler_of(track)?;
+        let src = self.cut_source(id)?;
+        let (lo, hi) = s.region(src.frames());
+        Ok(src.wav_bytes(&crate::sampler::part_cut(&s, src.rate, lo, hi), 24))
+    }
+
+    /// Every hit of the part, each as a WAV file (24-bit), in pad order.
+    pub fn sampler_hits(&mut self, track: usize) -> Result<Vec<Vec<u8>>, String> {
+        let (id, cuts, s) = self.sampler_of(track)?;
+        let cuts = cuts.clone();
+        let src = self.cut_source(id)?;
+        let (lo, hi) = s.region(src.frames());
+        let parts: Vec<(usize, usize)> = crate::sampler::hit_parts(&cuts, lo, hi, crate::sampler::lead(src.rate)).collect();
+        if parts.is_empty() {
+            return Err("no hits in this part".into());
+        }
+        Ok(parts
+            .into_iter()
+            .map(|(a, b)| src.wav_bytes(&crate::sampler::part_cut(&s, src.rate, a, b), 24))
+            .collect())
     }
 
     pub fn new_project(&mut self) {
@@ -2637,10 +2796,10 @@ mod tests {
             .collect();
         let (id, pitch) = c.add_recording(&raw, 48000).unwrap();
         assert_eq!(pitch, Some(57));
-        let t = c.add_sample_track(id, SampleMode::Melodic).unwrap();
+        let t = c.add_sample_track(id, SampleMode::Keys).unwrap();
         assert!(matches!(
             c.project.tracks[t].instrument,
-            InstrumentSpec::SampleMelodic { root: 57, .. }
+            InstrumentSpec::Sampler { settings: SamplerSettings { root: 57, mode: SamplerMode::Keys, .. }, .. }
         ));
         let json = c.save_json().unwrap();
         let (mut c2, _e2) = setup();
@@ -2656,9 +2815,9 @@ mod tests {
             .map(|i| (i as f32 * 2.0 * std::f32::consts::PI * 330.0 / 48000.0).sin() * 0.5)
             .collect();
         let (id, _) = c.add_recording(&raw, 48000).unwrap();
-        let t = c.add_sample_track(id, SampleMode::Granular).unwrap();
+        let t = c.add_sample_track(id, SampleMode::Grains).unwrap();
         assert!(
-            matches!(c.project.tracks[t].instrument, InstrumentSpec::Granular { sample: Some(s), .. } if s == id)
+            matches!(&c.project.tracks[t].instrument, InstrumentSpec::Sampler { sample, settings, .. } if *sample == id && settings.mode == SamplerMode::Grains)
         );
         let json = c.save_json().unwrap();
         let (mut c2, _e2) = setup();

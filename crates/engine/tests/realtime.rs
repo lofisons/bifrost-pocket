@@ -228,3 +228,70 @@ fn effects_added_moved_bypassed_and_removed_while_playing_never_allocate() {
     c.poll();
     assert_eq!(allocs() - before, 0, "an effect allocated or freed on the audio path");
 }
+
+#[test]
+fn the_sampler_in_every_mode_never_allocates() {
+    use mjolnir_engine::controller::SampleMode;
+    use mjolnir_engine::sampler::{SamplerMode, SamplerSettings};
+    let (mut engine, ep) = Engine::new(48000.0);
+    let mut c = Controller::new(ep, 48000.0);
+    c.open_demo();
+    let mut buf = vec![0.0f32; 256];
+    // a recording: a note, then two hits
+    let mut raw: Vec<f32> = (0..32000).map(|i| 0.5 * (i as f32 * 0.04).sin()).collect();
+    for at in [12000usize, 22000] {
+        for j in 0..3000 {
+            raw[at + j] += 0.9 * (-(j as f32) / 400.0).exp() * (j as f32 * 0.3).sin();
+        }
+    }
+    let (id, _) = c.add_recording(&raw, 32000).unwrap();
+    let t = c.add_sample_track(id, SampleMode::Keys).unwrap();
+    c.play();
+    audio(&mut engine, &mut buf, 20);
+    let before = allocs();
+    let settings = |c: &Controller| match &c.project.tracks[t].instrument {
+        InstrumentSpec::Sampler { settings, .. } => *settings,
+        _ => unreachable!(),
+    };
+    // keys, looping, while notes sound and the knobs turn
+    let s = SamplerSettings { looped: true, loop_start: 8000, ..settings(&c) };
+    c.set_sampler(t, s, false).unwrap();
+    c.note_on(t, 60, 1.0).unwrap();
+    c.note_on(t, 67, 0.8).unwrap();
+    audio(&mut engine, &mut buf, 200);
+    for (i, s) in [
+        SamplerSettings { start: 1200, ..s },
+        SamplerSettings { end: 30000, ..s },
+        SamplerSettings { reverse: true, ..s },
+        SamplerSettings { normalise: true, pitch: 7.0, fine: -20.0, ..s },
+        SamplerSettings { attack: 300.0, release: 900.0, volume: 0.5, ..s },
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        c.set_sampler(t, s, i % 2 == 0).unwrap();
+        audio(&mut engine, &mut buf, 30);
+    }
+    c.note_off(t, 60).unwrap();
+    c.note_off(t, 67).unwrap();
+    audio(&mut engine, &mut buf, 100);
+    // every mode: one shot, hits (found now), grains and back
+    for mode in [SamplerMode::OneShot, SamplerMode::Hits, SamplerMode::Grains, SamplerMode::Keys] {
+        c.set_sampler(t, SamplerSettings { mode, ..settings(&c) }, false).unwrap();
+        audio(&mut engine, &mut buf, 10);
+        for pad in 0..6 {
+            c.pad_on(t, pad, 0.9).unwrap();
+            audio(&mut engine, &mut buf, 8);
+            c.pad_off(t, pad).unwrap();
+        }
+        audio(&mut engine, &mut buf, 60);
+    }
+    // undo puts the sound back while it plays
+    c.checkpoint();
+    c.set_sampler(t, SamplerSettings { mode: SamplerMode::Hits, ..settings(&c) }, false).unwrap();
+    audio(&mut engine, &mut buf, 30);
+    c.undo().unwrap();
+    audio(&mut engine, &mut buf, 30);
+    c.poll();
+    assert_eq!(allocs() - before, 0, "the sampler allocated or freed on the audio path");
+}

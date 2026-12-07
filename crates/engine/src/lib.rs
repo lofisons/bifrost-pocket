@@ -19,4 +19,4 @@ pub mod loudness;
 pub mod tuner;
 
 // The sound makers live in `mjolnir-sounds`; their old paths still work.
-pub use mjolnir_sounds::{dsp, granular, instruments, library, macro_synth, piano, sampling, sound};
+pub use mjolnir_sounds::{dsp, granular, instruments, library, macro_synth, piano, sampler, sampling, sound};
