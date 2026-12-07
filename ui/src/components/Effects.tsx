@@ -14,11 +14,13 @@ import Setting from "./kit/Setting";
 import Menu, { type MenuProps } from "./kit/Menu";
 import { Button } from "./kit/Button";
 import { Icon } from "./lofisounds/react/Icon";
+import MixChain from "./MixChain";
 import "./Effects.css";
 
 export default function Effects({ track }: { track: number | null }) {
   const p = app.project;
   const specs = app.info?.catalog.effects ?? [];
+  // the effects a person adds count to three; the mix chain *mix it* writes does not
   const max = app.info?.catalog.max_effects ?? 3;
   const [open, setOpen] = useState<number | null>(null);
   const [menu, setMenu] = useState<Omit<MenuProps, "onclose"> | null>(null);
@@ -31,6 +33,8 @@ export default function Effects({ track }: { track: number | null }) {
     if (!e.on) return tx("bypassed");
     return s ? effectState(s, e) : "";
   };
+  const added = list.filter((x) => x.kind !== "mix_chain").length;
+  const full = added >= max || list.length >= max + 1;
   const shown = open !== null && open < list.length ? open : null;
   const e = shown !== null ? list[shown] : null;
   const es = e ? spec(e.kind) : undefined;
@@ -49,7 +53,7 @@ export default function Effects({ track }: { track: number | null }) {
       <Chain
         items={list.map((e) => ({ name: name(e.kind), on: e.on, state: state(e) }))}
         selected={shown}
-        head={`${track === null ? tx("master fx") : tx("fx")} · ${list.length} / ${max} · ${track === null ? tx("before the lo-fi") : tx("before the fader")}`}
+        head={`${track === null ? tx("master fx") : tx("fx")} · ${added} / ${max} · ${track === null ? tx("before the lo-fi") : tx("before the fader")}`}
         words={{ on: tx("on"), remove: tx("remove"), move: tx("alt and an arrow move it") }}
         rootProps={{ "data-mjolnir": "fx-chain" }}
         rowProps={(i) => ({ row: { "data-mjolnir": "fx-row", "data-at": String(i) }, name: { "data-mjolnir": "fx-name" }, on: { "data-mjolnir": "fx-on" }, remove: { "data-mjolnir": "fx-remove" } })}
@@ -66,7 +70,7 @@ export default function Effects({ track }: { track: number | null }) {
         tail={
           <Button
             data-mjolnir="fx-add"
-            disabled={list.length >= max}
+            disabled={full}
             aria-haspopup="menu"
             onClick={(ev) => {
               const r = (ev.currentTarget as HTMLElement).getBoundingClientRect();
@@ -74,7 +78,7 @@ export default function Effects({ track }: { track: number | null }) {
             }}
           >
             <Icon name="add" />
-            {list.length >= max ? `${max} / ${max}` : tx("add an effect")}
+            {full ? `${added} / ${max}` : tx("add an effect")}
           </Button>
         }
       />
@@ -93,7 +97,10 @@ export default function Effects({ track }: { track: number | null }) {
             </Button>
           }
         >
-          {es.params.map((param, pi) =>
+          {e.kind === "mix_chain" ? (
+            <MixChain track={track} index={shown} effect={e} spec={es} />
+          ) : (
+          es.params.map((param, pi) =>
             param.kind === "switch" ? (
               <Setting key={pi} name="fx-switch" on={(e.values[pi] ?? param.default) >= 0.5} onChange={(on) => void act({ type: "set_effect", track, index: shown, param: pi, value: on ? 1 : 0 })}>
                 {tx(param.name)}
@@ -115,7 +122,7 @@ export default function Effects({ track }: { track: number | null }) {
                 onchange={(n) => turn(shown, pi, fromKnob(param, n))}
               />
             ),
-          )}
+          ))}
         </Device>
       )}
       {menu && <Menu {...menu} onclose={() => setMenu(null)} />}

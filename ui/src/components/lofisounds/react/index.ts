@@ -15,6 +15,8 @@ export { Readout, type ReadoutProps } from "./Readout";
 export { Device, type DeviceProps } from "./Device";
 export { Chain, type ChainProps, type ChainItem } from "./Chain";
 export { Waveform, type WaveformProps, type WaveHandle, type WaveValue, type WaveDetail } from "./Waveform";
+export { Plot, type PlotProps, type PlotDetail } from "./Plot";
+export { Reduction, type ReductionProps } from "./Reduction";
 export {
   dbTaper,
   dbText,
@@ -53,6 +55,22 @@ export {
   waveX,
   waveAt,
   WAVE_PAD,
+  plot,
+  plotGain,
+  plotShare,
+  plotHz,
+  plotY,
+  hzText,
+  qStep,
+  reductionShare,
+  reductionText,
+  reductionEase,
+  PLOT_LOW,
+  PLOT_HIGH,
+  PLOT_RANGE,
+  type PlotBand,
+  type PlotCuts,
+  type PlotDrawing,
   type WaveMarks,
   type WaveDrawing,
   type Led,

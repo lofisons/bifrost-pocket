@@ -14,6 +14,7 @@ use mjolnir_engine::model::{
 use mjolnir_engine::session::Session;
 use mjolnir_engine::theory::{ChordKind, Scale, ScaleKind};
 pub mod measure;
+pub mod mix;
 
 use serde::Deserialize;
 use serde_json::{json, Value};
@@ -488,6 +489,24 @@ pub enum Action {
     /// `{lufs, true_peak, genre, target_lufs, notes: [{code, track, en, es}]}`.
     /// It renders: a host runs it off the audio path.
     Measure,
+    /// Mix the song for a genre (`lofi`, `trap`…), at once: bounce, mix and
+    /// write, one step of undo named "mix (genre)". It renders: a host runs
+    /// it off the audio path, or makes the plan in a worker and sends
+    /// `apply_mix`.
+    MixIt {
+        genre: String,
+    },
+    /// Write a mix made elsewhere (a render worker): one step of undo named
+    /// "mix (genre)". Values the person moved since the last mix, and locked
+    /// strips, are left as they are.
+    ApplyMix {
+        plan: mix::Plan,
+    },
+    /// The lock on a strip: the mix leaves a locked track alone.
+    SetMixLock {
+        track: usize,
+        locked: bool,
+    },
     /// Open, set or close the tuner: the instrument (an index of the
     /// tunings), the string (none for auto), A4, and the reference tone.
     /// Opening it stops the song.
@@ -620,7 +639,10 @@ fn catalog() -> Value {
         "synth_params": mjolnir_engine::sound::SYNTH_PARAMS,
         "drum_params": mjolnir_engine::sound::DRUM_PARAMS,
         "effects": EffectKind::ALL.iter().map(|k| k.describe()).collect::<Vec<_>>(),
-        "max_effects": mjolnir_engine::effects::MAX_EFFECTS,
+        "max_effects": mjolnir_engine::effects::ADDED_EFFECTS,
+        "genres": freya_engine::model::Genre::ALL.iter().map(|g| json!({
+            "id": g.id(), "name": mix::genre_words(*g), "target_lufs": freya_engine::presets::master(*g).target_lufs,
+        })).collect::<Vec<_>>(),
     })
 }
 
@@ -642,8 +664,13 @@ impl App {
 
     fn handle_named(&mut self, action: Action, name: &str) -> Result<Value, String> {
         let stepped = action.undoable() && !self.grouped;
+        let name = match &action {
+            Action::MixIt { genre } => mix::step_name(genre),
+            Action::ApplyMix { plan } => mix::step_name(&plan.genre),
+            _ => name.to_owned(),
+        };
         if stepped {
-            self.ctrl.step_name = name.to_owned();
+            self.ctrl.step_name = name;
             self.ctrl.checkpoint();
         }
         let out = self.carry_out(action);
@@ -999,6 +1026,23 @@ impl App {
             Action::OpenProject { json } => {
                 c.open_json(&json)?;
                 session.clean(&c.project, None);
+            }
+            Action::MixIt { genre } => {
+                let g = freya_engine::model::Genre::from_id(&genre).ok_or("no such genre")?;
+                let plan = mix::plan(&c.project, c.samples(), c.sample_rate() as u32, g)?;
+                let mut next = c.project.clone();
+                mix::apply(&mut next, &plan);
+                c.replace_values(next);
+            }
+            Action::ApplyMix { plan } => {
+                freya_engine::model::Genre::from_id(&plan.genre).ok_or("no such genre")?;
+                let mut next = c.project.clone();
+                mix::apply(&mut next, &plan);
+                c.replace_values(next);
+            }
+            Action::SetMixLock { track, locked } => {
+                let t = c.project.tracks.get_mut(track).ok_or("no such track")?;
+                t.mix_lock = locked;
             }
         }
         project(c, session)

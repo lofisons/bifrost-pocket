@@ -1273,3 +1273,164 @@ button.lofi-readout[aria-expanded="true"] {
   font: var(--tick);
   color: var(--soft);
 }
+
+/* ---------------------------------------------------------------- plot */
+/* an EQ curve drawn as the screen is: the grid in hairlines, its 0 line in
+   the edge colour, the curve in the thing's colour over a faint wash, a
+   square for each band (filled while it is moved), the ruler and the chosen
+   band's values below */
+.lofi-plot {
+  min-width: 0;
+  font: 400 var(--t) / 18px var(--mono);
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+  user-select: none;
+}
+.lofi-plot [data-slot="plot-surface"] {
+  position: relative;
+  background: var(--ground);
+  outline: 1px solid var(--line);
+  touch-action: none;
+  cursor: crosshair;
+}
+.lofi-plot[data-disabled] [data-slot="plot-surface"] {
+  cursor: default;
+}
+.lofi-plot [data-slot="plot-drawing"] {
+  position: absolute;
+  inset: 0;
+  display: block;
+  overflow: visible;
+}
+.lofi-plot .grid {
+  stroke: var(--line);
+  stroke-width: 1;
+}
+.lofi-plot .zero {
+  stroke: var(--edge);
+  stroke-width: 1;
+}
+.lofi-plot .wash {
+  fill: var(--tone-fill, color-mix(in oklab, var(--tone, var(--ink)) 16%, var(--ground)));
+  stroke: none;
+}
+.lofi-plot [data-slot="plot-curve"] {
+  fill: none;
+  stroke: var(--tone, var(--ink));
+  stroke-width: 1.5;
+}
+/* a band: the 2-D slider's thumb, a 44 px target around its square */
+.lofi-plot [data-slot="plot-band"] {
+  position: absolute;
+  width: 44px;
+  height: 44px;
+  translate: -50% -50%;
+  outline: none;
+  cursor: grab;
+  z-index: 1;
+}
+.lofi-plot [data-slot="plot-band"][data-dragging] {
+  cursor: grabbing;
+  z-index: 2;
+}
+.lofi-plot [data-slot="plot-handle"] {
+  position: absolute;
+  left: 18px;
+  top: 18px;
+  box-sizing: border-box;
+  width: 8px;
+  height: 8px;
+  border: 1.5px solid var(--ink);
+  background: var(--ground);
+  pointer-events: none;
+}
+.lofi-plot [data-slot="plot-band"][data-dragging] [data-slot="plot-handle"] {
+  background: var(--ink);
+}
+.lofi-plot [data-slot="plot-band"][data-chosen] [data-slot="plot-handle"] {
+  outline: 1px solid var(--soft);
+  outline-offset: 2px;
+}
+.lofi-plot [data-slot="plot-band"]:focus-visible [data-slot="plot-handle"] {
+  outline: 1px solid var(--ink);
+  outline-offset: 2px;
+}
+/* the gain at its edge: +6, 0, −6 above their lines */
+.lofi-plot [data-slot="plot-db"] {
+  position: absolute;
+  right: 3px;
+  translate: 0 -100%;
+  font: var(--tick);
+  color: var(--faint);
+  pointer-events: none;
+}
+.lofi-plot [data-slot="plot-ruler"] {
+  position: relative;
+  height: 18px;
+  font: var(--tick);
+  color: var(--soft);
+}
+/* the decades under their lines (20 at the start, 20k left out: the edge says it) */
+.lofi-plot [data-slot="plot-ruler"] span {
+  position: absolute;
+  top: 3px;
+  white-space: nowrap;
+}
+.lofi-plot [data-slot="plot-ruler"] span + span {
+  translate: -50% 0;
+}
+.lofi-plot [data-slot="plot-read"] {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  align-items: baseline;
+  min-height: 18px;
+  white-space: nowrap;
+}
+.lofi-plot [data-slot="plot-read"] b {
+  font-weight: 500;
+}
+.lofi-plot .lbl,
+.lofi-reduction .lbl {
+  font: var(--tick);
+  color: var(--soft);
+}
+
+/* ---------------------------------------------------------------- gain reduction */
+/* a compressor's reduction: a line in ink from the right on its scale, the
+   value in figures beside it */
+.lofi-reduction {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 8px;
+  padding-bottom: 12px;
+  min-width: 0;
+  font: 400 var(--t) / 18px var(--mono);
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+.lofi-reduction [data-slot="reduction-line"] {
+  position: relative;
+  height: 2px;
+  background: var(--line);
+}
+.lofi-reduction [data-slot="reduction-held"] {
+  position: absolute;
+  inset: 0;
+  background: var(--ink);
+  transform: scaleX(0);
+  transform-origin: right;
+}
+.lofi-reduction [data-slot="reduction-line"] i {
+  position: absolute;
+  top: 6px;
+  translate: 50% 0;
+  font: normal var(--tick);
+  color: var(--faint);
+}
+.lofi-reduction [data-slot="reduction-value"] {
+  min-width: 7ch;
+  text-align: right;
+  font-weight: 500;
+}

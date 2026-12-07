@@ -1,5 +1,7 @@
 //! The effects a track or the master runs, in order, after its sound: pitch
-//! shift, tape echo and lo-fi (the vendored `loki`, `draupnir`, `sindri`).
+//! shift, tape echo and lo-fi (the vendored `loki`, `draupnir`, `sindri`),
+//! and the mix chain *mix it* writes (the mixing engine's per-track `Strip`:
+//! trim, cuts, four bands, de-esser, compressor, drive, chorus, width).
 //!
 //! The model is `Effect` (a kind, on or bypassed, its values in the unit's
 //! own units); the audio side is `EffectChain`, built on the control thread
@@ -8,10 +10,17 @@
 use lazy_core::plug::{Block, Param, Piece, State, Transport};
 use serde::{Deserialize, Serialize};
 
-/// A chain holds at most this many effects.
-pub const MAX_EFFECTS: usize = 3;
-/// Values an effect keeps (the most any of the three has).
-pub const EFFECT_VALUES: usize = 8;
+use crate::mix_chain as mix;
+
+/// A chain holds at most this many effects: the three a person may add, and
+/// the mix chain *mix it* puts first (it does not count against the three).
+pub const MAX_EFFECTS: usize = 4;
+/// How many of a chain's effects a person may add (the mix chain aside).
+pub const ADDED_EFFECTS: usize = 3;
+/// Values an effect keeps (the most any kind has: the mix chain's).
+pub const EFFECT_VALUES: usize = 24;
+/// Values the three first kinds kept in a file: written as before.
+const OLD_VALUES: usize = 8;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -19,17 +28,24 @@ pub enum EffectKind {
     PitchShift,
     TapeEcho,
     LoFi,
+    MixChain,
 }
 
 impl EffectKind {
-    pub const ALL: [EffectKind; 3] = [EffectKind::PitchShift, EffectKind::TapeEcho, EffectKind::LoFi];
+    pub const ALL: [EffectKind; 4] = [EffectKind::PitchShift, EffectKind::TapeEcho, EffectKind::LoFi, EffectKind::MixChain];
 
     pub fn id(self) -> &'static str {
         match self {
             EffectKind::PitchShift => "pitch_shift",
             EffectKind::TapeEcho => "tape_echo",
             EffectKind::LoFi => "lo_fi",
+            EffectKind::MixChain => "mix_chain",
         }
+    }
+
+    /// Whether a person adds it from the menu (the mix chain is the mix's).
+    pub fn added(self) -> bool {
+        self != EffectKind::MixChain
     }
 
     pub fn from_id(id: &str) -> Option<EffectKind> {
@@ -42,6 +58,7 @@ impl EffectKind {
             EffectKind::PitchShift => &loki::PARAMS,
             EffectKind::TapeEcho => &draupnir::PARAMS,
             EffectKind::LoFi => &sindri::PARAMS,
+            EffectKind::MixChain => &mix::PARAMS,
         }
     }
 
@@ -75,12 +92,14 @@ impl EffectKind {
         serde_json::json!({ "id": self.id(), "params": params, "latency": self.latency(48000.0) > 0 })
     }
 
-    /// The value that lets the sound through untouched (bypass).
-    fn mix(self) -> u32 {
+    /// The value that lets the sound through untouched (bypass); the mix
+    /// chain has none and fades to dry by itself.
+    fn mix(self) -> Option<u32> {
         match self {
-            EffectKind::PitchShift => loki::MIX,
-            EffectKind::TapeEcho => draupnir::MIX,
-            EffectKind::LoFi => sindri::MIX,
+            EffectKind::PitchShift => Some(loki::MIX),
+            EffectKind::TapeEcho => Some(draupnir::MIX),
+            EffectKind::LoFi => Some(sindri::MIX),
+            EffectKind::MixChain => None,
         }
     }
 
@@ -94,16 +113,45 @@ impl EffectKind {
 }
 
 /// One effect of a chain: what it is, whether it is heard, and its values.
-#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Effect {
     pub kind: EffectKind,
-    #[serde(default = "yes")]
     pub on: bool,
     pub values: [f32; EFFECT_VALUES],
 }
 
 fn yes() -> bool {
     true
+}
+
+/// An effect as a file has it: the three first kinds with eight values (as
+/// they always were), the mix chain with its own; a shorter list (an older
+/// file) is filled from the kind's starting values.
+#[derive(Serialize, Deserialize)]
+struct EffectFile {
+    kind: EffectKind,
+    #[serde(default = "yes")]
+    on: bool,
+    values: Vec<f32>,
+}
+
+impl Serialize for Effect {
+    fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        let n = self.kind.params().len().max(OLD_VALUES).min(EFFECT_VALUES);
+        EffectFile { kind: self.kind, on: self.on, values: self.values[..n].to_vec() }.serialize(s)
+    }
+}
+
+impl<'de> Deserialize<'de> for Effect {
+    fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Effect, D::Error> {
+        let f = EffectFile::deserialize(d)?;
+        let mut e = Effect::new(f.kind);
+        e.on = f.on;
+        for (i, v) in f.values.iter().take(EFFECT_VALUES).enumerate() {
+            e.values[i] = *v;
+        }
+        Ok(e)
+    }
 }
 
 impl Effect {
@@ -144,14 +192,16 @@ enum Unit {
     Pitch(loki::Loki, loki::Shared),
     Echo(draupnir::Draupnir, draupnir::Shared),
     Lofi(sindri::Sindri, sindri::Shared),
+    Mix(Box<mix::MixUnit>),
 }
 
 impl Unit {
-    fn values(&self) -> &lazy_core::plug::Values {
+    fn values(&self) -> Option<&lazy_core::plug::Values> {
         match self {
-            Unit::Pitch(_, s) => s.values(),
-            Unit::Echo(_, s) => s.values(),
-            Unit::Lofi(_, s) => s.values(),
+            Unit::Pitch(_, s) => Some(s.values()),
+            Unit::Echo(_, s) => Some(s.values()),
+            Unit::Lofi(_, s) => Some(s.values()),
+            Unit::Mix(_) => None,
         }
     }
 
@@ -160,6 +210,7 @@ impl Unit {
             Unit::Pitch(u, s) => u.process(s, block),
             Unit::Echo(u, s) => u.process(s, block),
             Unit::Lofi(u, s) => u.process(s, block),
+            Unit::Mix(u) => u.process(block),
         }
     }
 }
@@ -196,6 +247,7 @@ impl EffectUnit {
                 let s: sindri::Shared = shared(effect);
                 Unit::Lofi(sindri::Sindri::new(sr, max_block, &s), s)
             }
+            EffectKind::MixChain => Unit::Mix(Box::new(mix::MixUnit::new(effect, sr))),
         };
         let mut u = EffectUnit {
             kind: effect.kind,
@@ -225,12 +277,25 @@ impl EffectUnit {
     /// them; a bypassed effect has its mix at nothing, so it fades out and
     /// keeps its timing (pitch shift still delays the sound by its window).
     pub fn set(&mut self, effect: &Effect) {
-        let v = self.unit.values();
+        if let Unit::Mix(m) = &mut self.unit {
+            m.set(effect);
+            return;
+        }
+        let Some(v) = self.unit.values() else { return };
         for (i, p) in self.kind.params().iter().enumerate() {
             v.set(p.id, effect.values[i] as f64);
         }
-        if !effect.on {
-            v.set(self.kind.mix(), 0.0);
+        if let (false, Some(mix)) = (effect.on, self.kind.mix()) {
+            v.set(mix, 0.0);
+        }
+    }
+
+    /// How much a mix chain's compressor holds back right now, in dB (0 or
+    /// below; 0 for the other kinds).
+    pub fn reduction_db(&self) -> f32 {
+        match &self.unit {
+            Unit::Mix(m) => m.reduction_db(),
+            _ => 0.0,
         }
     }
 
@@ -335,6 +400,11 @@ impl EffectChain {
         self.units.iter().all(|u| u.is_none())
     }
 
+    /// The most any mix chain in it holds back right now, in dB (0 or below).
+    pub fn reduction_db(&self) -> f32 {
+        self.units.iter().flatten().map(|u| u.reduction_db()).fold(0.0, f32::min)
+    }
+
     /// The delay the chain adds, in samples.
     pub fn latency(&self, sr: f32) -> u32 {
         self.units.iter().flatten().map(|u| u.kind.latency(sr)).sum()
@@ -410,6 +480,23 @@ mod tests {
     }
 
     #[test]
+    fn a_file_keeps_eight_values_for_the_first_kinds_and_reads_older_ones() {
+        let echo = Effect::new(EffectKind::TapeEcho);
+        let v: serde_json::Value = serde_json::to_value(echo).unwrap();
+        assert_eq!(v["values"].as_array().unwrap().len(), 8, "{v}");
+        let back: Effect = serde_json::from_value(v).unwrap();
+        assert_eq!(back, echo);
+        let mix = Effect::new(EffectKind::MixChain);
+        let v = serde_json::to_value(mix).unwrap();
+        assert_eq!(v["values"].as_array().unwrap().len(), 24);
+        // an older file: the values it has, the rest from the kind's starting values
+        let old: Effect = serde_json::from_str(r#"{"kind":"mix_chain","values":[3.0]}"#).unwrap();
+        assert_eq!(old.values[0], 3.0);
+        assert_eq!(old.values[mix::LOW_HZ as usize], 100.0);
+        assert!(old.on);
+    }
+
+    #[test]
     fn a_bypassed_effect_lets_the_sound_through() {
         let mut e = Effect::new(EffectKind::LoFi);
         e.on = false;
@@ -432,7 +519,9 @@ mod tests {
         assert!(c.insert(5, unit(EffectKind::PitchShift)).is_none());
         let kinds = |c: &EffectChain| c.units.iter().flatten().map(|u| u.kind()).collect::<Vec<_>>();
         assert_eq!(kinds(&c), [EffectKind::TapeEcho, EffectKind::LoFi, EffectKind::PitchShift]);
-        assert!(c.insert(0, unit(EffectKind::LoFi)).is_some(), "three at most");
+        assert!(c.insert(3, unit(EffectKind::MixChain)).is_none(), "the mix chain makes four");
+        assert!(c.insert(0, unit(EffectKind::LoFi)).is_some(), "four at most");
+        assert_eq!(c.remove(3).map(|u| u.kind()), Some(EffectKind::MixChain));
         c.shift(0, 2);
         assert_eq!(kinds(&c), [EffectKind::LoFi, EffectKind::PitchShift, EffectKind::TapeEcho]);
         c.shift(2, 0);

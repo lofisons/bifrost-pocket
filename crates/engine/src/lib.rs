@@ -11,6 +11,7 @@ pub mod export;
 pub mod fx;
 pub mod grooves;
 pub mod midi;
+pub mod mix_chain;
 pub mod model;
 pub mod session;
 pub mod space;

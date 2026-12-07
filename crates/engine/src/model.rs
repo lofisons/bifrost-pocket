@@ -510,7 +510,19 @@ pub struct Track {
     /// most `MAX_EFFECTS`).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub effects: Vec<Effect>,
+    /// The lock on its strip: *mix it* leaves this track as it is.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub mix_lock: bool,
+    /// What *mix it* last wrote on this track, by name (`volume`, `pan`,
+    /// `room`, `echo`, `chain.3` for the mix chain's fourth value): a value
+    /// still equal to its mark is the mix's to replace; one the person moved
+    /// is theirs.
+    #[serde(default, skip_serializing_if = "Marks::is_empty")]
+    pub mix_marks: Marks,
 }
+
+/// Values *mix it* wrote, by name.
+pub type Marks = std::collections::BTreeMap<String, f32>;
 
 fn default_humanize() -> f32 {
     0.3
@@ -555,6 +567,8 @@ impl Track {
             parts: Vec::new(),
             hue: None,
             effects: Vec::new(),
+            mix_lock: false,
+            mix_marks: Marks::new(),
         }
     }
 
@@ -841,6 +855,10 @@ pub struct Project {
     /// `trap`…); asked the first time it is mixed.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub mix_genre: Option<String>,
+    /// What *mix it* last wrote on the master, the room and the echo, by
+    /// name (as a track's `mix_marks`).
+    #[serde(default, skip_serializing_if = "Marks::is_empty")]
+    pub mix_marks: Marks,
 }
 
 impl Default for Project {
@@ -858,6 +876,7 @@ impl Default for Project {
             next_track_id: 1,
             meter: Meter::default(),
             mix_genre: None,
+            mix_marks: Marks::new(),
         }
     }
 }

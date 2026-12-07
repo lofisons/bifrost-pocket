@@ -129,8 +129,12 @@ export interface Track {
   hue?: number | null;
   /** Its effects, in the order the sound goes through them (missing: none). */
   effects?: Effect[];
+  /** *mix it* leaves this track as it is. */
+  mix_lock?: boolean;
+  /** What *mix it* last wrote here ("volume", "pan", "room", "echo", "chain.N"): a value moved since is the person's, and stays. */
+  mix_marks?: Record<string, number>;
 }
-export type EffectId = "pitch_shift" | "tape_echo" | "lo_fi";
+export type EffectId = "pitch_shift" | "tape_echo" | "lo_fi" | "mix_chain";
 /** An effect on a track or the master: its kind, on or bypassed, its values in the unit's own units. */
 export interface Effect {
   kind: EffectId;
@@ -201,6 +205,10 @@ export interface Project {
   master: Master;
   /** The master's effects, before its lo-fi and limiter. */
   master_effects?: Effect[];
+  /** The genre the song is mixed for (*mix it* asks the first time). */
+  mix_genre?: string | null;
+  /** What *mix it* last wrote on the master, the room and the echo. */
+  mix_marks?: Record<string, number>;
   record: { notes: boolean; automation: boolean; quantize: boolean; song: boolean };
   view: { song_mode: boolean; start_bar: number };
   /** Always sent by the engine; older test fixtures may leave it out (4/4). */
@@ -214,6 +222,8 @@ export interface TrackStatus {
   level: number;
   macros: number[];
   progress: number;
+  /** How much its mix chain's compressor holds back now, dB (0 or less). */
+  reduction?: number;
 }
 export interface Status {
   count_in: number;
@@ -223,6 +233,8 @@ export interface Status {
   bar: number;
   beat: number;
   master_level: number;
+  /** How much the master's mix chain holds back now, dB. */
+  master_reduction?: number;
   /** The song's loudness since it started playing: integrated and short-term LUFS, true peak dBTP. */
   lufs: number;
   lufs_short: number;
@@ -274,6 +286,8 @@ export interface Info {
     synth_params?: ParamSpec[];
     effects?: EffectSpec[];
     max_effects?: number;
+    /** The genres *mix it* knows: id, name, the loudness it aims for. */
+    genres?: Genre[];
     macro_params?: ParamSpec[];
     macro_sounds?: (Option_ & { patch: Record<string, number> })[];
     punch?: string[];
@@ -375,6 +389,9 @@ export type Action =
   | { type: "open_project"; json: string }
   | { type: "midi"; bytes: number[] }
   | { type: "measure" }
+  | { type: "mix_it"; genre: string }
+  | { type: "apply_mix"; plan: MixPlan }
+  | { type: "set_mix_lock"; track: number; locked: boolean }
   | { type: "tuner"; on: boolean; instrument?: number; string?: number | null; a4?: number; tone?: boolean; level?: number }
   | { type: "tunings" }
   | { type: "write_loop"; track: number; slot: number; bars: number; notes: Note[] };
@@ -474,6 +491,9 @@ const ACTION_SET: Record<Action["type"], true> = {
   open_project: true,
   midi: true,
   measure: true,
+  mix_it: true,
+  apply_mix: true,
+  set_mix_lock: true,
   tuner: true,
   tunings: true,
   write_loop: true,
@@ -485,6 +505,39 @@ export interface Tuning {
   en: string;
   es: string;
   notes: number[];
+}
+
+/** A genre *mix it* knows. */
+export interface Genre {
+  id: string;
+  name: string;
+  target_lufs: number;
+}
+
+/** What *mix it* found, ready to write (`apply_mix`): per track by id, and the master. */
+export interface MixPlan {
+  genre: string;
+  tracks: { id: number; role: string; volume: number; pan: number; room: number; echo: number; chain: number[] }[];
+  master: {
+    volume: number;
+    space: number;
+    pump: number;
+    echo_time: number;
+    echo_sync: number;
+    echo_feedback: number;
+    echo_tone: number;
+    echo_wobble: number;
+    echo_drive: number;
+    tape: number;
+    warmth: number;
+    vinyl: number;
+    width: number;
+    chain: number[];
+  };
+  lufs: number;
+  true_peak: number;
+  target_lufs: number;
+  bypass_gain_db: number;
 }
 
 /** What `measure` answers: how loud, and what to fix. */

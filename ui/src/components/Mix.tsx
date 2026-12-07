@@ -8,6 +8,8 @@ import { app, act, live, openCell, trackStyle, measureSong } from "../lib/app";
 import type { Echo, Effect, MacroParam, Measure } from "../lib/api";
 import { effectState, fromKnob, toKnob, valueWords } from "../lib/effects";
 import Effects from "./Effects";
+import MixIt from "./MixIt";
+import { roleWords } from "../lib/mix";
 import Setting from "./kit/Setting";
 import { Device } from "./lofisounds/react/Device";
 
@@ -75,11 +77,17 @@ export default function Mix() {
   if (!p) return null;
   return (
     <div className="mix" data-s="Mix">
+      <MixIt />
       {tracks.map((t, i) => (
         <div key={i} className={cx("strip", { sel: app.track === i, open: more === i })} data-mjolnir="mix-strip" data-picked={app.track === i ? "" : undefined} style={css(trackStyle(t))}>
           <Button variant="ghost" data-mjolnir="mix-open" data-at={i} className={cx("plain name", { off: t.mute })} onClick={() => openCell(i, app.section)} title="open">
             <span className="chip"></span>
-            {t.name.toLowerCase()}
+            <span className="called">{t.name.toLowerCase()}</span>
+            {app.roles[t.id] && (
+              <span className="role" data-mjolnir="mix-role" data-role={app.roles[t.id]} title={tx("what the mix heard it as")}>
+                {tx(roleWords(app.roles[t.id]))}
+              </span>
+            )}
           </Button>
           <div className="fade">
             <Fader
@@ -141,6 +149,9 @@ export default function Mix() {
             </Toggle>
             <Toggle name="mix-solo" pressed={t.solo} onPressed={(solo) => act({ type: "set_solo", track: i, solo })}>
               solo
+            </Toggle>
+            <Toggle name="mix-lock" pressed={!!t.mix_lock} aria-label={`${t.name}: ${tx("lock")}`} title={tx("mix it leaves it as it is")} onPressed={(locked) => act({ type: "set_mix_lock", track: i, locked })}>
+              {tx("lock")}
             </Toggle>
           </div>
         </div>

@@ -31,6 +31,18 @@
       text-overflow: ellipsis;
       min-width: 0;
     }
+    :is(:scope, :scope *):is(.called) {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      min-width: 0;
+    }
+    /* what the mix heard it as, after its name */
+    :is(:scope, :scope *):is(.role) {
+      flex: none;
+      font: var(--tick);
+      color: var(--faint);
+    }
     :is(:scope, :scope *):is(.name.off) {
       color: var(--faint);
     }

@@ -45,13 +45,39 @@ pub fn genre_of(project: &Project) -> Genre {
     project.mix_genre.as_deref().and_then(Genre::from_id).unwrap_or(Genre::Lofi)
 }
 
-/// What a track is in the mix: a kit is drums; then its name; then how it sounds.
+/// The shelf a track's sound comes from (`bass`, `keys`, `pads`, `leads`),
+/// when it comes from one.
+pub fn shelf_of(spec: &InstrumentSpec) -> Option<&'static str> {
+    match spec {
+        InstrumentSpec::Synth { preset } => Some(preset.category()),
+        InstrumentSpec::Granular { texture, sample: None } => Some(texture.category()),
+        InstrumentSpec::Macro { name, .. } => mjolnir_engine::macro_synth::PRESETS.iter().find(|p| p.label == name).map(|p| p.category),
+        _ => None,
+    }
+}
+
+/// Whether a track plays a kit (or hits): the mix takes it as drums.
+pub fn is_kit(project: &Project, track: usize) -> bool {
+    let t = &project.tracks[track];
+    t.kind == TrackKind::Drums || matches!(t.instrument, InstrumentSpec::Drums { .. } | InstrumentSpec::SampleKit { .. } | InstrumentSpec::CustomKit { .. }) || matches!(&t.instrument, InstrumentSpec::Sampler { settings, .. } if settings.mode == mjolnir_engine::sampler::SamplerMode::Hits)
+}
+
+/// What a track is in the mix: from its sound first (a kit is drums; the
+/// shelf says bass, keys, pads, leads), then its name (English and Spanish),
+/// then how it sounds.
 pub fn role_of(project: &Project, track: usize, stats: Option<&Stats>) -> Role {
     let t = &project.tracks[track];
-    if t.kind == TrackKind::Drums || matches!(t.instrument, InstrumentSpec::Drums { .. } | InstrumentSpec::SampleKit { .. } | InstrumentSpec::CustomKit { .. }) || matches!(&t.instrument, InstrumentSpec::Sampler { settings, .. } if settings.mode == mjolnir_engine::sampler::SamplerMode::Hits) {
+    if is_kit(project, track) {
         return Role::Drums;
     }
-    role_from_name(&t.name).or_else(|| role_from_name(&t.instrument.label())).unwrap_or_else(|| stats.map(role_from_sound).unwrap_or(Role::Synth))
+    let shelf = match shelf_of(&t.instrument) {
+        Some("bass") => Some(Role::Bass),
+        Some("keys") => Some(Role::Keys),
+        Some("pads") => Some(Role::Synth),
+        Some("leads") => Some(Role::Lead),
+        _ => None,
+    };
+    shelf.or_else(|| role_from_name(&t.name)).or_else(|| role_from_name(&t.instrument.label())).unwrap_or_else(|| stats.map(role_from_sound).unwrap_or(Role::Synth))
 }
 
 fn genre_es(g: Genre) -> &'static str {

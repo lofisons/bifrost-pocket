@@ -201,6 +201,9 @@ pub struct SharedStatus {
     origins: [AtomicU64; MAX_TRACKS],
     levels: [AtomicU32; MAX_TRACKS],
     master_level: AtomicU32,
+    /// How much each track's mix chain, and the master's, holds back (dB).
+    reductions: [AtomicU32; MAX_TRACKS],
+    master_reduction: AtomicU32,
     /// The song's loudness while it plays: integrated and short-term LUFS, true peak in dBTP.
     lufs: AtomicU32,
     lufs_short: AtomicU32,
@@ -267,6 +270,8 @@ impl SharedStatus {
             origins: std::array::from_fn(|_| AtomicU64::new(0)),
             levels: std::array::from_fn(|_| AtomicU32::new(0)),
             master_level: AtomicU32::new(0),
+            reductions: std::array::from_fn(|_| AtomicU32::new(0)),
+            master_reduction: AtomicU32::new(0),
             lufs: AtomicU32::new((-120.0f32).to_bits()),
             lufs_short: AtomicU32::new((-120.0f32).to_bits()),
             true_peak: AtomicU32::new((-120.0f32).to_bits()),
@@ -287,6 +292,13 @@ impl SharedStatus {
     }
     pub fn master_level(&self) -> f32 {
         f32::from_bits(self.master_level.load(Ordering::Relaxed))
+    }
+    /// How much a track's mix chain holds back, in dB (0 or below).
+    pub fn reduction(&self, track: usize) -> f32 {
+        f32::from_bits(self.reductions[track].load(Ordering::Relaxed))
+    }
+    pub fn master_reduction(&self) -> f32 {
+        f32::from_bits(self.master_reduction.load(Ordering::Relaxed))
     }
     /// The tuner's last reading.
     pub fn tuner(&self) -> crate::tuner::Reading {
@@ -485,6 +497,17 @@ pub struct Engine {
     /// Ticks per bar and per beat of the project's meter.
     bar_ticks: f64,
     beat_ticks: f64,
+    /// Offline only (a bounce for *mix it*): where each track's sound is kept
+    /// after its effects, before its pan, sends, pump and the master; and the
+    /// mix before the master's effects. Never set on the live engine.
+    pub taps: Option<Box<Taps>>,
+}
+
+/// What an offline bounce keeps (interleaved stereo): see `Engine::taps`.
+#[derive(Default)]
+pub struct Taps {
+    pub tracks: Vec<Vec<f32>>,
+    pub master: Vec<f32>,
 }
 
 /// Metronome: a short soft "tock" on each beat, higher on the downbeat.
@@ -599,6 +622,7 @@ impl Engine {
             count_in_ticks: 0.0,
             bar_ticks: TICKS_PER_4_4_BAR as f64,
             beat_ticks: PPQ as f64,
+            taps: None,
         };
         (
             engine,
@@ -1036,7 +1060,7 @@ impl Engine {
             let slowest = self.tracks.iter().map(|t| t.effects.latency(sr)).max().unwrap_or(0);
             // every track through its own chain and effects; the drums are
             // heard first, because the rest makes room for them
-            for t in self.tracks.iter_mut() {
+            for (ti, t) in self.tracks.iter_mut().enumerate() {
                 t.mono[..n].fill(0.0);
                 t.instrument.render(&mut t.mono[..n]);
                 let TrackRuntime {
@@ -1064,6 +1088,14 @@ impl Engine {
                 effects.process(&mut left[..n], &mut right[..n], transport);
                 comp.delay = (slowest - effects.latency(sr)) as usize;
                 comp.process(&mut left[..n], &mut right[..n]);
+                if let Some(taps) = self.taps.as_deref_mut() {
+                    if let Some(tap) = taps.tracks.get_mut(ti) {
+                        for i in 0..n {
+                            tap.push(left[i]);
+                            tap.push(right[i]);
+                        }
+                    }
+                }
                 // the sends from what the effects gave, then the dry level
                 for i in 0..n {
                     let m = (left[i] + right[i]) * 0.5;
@@ -1123,6 +1155,12 @@ impl Engine {
                 chunk_l[i] *= g;
                 chunk_r[i] *= g;
             }
+            if let Some(taps) = self.taps.as_deref_mut() {
+                for i in 0..n {
+                    taps.master.push(chunk_l[i]);
+                    taps.master.push(chunk_r[i]);
+                }
+            }
             self.master_fx.process(&mut chunk_l[..n], &mut chunk_r[..n], transport);
             self.master.colour(&mut chunk_l[..n], &mut chunk_r[..n]);
             for i in 0..n {
@@ -1158,6 +1196,7 @@ impl Engine {
             self.status_counter = 0;
             for (i, t) in self.tracks.iter_mut().enumerate() {
                 s.levels[i].store(t.level.to_bits(), Ordering::Relaxed);
+                s.reductions[i].store(t.effects.reduction_db().to_bits(), Ordering::Relaxed);
                 t.level = 0.0;
                 for k in 0..7 {
                     s.macros[i][k].store(t.effective.0[k].to_bits(), Ordering::Relaxed);
@@ -1165,7 +1204,9 @@ impl Engine {
             }
             for i in self.tracks.len()..MAX_TRACKS {
                 s.levels[i].store(0, Ordering::Relaxed);
+                s.reductions[i].store(0, Ordering::Relaxed);
             }
+            s.master_reduction.store(self.master_fx.reduction_db().to_bits(), Ordering::Relaxed);
             s.master_level
                 .store(self.master_level.to_bits(), Ordering::Relaxed);
             s.lufs.store(self.loudness.integrated().to_bits(), Ordering::Relaxed);

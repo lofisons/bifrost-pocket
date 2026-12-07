@@ -77,6 +77,9 @@ The one action that sets every track's mix chain, level, place and sends, the ro
 **Mix chain**:
 The effect the mix puts on a track and on the master: EQ, compressor, drive, width.
 
+**Lock**:
+A strip's key that makes *mix it* leave its track as it is.
+
 **Part**:
 What a track is in the mix: kick, bass, keys, pad, lead… Decided from its sound, its name, or how it sounds.
 _Avoid_: Role (the code's word)

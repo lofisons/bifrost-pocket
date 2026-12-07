@@ -46,6 +46,8 @@ pub struct TrackStatus {
     pub macros: [f32; 7],
     /// 0..1 position inside the active loop.
     pub progress: f32,
+    /// How much its mix chain's compressor holds back, in dB (0 or below).
+    pub reduction: f32,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -61,6 +63,8 @@ pub struct Status {
     pub lufs: f32,
     pub lufs_short: f32,
     pub true_peak: f32,
+    /// How much the master's mix chain holds back, in dB (0 or below).
+    pub master_reduction: f32,
     pub tracks: Vec<TrackStatus>,
     pub song_mode: bool,
     pub metronome: bool,
@@ -427,6 +431,13 @@ impl Controller {
         Ok(())
     }
 
+    /// Take a project with the same tracks and new values (a mix written),
+    /// and bring the engine in line with it without stopping the song.
+    pub fn replace_values(&mut self, next: Project) {
+        let before = std::mem::replace(&mut self.project, next);
+        self.restore(before);
+    }
+
     /// Bring the engine in line with `self.project` after undo/redo, without
     /// stopping playback when the track layout did not change.
     fn restore(&mut self, before: Project) {
@@ -700,8 +711,9 @@ impl Controller {
     pub fn add_effect(&mut self, target: FxTarget, kind: EffectKind) -> Result<usize, String> {
         let bpm = self.project.bpm;
         let list = self.effects_mut(target)?;
-        if list.len() >= MAX_EFFECTS {
-            return Err(format!("{MAX_EFFECTS} effects at most"));
+        let added = list.iter().filter(|e| e.kind.added()).count();
+        if list.len() >= MAX_EFFECTS || (kind.added() && added >= crate::effects::ADDED_EFFECTS) {
+            return Err(format!("{} effects at most", crate::effects::ADDED_EFFECTS));
         }
         let effect = Effect::new(kind);
         list.push(effect);
@@ -2346,6 +2358,7 @@ impl Controller {
                     level: s.level(i),
                     macros: std::array::from_fn(|k| s.macro_value(i, MacroParam::ALL[k])),
                     progress,
+                    reduction: (s.reduction(i) * 10.0).round() / 10.0,
                 }
             })
             .collect();
@@ -2362,6 +2375,7 @@ impl Controller {
             lufs: s.loudness().0,
             lufs_short: s.loudness().1,
             true_peak: s.loudness().2,
+            master_reduction: (s.master_reduction() * 10.0).round() / 10.0,
             tracks,
             song_mode: self.song_mode,
             metronome: self.metronome,

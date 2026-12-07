@@ -75,6 +75,10 @@ export const app = reactive({
   welcome: false,
   /** Connected MIDI controllers. */
   midi: [] as string[],
+  /** *mix it* is listening: how far, 0..1 (null: not mixing). */
+  mixing: null as number | null,
+  /** What the last *mix it* heard each track as, by track id ("drums", "bass"…). */
+  roles: {} as Record<number, string>,
 });
 
 /** The picture of the signal: not reactive, the screen reads it every frame. */
@@ -135,6 +139,33 @@ export async function undo(redo = false): Promise<void> {
   const name = redo ? h?.redo_name : h?.undo_name;
   await act({ type: redo ? "redo" : "undo" });
   if (name && !app.note) say(`${tx(redo ? "redid" : "undid")} · ${tx(name.replace(/_/g, " "))}`);
+}
+
+/**
+ * *mix it*: the song as it is now, bounced and mixed in a worker for
+ * `genre` (kept in the project), then written as one step of undo named
+ * after the genre. The song keeps playing; `app.mixing` says how far it is.
+ */
+export async function mixSong(genre: string): Promise<boolean> {
+  if (app.mixing !== null) return false;
+  app.mixing = 0;
+  try {
+    const json = (await engine.call<{ json: string }>({ type: "snapshot" })).json;
+    const file = JSON.parse(json) as { project: Project };
+    file.project.mix_genre = genre;
+    const plan = await engine.mixPlan(JSON.stringify(file), (done) => (app.mixing = done));
+    const done = await act({ type: "apply_mix", plan });
+    if (!done) return false;
+    app.roles = Object.fromEntries(plan.tracks.map((t) => [t.id, t.role]));
+    const g = app.info?.catalog.genres?.find((x) => x.id === genre);
+    say(`${tx("mixed")} · ${tx(g?.name ?? genre)} · ${plan.lufs.toFixed(1)} LUFS`);
+    return true;
+  } catch (e) {
+    app.note = tx(String(e));
+    return false;
+  } finally {
+    app.mixing = null;
+  }
 }
 
 /** Bounce the song and each track off the audio path and say what to fix. */

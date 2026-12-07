@@ -23,6 +23,8 @@ struct State {
     /// The microphone's last block, for the tuner.
     mic: Vec<f32>,
     result: Vec<u8>,
+    /// A mix in progress (a worker's instance): `mj_mix_begin`, `mj_mix_step`.
+    mixing: Option<mjolnir_app::mix::Mixing>,
 }
 
 struct Slot(UnsafeCell<Option<State>>);
@@ -58,6 +60,7 @@ pub extern "C" fn mj_init(sample_rate: f32) {
             out: vec![0.0; MAX_FRAMES * 2],
             mic: vec![0.0; MAX_FRAMES],
             result: Vec::new(),
+            mixing: None,
         });
     }
 }
@@ -170,5 +173,51 @@ pub unsafe extern "C" fn mj_render(
             }
         }
     };
+    answer(bytes)
+}
+
+/// Start mixing a project file (JSON text) for its genre (`mix_genre`, lo-fi
+/// when it has none), offline: then call `mj_mix_step` until it answers
+/// 1000. Answers 1 when it started; when there is nothing to mix, minus the
+/// length of the reason, at `mj_result_ptr`. Meant for a worker's own instance.
+///
+/// # Safety
+/// `ptr` must point at `len` bytes written into memory from `mj_alloc`.
+#[no_mangle]
+pub unsafe extern "C" fn mj_mix_begin(ptr: *const u8, len: usize, sample_rate: u32) -> i32 {
+    let Ok(text) = std::str::from_utf8(input(ptr, len)) else {
+        return -(answer(b"the set could not be read".to_vec()) as i32);
+    };
+    let (_engine, endpoints) = Engine::new(sample_rate as f32);
+    let mut ctrl = Controller::new(endpoints, sample_rate as f32);
+    if let Err(e) = ctrl.open_json(text) {
+        return -(answer(e.into_bytes()).max(1) as i32);
+    }
+    let genre = mjolnir_app::measure::genre_of(&ctrl.project);
+    match mjolnir_app::mix::Mixing::new(&ctrl.project, ctrl.samples(), sample_rate, genre) {
+        Ok(m) => {
+            state().mixing = Some(m);
+            1
+        }
+        Err(e) => -(answer(e.into_bytes()).max(1) as i32),
+    }
+}
+
+/// Mix on for about `seconds` of the song; answers how far the mix is, in
+/// thousandths (1000: the plan is ready, as JSON, at `mj_result_ptr` for the
+/// length `mj_mix_result` answers).
+#[no_mangle]
+pub extern "C" fn mj_mix_step(seconds: f32) -> i32 {
+    let s = state();
+    let Some(m) = s.mixing.as_mut() else { return 1000 };
+    (m.step(seconds) * 1000.0).round() as i32
+}
+
+/// The finished plan as JSON (its length; read it at `mj_result_ptr`).
+#[no_mangle]
+pub extern "C" fn mj_mix_result() -> usize {
+    let s = state();
+    let bytes = s.mixing.as_ref().and_then(|m| m.plan()).and_then(|p| serde_json::to_vec(p).ok()).unwrap_or_default();
+    s.mixing = None;
     answer(bytes)
 }

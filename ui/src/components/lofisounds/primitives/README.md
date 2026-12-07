@@ -13,6 +13,7 @@ this folder.
 | `primitive.ts` | what every primitive shares: details of a change, the editable readout, CSS helpers | — |
 | `knob/core.ts` | the knob: vertical, circular or revolution drag, log scales, reset, keys | `knob/react/` |
 | `fader/core.ts` | the fader: drag, jump to a click, keys, editable value | `fader/react/` |
+| `plot/core.ts` | several points on one surface (an EQ's bands), each the UI SDK's 2-D slider (`createArea`): which point a press is for, and its focus. lofisounds' own, not audio/ui's | `react/Plot.tsx` |
 
 They pin `@ui-sdk/core` and `@ui-sdk/react` at `0.1.0-beta.17`. (audio/ui wrote them with a Svelte adapter; lofisounds is React only.)
 

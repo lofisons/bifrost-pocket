@@ -35,7 +35,21 @@ Its numbers, for the manual and the tests:
 
 Not taken: `freya-app`, `freya-web`, `freya-mcp`, `freya-plugin`, its interface, its desktop shell, `.freya` sessions.
 
-Where its parts already overlap Mjolnir's: Freya has a reverb, an echo, a tape and a lo-fi of its own. Mjolnir keeps its plate as the room, takes Volundr's tape echo as the echo, and Volundr's lo-fi on the master; Freya's `space(genre)` and `master(genre)` are translated onto those (decay to room size, echo time and feedback to the tape echo's, lo-fi amount to the lo-fi's knobs). The translation table is written and tested in ticket 15.
+Where its parts already overlap Mjolnir's: Freya has a reverb, an echo, a tape and a lo-fi of its own. Mjolnir keeps its plate as the room, takes Volundr's tape echo as the echo, and Volundr's lo-fi on the master; Freya's `space(genre)` and `master(genre)` are translated onto those (decay to room size, echo time and feedback to the tape echo's, lo-fi amount to the lo-fi's knobs). The translation table, written and tested in ticket 15 (`crates/app/src/mix.rs`, its tests `the_translation_table_*`):
+
+| The mixing engine's | Mjolnir's | How |
+|---|---|---|
+| `space.decay` (s, 0.8–2.2 in its genres) | the room's size (`master.space`, the plate's decay 0.55 + 0.4 × size) | (decay − 0.6) / 1.8, 0 to 1 |
+| a track's `reverb` send (0–0.35) | the track's room knob (sends its square × 1.6) | √(reverb / 1.6) |
+| a track's `echo` send | the track's echo knob (sends 0.9 at full) | echo / 0.9 |
+| `space.echo_ms` | the tape echo's sync, or its time | the note value at the song's tempo within 15 % (1/2 … 1/16, 1/8T), else the time itself, free, 30–2000 ms |
+| `space.echo_feedback`, `space.echo_tone` | the tape echo's feedback and tone | as they are, 0 to 1 |
+| the master's `lofi` and `tape` | the tape echo's wobble and drive | wobble 0.1 + lofi × 0.6; drive tape × 0.5 |
+| the master's `lofi` (wow, dust, a dull top) | the lo-fi's tape, vinyl and some warmth | tape lofi × 0.8; vinyl lofi × 0.5; warmth tape × 0.8 + lofi × 0.3 |
+| the master's `width` (1 as it is) | the lo-fi's width (0.5 as it is) | width / 2 |
+| the tracks' `duck` (the share of level that makes room for the kick) | the pump (ducks 0.85 of the level at full) | the mean duck / 0.85 |
+| a track's `gain_db` and `trim_db` | its fader (volume v² × 1.4) and its mix chain's trim | the fader moves by the gain (kept between 0.05 and 1), the trim takes what the fader could not, and the compressor's threshold moves with the gain |
+| the master's EQ and compressor, `fit_master`'s gain | the master's mix chain (before the lo-fi and the limiter) | its trim is the master gain, fitted by measuring Mjolnir's own master (mix chain, lo-fi, limiter) until the song is within 0.1 LU of the genre's loudness, true peak under −1 dB |
 
 ## Tools and effects: from Volundr
 

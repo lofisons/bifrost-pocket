@@ -276,3 +276,80 @@ test("a place reads as seconds in the corners", () => {
   assert.equal(waveTime(0.06054, 1.85), "0.112");
   assert.equal(waveTime(2, 1), "1.000");
 });
+
+import { hzText, plot, plotGain, plotHz, plotShare, plotY, qStep, reductionEase, reductionShare, reductionText, PLOT_RANGE } from "./geometry.ts";
+
+test("a plot's ruler is log across 20 Hz to 20 kHz, ±12 dB up and down", () => {
+  assert.equal(plotShare(20), 0);
+  assert.equal(plotShare(20000), 1);
+  assert.ok(Math.abs(plotShare(632.46) - 0.5) < 1e-4, "the middle is 632 Hz");
+  assert.ok(Math.abs(plotHz(plotShare(420)) - 420) < 1e-6);
+  assert.equal(plotShare(5), 0, "below the ruler stays at its start");
+  assert.equal(plotY(0, 120), 60);
+  assert.equal(plotY(12, 120), 0);
+  assert.equal(plotY(-30, 120), 120, "past the range stays at the edge");
+  assert.equal(PLOT_RANGE, 12);
+});
+
+test("the curve is the bands' and the cuts' sum, the engine's own filters", () => {
+  const flat = [{ kind: "low", hz: 100, db: 0 }, { kind: "bell", hz: 1000, db: 0, q: 1 }];
+  assert.equal(plotGain(flat, {}, 1000), 0, "bands at 0 dB do nothing");
+  const bell = [{ kind: "bell", hz: 1000, db: 6, q: 1 }];
+  assert.ok(Math.abs(plotGain(bell, {}, 1000) - 6) < 0.05, "a bell is its gain at its frequency");
+  assert.ok(Math.abs(plotGain(bell, {}, 50)) < 0.1, "and nothing far from it");
+  const shelf = [{ kind: "low", hz: 200, db: -6 }];
+  assert.ok(Math.abs(plotGain(shelf, {}, 25) + 6) < 0.2, "a low shelf holds its gain under it");
+  assert.ok(Math.abs(plotGain(shelf, {}, 200) + 3) < 0.3, "and is half way at its frequency");
+  const high = [{ kind: "high", hz: 8000, db: 4 }];
+  assert.ok(Math.abs(plotGain(high, {}, 19000) - 4) < 0.3);
+  assert.ok(plotGain([], { low: 100 }, 25) < -20, "a low cut takes the bottom away, 24 dB an octave");
+  assert.ok(Math.abs(plotGain([], { low: 100 }, 1000)) < 0.1);
+  assert.ok(Math.abs(plotGain([], { high: 5000 }, 5000) + 3) < 0.2, "a high cut is 3 dB down at its frequency");
+  const sum = plotGain([...bell, ...high], {}, 1000) - plotGain(bell, {}, 1000) - plotGain(high, {}, 1000);
+  assert.ok(Math.abs(sum) < 1e-9, "the bands add");
+});
+
+test("a plot draws its grid, its curve and a square for each band", () => {
+  const bands = [{ kind: "low", hz: 80, db: 3 }, { kind: "bell", hz: 420, db: -3.5, q: 1.2 }, { kind: "bell", hz: 3000, db: 0, q: 1 }, { kind: "high", hz: 10000, db: 30 }];
+  const d = plot(bands, { low: 30 }, 260, 120);
+  assert.deepEqual(d.rows.map((r) => r.db), [-12, -6, 0, 6, 12]);
+  assert.equal(d.rows.find((r) => r.db === 0).y, 60.5, "lines sit on the pixel");
+  assert.deepEqual(d.columns.map((c) => c.hz), [20, 100, 1000, 10000, 20000]);
+  assert.equal(d.columns[0].x, 0.5);
+  assert.equal(d.columns[4].x, 259.5, "the last line stays inside");
+  assert.match(d.curve, /^M0\.0 /);
+  assert.equal(d.curve.split("L").length - 1, 130, "a point every two pixels");
+  assert.match(d.wash, / Z$/);
+  assert.equal(d.handles.length, 4);
+  assert.ok(Math.abs(d.handles[1].x - plotShare(420) * 260) < 1e-9);
+  assert.equal(d.handles[3].y, 0, "a gain past the ruler sits on its edge");
+  const empty = plot(bands, {}, 0, 120);
+  assert.equal(empty.curve, "");
+  assert.equal(empty.wash, "");
+});
+
+test("frequencies read as the plot says them; the wheel widens and narrows a bell", () => {
+  assert.equal(hzText(85.4), "85 Hz");
+  assert.equal(hzText(4200), "4.2 kHz");
+  assert.equal(hzText(1000), "1 kHz");
+  assert.equal(hzText(12345), "12 kHz");
+  assert.equal(hzText(0), "off");
+  assert.ok(qStep(1, -100) > 1, "up narrows");
+  assert.ok(qStep(1, 100) < 1);
+  assert.equal(qStep(9.9, -4000), 10);
+  assert.equal(qStep(0.11, 4000), 0.1);
+});
+
+test("a compressor's reduction is a line from the right, falling at once and coming back slowly", () => {
+  assert.equal(reductionShare(0), 0);
+  assert.equal(reductionShare(-6), 0.5);
+  assert.equal(reductionShare(-30), 1);
+  assert.equal(reductionShare(2), 0, "a gain is not a reduction");
+  assert.equal(reductionShare(NaN), 0);
+  assert.equal(reductionText(-3.14), "−3.1 dB");
+  assert.equal(reductionText(0), "0.0 dB");
+  assert.equal(reductionText(1), "0.0 dB");
+  assert.equal(reductionEase(-1, -6, 16), -6, "it bites at once");
+  const back = reductionEase(-6, 0, 16);
+  assert.ok(back < -5 && back > -6, "and lets go slowly");
+});

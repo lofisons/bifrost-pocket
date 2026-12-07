@@ -8,3 +8,14 @@
       min-width: 0;
     }
 }
+/* the mix chain's curve and its reduction take the whole width of the device */
+@scope ([data-s="Effects"]) to ([data-s]) {
+    :is(:scope, :scope *):is(.curve) {
+      grid-column: 1 / -1;
+      justify-self: stretch;
+      display: flex;
+      flex-direction: column;
+      gap: var(--s2);
+      min-width: 0;
+    }
+}

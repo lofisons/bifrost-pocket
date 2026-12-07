@@ -52,3 +52,30 @@ test("an effect's state in a few words", () => {
   assert.equal(effectState(LOFI, { kind: "lo_fi", on: true, values: [0.2, 0, 0.6, 0, 0, 0.5] }), "vinyl · tape");
   assert.equal(effectState(LOFI, { kind: "lo_fi", on: true, values: [0, 0, 0, 0, 0, 0.5] }), "clean");
 });
+
+import { MIX, bandValues, mixBands, mixKnob, mixWords } from "./effects.ts";
+
+test("a mix chain's values read as four bands and two cuts, and a band's move writes back", () => {
+  const v = new Array(24).fill(0);
+  Object.assign(v, { [MIX.lowHz]: 90, [MIX.lowDb]: 2, [MIX.mid1Hz]: 420, [MIX.mid1Db]: -3.5, [MIX.mid1Q]: 1.2, [MIX.highHz]: 9000, [MIX.highShape]: 1, [MIX.highQ]: 0.8, [MIX.lowCut]: 40 });
+  const { bands, cuts } = mixBands(v);
+  assert.deepEqual(bands.map((b) => b.kind), ["low", "bell", "bell", "bell"], "the high band is a bell when its shape says so");
+  assert.equal(bands[1].hz, 420);
+  assert.deepEqual(cuts, { low: 40, high: 0 });
+  assert.deepEqual(bandValues(1, { kind: "bell", hz: 433.4, db: -2.04, q: 1.234 }), [[MIX.mid1Hz, 433], [MIX.mid1Db, -2], [MIX.mid1Q, 1.23]]);
+  assert.deepEqual(bandValues(0, { kind: "low", hz: 120, db: 1 }).map(([p]) => p), [MIX.lowHz, MIX.lowDb], "the low shelf has no Q");
+});
+
+test("a mix chain's cuts sit on a log travel, off at the end", () => {
+  const cut = { name: "low cut", kind: "plain", min: 0, max: 500, default: 0, unit: "Hz", choices: [] };
+  const k = mixKnob(cut, MIX.lowCut);
+  assert.equal(k.to(0), 0);
+  assert.equal(k.from(0), 0, "the start is off");
+  assert.ok(Math.abs(k.from(k.to(80)) - 80) <= 1);
+  const high = mixKnob({ ...cut, name: "high cut", max: 20000 }, MIX.highCut);
+  assert.equal(high.to(0), 1, "no high cut is the end of the travel");
+  assert.equal(high.from(1), 0);
+  assert.ok(Math.abs(high.from(high.to(8000)) - 8000) <= 10);
+  assert.equal(mixWords(cut, 0), "off");
+  assert.equal(mixWords(cut, 12500), "12.5 kHz");
+});

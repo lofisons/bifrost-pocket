@@ -29,6 +29,8 @@ const named = () => {
     for (const m of s.matchAll(/<List\b[^>]*?\bname="([a-z0-9-]+)"/gs)) out.add(`${m[1]}-item`);
     for (const m of s.matchAll(/<Sheet\b[^>]*?\bname="([a-z0-9-]+)"/gs)) out.add(`${m[1]}-veil`);
     for (const m of s.matchAll(/<Waveform\b[^>]*?\bname="([a-z0-9-]+)"/gs)) out.add(m[1]).add(`${m[1]}-handle`);
+    for (const m of s.matchAll(/<Plot\b[^>]*?\bname="([a-z0-9-]+)"/gs)) out.add(m[1]).add(`${m[1]}-band`);
+    for (const m of s.matchAll(/<Reduction\b[^>]*?\bname="([a-z0-9-]+)"/gs)) out.add(m[1]);
   }
   return out;
 };

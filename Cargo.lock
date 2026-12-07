@@ -503,6 +503,7 @@ dependencies = [
  "base64",
  "freya-engine",
  "heimdall",
+ "lazy-core",
  "mjolnir-engine",
  "serde",
  "serde_json",

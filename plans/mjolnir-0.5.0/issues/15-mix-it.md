@@ -8,13 +8,24 @@ Each value written is remembered beside it: mixing again replaces values the per
 
 **Blocked by:** 13, 14
 
-**Status:** ready-for-agent
+**Status:** done
 
 **Spec:** `../spec.md`
 
-- [ ] A small song mixed in each of the nine genres lands within 0.5 LU of the genre's loudness, under −1 dB (engine test)
-- [ ] After mixing, a fader the person moves is kept by the next mix; the others are replaced (unit test on the marks)
-- [ ] A locked track is untouched
-- [ ] Undo after a mix restores every value in one step, and says "mix (genre)"
-- [ ] A kit is mixed as drums and a sound from the bass shelf as bass without being asked
+- [x] A small song mixed in each of the nine genres lands within 0.5 LU of the genre's loudness, under −1 dB (engine test)
+- [x] After mixing, a fader the person moves is kept by the next mix; the others are replaced (unit test on the marks)
+- [x] A locked track is untouched
+- [x] Undo after a mix restores every value in one step, and says "mix (genre)"
+- [x] A kit is mixed as drums and a sound from the bass shelf as bass without being asked
 - [ ] The whole flow works with a thumb at 360 wide and takes under ten seconds for the demos on a phone
+
+**Done.** The engine: the **mix chain** is a fourth effect (`crates/engine/src/mix_chain.rs`): the mixing engine's per-track `Strip` (trim, low and high cut, four bands, de-esser, compressor, drive, chorus, width) with no allocation on the audio thread, easing to the dry sound over 20 ms when bypassed (for *compare*); it says how much its compressor holds back (`reduction` per track, `master_reduction` in the status). A file keeps its values as before (older sets read; an effect file with fewer values takes the defaults). `export::Bounce` renders a step at a time and can keep each track's sound (after its effects, before its sends, pan and pump) and the master's before its effects, for up to 30 s of the song in 5 s pieces. The app (`crates/app/src/mix.rs`): each track's part from its sound (a kit is drums; the shelf: bass, keys, pads, leads), then its name, then how it sounds (`measure::role_of`); the tracks are bounced together without any mix chain and measured, `auto_mix` plans, the plan is translated onto Mjolnir's (the table in `sources.md`, tested), written on a copy and bounced again, and the master's mix chain is fitted by measuring Mjolnir's own master (mix chain, lo-fi, limiter) until the song is within 0.1 LU of the genre and under the ceiling. Each value written is marked (`mix_marks` on the track and the project); the next mix replaces a value only where it still equals its mark; a kept fader keeps its distance through the chain's trim; a locked strip (`mix_lock`) is skipped. The actions `mix_it`, `apply_mix` and `set_mix_lock`; the undo step is named "mix (genre)". `crates/app/tests/mix.rs`: the nine genres on target (all within 0.1 LU, true peak −2.3 to −2.7 dBTP), a kit as drums and the bass shelf as bass with names that say nothing, one step of undo, a locked track untouched, an older set opens; the marks' unit tests are in `mix.rs`. The web build mixes in the render worker (`mj_mix_begin`, `mj_mix_step`, `mj_mix_result`), saying how far it is, while the song plays. The interface: lofisounds has `Plot` and `Reduction` (drawn there first from their proposals, on the UI SDK's 2-D slider, with their geometry and tests). The mix face starts with *mix it* (it fills as it listens) and the genre key; the first time a sheet asks the genre, lo-fi chosen. Each strip has *lock* and, after a mix, what it heard the track as. The mix chain opens from the chain like any effect: its curve (four bands to drag, a bell's Q by wheel, pinch or `-` and `+`), the compressor's reduction, its knobs. `tests/mixit.spec.ts`: a locked strip untouched and one undo saying "mix (trap)"; a kit as drums and a bass-shelf sound as bass without asking; the whole flow with a thumb at 360 wide; a band moved with the keys, a step of undo each.
+
+## Comments
+
+- **Not met: under ten seconds on a phone.** A phone cannot be measured from here. In Chromium on one desktop core of this machine, *mix it* takes 19.4 s for shadow walk (5 tracks, 103 s of song), 30.3 s for fog (7 tracks, 112 s) and 22.7 s for signal (6 tracks, 94 s): two renders of the whole song (the tracks without their chains, then the song with the plan) at about ten times real time; the measuring and the fitting take little. A phone will be slower. What would bring it down: render only the pieces it keeps (30 s, with a second of run-in each) instead of the whole song twice, which needs the bounce to start mid-song.
+- **The mix chain and the limit of three**: a person adds three effects at most (`ADDED_EFFECTS`); the mix chain does not count against them. A chain holds four at most (`MAX_EFFECTS`), so it always has room for the mix chain, which *mix it* puts first (before what the person added). If someone has put a mix chain on by hand and filled the rest, the mix finds it and writes into it.
+- The plot's grid is ±12 dB; the chain's bands go to ±18. A band past the grid sits on its edge, and dragging it brings it inside.
+- The live spectrum under the curve, in the plot's proposal, is not drawn: Mjolnir has no spectrum of a track while it plays. It stays proposed in lofisounds.
+- The master's mix chain's trim can be large (up to about +15 dB for trap on the first demo): it is the loudness the genre asks for, before the lo-fi's limiter.
+- **For 16 (compare)**: bypassing every mix chain eases to the dry sound in 20 ms (`MixUnit`), so turning them all off and on does not click. The plan carries `bypass_gain_db` (the mixing engine's figure); it is not kept in the project, and it is measured on freya's master, not Mjolnir's. Compare should keep the gain that makes the song without its chains as loud as the mix, measured on Mjolnir's master (as `fit` does: `through_master` in `mix.rs`), on the project as a value the mix writes, and apply it without a step of undo.

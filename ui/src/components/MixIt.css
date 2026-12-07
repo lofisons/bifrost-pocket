@@ -1,0 +1,81 @@
+/* MixIt's own styles: from its elements marked data-s="MixIt" down to the
+   next part's. */
+@scope ([data-s="MixIt"]) to ([data-s]) {
+    :is(:scope, :scope *):is(.mixit) {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 8px;
+      padding: 12px 0;
+      border-bottom: 1px solid var(--line);
+    }
+    /* the key fills from the left as the mix listens */
+    :is(:scope, :scope *):is(.go) {
+      position: relative;
+      overflow: hidden;
+      height: var(--row);
+      font: var(--ui-strong);
+    }
+    :is(:scope, :scope *):is(.go .fill) {
+      position: absolute;
+      inset: 0;
+      background: var(--line);
+      transform: scaleX(var(--done, 0));
+      transform-origin: left;
+      transition: transform var(--dur-fast) linear;
+    }
+    :is(:scope, :scope *):is(.go:not([aria-busy="true"]) .fill) {
+      display: none;
+    }
+    :is(:scope, :scope *):is(.go .words) {
+      position: relative;
+      font-variant-numeric: tabular-nums;
+    }
+    :is(:scope, :scope *):is(.genre) {
+      height: var(--row);
+    }
+    :is(:scope, :scope *):is(.veil) {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: color-mix(in srgb, var(--ground) 72%, transparent);
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      padding: 12vh 16px 24px;
+    }
+    :is(:scope, :scope *):is(.sheet) {
+      width: min(480px, 100%);
+      background: var(--ground);
+      border: 1px solid var(--edge);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    :is(:scope, :scope *):is(.top) {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    :is(:scope, :scope *):is(.title) {
+      font: var(--title);
+    }
+    :is(:scope, :scope *):is(.genres) {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+      gap: 4px;
+    }
+    :is(:scope, :scope *):is(.genres button) {
+      height: var(--row);
+    }
+    :is(:scope, :scope *):is(.end) {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    :is(:scope, :scope *):is(.note) {
+      color: var(--soft);
+    }
+}

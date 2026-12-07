@@ -420,3 +420,138 @@ export function waveOrder(marks: { start: number; end: number; loop?: number | n
 
 /** A place in a sound `seconds` long, as the corners say it: "1.204". */
 export const waveTime = (f: number, seconds: number) => (unit(f) * Math.max(0, seconds)).toFixed(3);
+
+// ---------------------------------------------------------------- plot (EQ curve)
+
+/** A band of an EQ: a low shelf, a bell or a high shelf, at `hz`, `db` up or down, `q` wide (a bell's). */
+export type PlotBand = { kind: "low" | "bell" | "high"; hz: number; db: number; q?: number };
+/** The cuts around the bands, in Hz (0 or nothing: off). */
+export type PlotCuts = { low?: number; high?: number };
+
+/** A plot's ruler: 20 Hz to 20 kHz across, ±`range` dB up and down. */
+export const PLOT_LOW = 20;
+export const PLOT_HIGH = 20000;
+export const PLOT_RANGE = 12;
+const DECADES = Math.log10(PLOT_HIGH / PLOT_LOW);
+
+/** A frequency as a share of the plot's width (0..1), on its log ruler. */
+export const plotShare = (hz: number) => unit(Math.log10(Math.max(PLOT_LOW, hz) / PLOT_LOW) / DECADES);
+/** The frequency at a share of the width. */
+export const plotHz = (share: number) => PLOT_LOW * Math.pow(10, unit(share) * DECADES);
+/** A gain as y in a drawing `height` tall: 0 dB in the middle, ±`range` at the edges. */
+export const plotY = (db: number, height: number, range = PLOT_RANGE) => height / 2 - (Math.max(-range, Math.min(range, db)) / range) * (height / 2);
+
+type Coefs = [number, number, number, number, number];
+const SR = 48000;
+const angle = (hz: number) => {
+  const w = (2 * Math.PI * Math.min(Math.max(hz, 5), SR * 0.49)) / SR;
+  return [Math.cos(w), Math.sin(w)];
+};
+const norm = (b0: number, b1: number, b2: number, a0: number, a1: number, a2: number): Coefs => [b0 / a0, b1 / a0, b2 / a0, a1 / a0, a2 / a0];
+
+/** A band's filter, the mixing engine's own (the cookbook's biquads). */
+function coefs(b: PlotBand): Coefs | null {
+  if (Math.abs(b.db) < 0.01) return null;
+  const [c, s] = angle(b.hz);
+  const a = Math.pow(10, b.db / 40);
+  if (b.kind === "bell") {
+    const al = s / (2 * Math.max(0.1, b.q ?? 1));
+    return norm(1 + al * a, -2 * c, 1 - al * a, 1 + al / a, -2 * c, 1 - al / a);
+  }
+  const t = 2 * Math.sqrt(a) * ((s / 2) * Math.SQRT2);
+  return b.kind === "low"
+    ? norm(a * (a + 1 - (a - 1) * c + t), 2 * a * (a - 1 - (a + 1) * c), a * (a + 1 - (a - 1) * c - t), a + 1 + (a - 1) * c + t, -2 * (a - 1 + (a + 1) * c), a + 1 + (a - 1) * c - t)
+    : norm(a * (a + 1 + (a - 1) * c + t), -2 * a * (a - 1 + (a + 1) * c), a * (a + 1 + (a - 1) * c - t), a + 1 - (a - 1) * c + t, 2 * (a - 1 - (a + 1) * c), a + 1 - (a - 1) * c - t);
+}
+const pass = (hz: number, q: number, high: boolean): Coefs => {
+  const [c, s] = angle(hz);
+  const al = s / (2 * q);
+  return high ? norm((1 + c) / 2, -(1 + c), (1 + c) / 2, 1 + al, -2 * c, 1 - al) : norm((1 - c) / 2, 1 - c, (1 - c) / 2, 1 + al, -2 * c, 1 - al);
+};
+function gain([b0, b1, b2, a1, a2]: Coefs, hz: number): number {
+  const w = (2 * Math.PI * hz) / SR;
+  const [c1, s1, c2, s2] = [Math.cos(w), Math.sin(w), Math.cos(2 * w), Math.sin(2 * w)];
+  const nr = b0 + b1 * c1 + b2 * c2, ni = -(b1 * s1 + b2 * s2);
+  const dr = 1 + a1 * c1 + a2 * c2, di = -(a1 * s1 + a2 * s2);
+  return 10 * Math.log10(Math.max(1e-12, (nr * nr + ni * ni) / Math.max(1e-12, dr * dr + di * di)));
+}
+
+/** What the bands and the cuts do to the sound at `hz`, in dB. */
+export function plotGain(bands: readonly PlotBand[], cuts: PlotCuts, hz: number): number {
+  let db = 0;
+  for (const b of bands) {
+    const k = coefs(b);
+    if (k) db += gain(k, hz);
+  }
+  // the cuts as the engine makes them: two high-passes (24 dB an octave), one low-pass
+  if (cuts.low && cuts.low > 0) db += gain(pass(cuts.low, 0.541, true), hz) + gain(pass(cuts.low, 1.307, true), hz);
+  if (cuts.high && cuts.high > 0) db += gain(pass(cuts.high, 0.707, false), hz);
+  return db;
+}
+
+export type PlotDrawing = {
+  width: number;
+  height: number;
+  /** The dB lines (0 is the one drawn in the edge colour) and the Hz lines. */
+  rows: { y: number; db: number }[];
+  columns: { x: number; hz: number }[];
+  /** The curve, one point every two pixels; the wash under it down to its 0 line. */
+  curve: string;
+  wash: string;
+  /** Where each band's square sits (its gain, clamped to the ruler). */
+  handles: { x: number; y: number }[];
+};
+
+/**
+ * An EQ curve drawn as the screen is: a ±`range` dB grid with its 0 line,
+ * the decades of a 20 Hz to 20 kHz log ruler, the sum of the bands and the
+ * cuts as one line, and a square for each band at its frequency and gain.
+ */
+export function plot(bands: readonly PlotBand[], cuts: PlotCuts, width: number, height: number, range = PLOT_RANGE): PlotDrawing {
+  const w = Math.max(0, width);
+  const h = Math.max(0, height);
+  const Y = (db: number) => plotY(db, h, range);
+  const half = range / 2;
+  const rows = [-range, -half, 0, half, range].map((db) => ({ db, y: Math.round(Y(db)) + (db === -range ? -0.5 : 0.5) }));
+  const columns = [20, 100, 1000, 10000, 20000].map((hz) => ({ hz, x: Math.round(plotShare(hz) * w) + (hz === 20000 ? -0.5 : 0.5) }));
+  const pts: string[] = [];
+  const n = Math.max(1, Math.round(w / 2));
+  for (let i = 0; i <= n; i++) {
+    const x = (w * i) / n;
+    pts.push(`${i ? "L" : "M"}${x.toFixed(1)} ${Y(plotGain(bands, cuts, plotHz(i / n))).toFixed(1)}`);
+  }
+  const curve = w ? pts.join(" ") : "";
+  const zero = Y(0).toFixed(1);
+  const wash = w ? `${curve} L${w.toFixed(1)} ${zero} L0.0 ${zero} Z` : "";
+  const handles = bands.map((b) => ({ x: plotShare(b.hz) * w, y: Y(b.db) }));
+  return { width: w, height: h, rows, columns, curve, wash, handles };
+}
+
+/** A frequency as the plot says it: "85 Hz", "420 Hz", "4.2 kHz", "12 kHz". */
+export function hzText(hz: number): string {
+  if (!(hz > 0)) return "off";
+  if (hz < 1000) return `${Math.round(hz)} Hz`;
+  const k = hz / 1000;
+  return `${k < 10 ? k.toFixed(1).replace(/\.0$/, "") : Math.round(k)} kHz`;
+}
+
+/** A band's Q after a turn of the wheel (or a pinch): wider down, narrower up, 0.1 to 10. */
+export const qStep = (q: number, deltaY: number) => Math.min(10, Math.max(0.1, q * Math.exp(-deltaY / 400)));
+
+// ---------------------------------------------------------------- gain reduction
+
+/** How much a compressor holds back, as the share of its line drawn from the right (0 dB: none, `range` dB: all). */
+export const reductionShare = (db: number, range = 12) => (Number.isFinite(db) ? Math.min(1, Math.max(0, -db / range)) : 0);
+
+/** A reduction as the meter says it: "0.0 dB", "−3.1 dB". */
+export const reductionText = (db: number) => {
+  const r = Number.isFinite(db) ? Math.min(0, db) : 0;
+  return `${r <= -0.05 ? "−" : ""}${Math.abs(r).toFixed(1)} dB`;
+};
+
+/**
+ * The reduction shown, eased: it falls at once (a compressor that bites is
+ * seen biting) and comes back slowly, `release` ms to settle, so the eye can
+ * follow it.
+ */
+export const reductionEase = (shown: number, db: number, dt: number, release = 300) => (db <= shown ? db : ease(shown, db, dt, release));

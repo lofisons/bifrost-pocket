@@ -1,7 +1,7 @@
 // The door to the engine: an AudioWorklet running the WebAssembly module.
 // `call` sends one action and resolves with its answer.
 
-import type { Action, Project, Status } from "./api";
+import type { Action, MixPlan, Project, Status } from "./api";
 import { zipParts } from "./zip";
 
 const enc = new TextEncoder();
@@ -105,6 +105,30 @@ export function render(json: string, what: number[]): Promise<(Uint8Array | null
       err(e.message);
     };
     worker.postMessage({ wasm, json: enc.encode(json), sampleRate: 44100, what });
+  });
+}
+
+/**
+ * Mix a project file off the audio path (*mix it*): its own copy of the
+ * engine bounces each track and the song, a step at a time, and answers the
+ * plan. `progress` hears how far it is, 0..1. The song keeps playing.
+ */
+export function mixPlan(json: string, progress: (done: number) => void): Promise<MixPlan> {
+  return new Promise((ok, err) => {
+    if (!wasm) return err("the engine is not loaded");
+    const worker = new Worker(asset("render-worker.js"));
+    worker.onmessage = (e) => {
+      const d = e.data as { progress?: number; plan?: string; error?: string };
+      if (d.progress !== undefined) return progress(d.progress);
+      worker.terminate();
+      if (d.error) err(d.error);
+      else ok(JSON.parse(d.plan ?? "null") as MixPlan);
+    };
+    worker.onerror = (e) => {
+      worker.terminate();
+      err(e.message);
+    };
+    worker.postMessage({ wasm, json: enc.encode(json), sampleRate: 44100, mix: true });
   });
 }
 

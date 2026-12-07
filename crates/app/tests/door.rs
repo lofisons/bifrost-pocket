@@ -122,5 +122,5 @@ fn adding_moving_bypassing_and_removing_an_effect_are_each_a_step_of_undo_while_
     let p = send(&mut app, json!({ "type": "add_effect", "kind": "tape_echo" })).unwrap();
     assert_eq!(p["master_effects"][0]["kind"], "tape_echo");
     let info = send(&mut app, json!({ "type": "info" })).unwrap();
-    assert_eq!(info["catalog"]["effects"].as_array().map(|a| a.len()), Some(3), "{info}");
+    assert_eq!(info["catalog"]["effects"].as_array().map(|a| a.len()), Some(4), "the three to add and the mix chain: {info}");
 }

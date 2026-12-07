@@ -170,95 +170,212 @@ pub fn render(
     solo: Option<usize>,
     tail_seconds: f32,
 ) -> Vec<f32> {
-    let sr = sample_rate as f32;
-    let (mut engine, mut ep) = Engine::new(sr);
-    let mut send = |engine: &mut Engine, cmd: Command| {
-        let mut cmd = cmd;
-        loop {
-            match ep.commands.push(cmd) {
-                Ok(()) => break,
-                Err(rtrb::PushError::Full(c)) => {
-                    cmd = c;
-                    let mut scratch = [0.0f32; 2];
-                    engine.process(&mut scratch, 2);
+    let mut b = Bounce::new(project, samples, sample_rate, solo, tail_seconds, None);
+    while !b.step(1 << 20) {}
+    b.out
+}
+
+/// A bounce that can be done a piece at a time (`step`), so that whoever
+/// runs it can say how far it is. `render` is one done at once.
+pub struct Bounce {
+    engine: Engine,
+    endpoints: crate::engine::EngineEndpoints,
+    total: usize,
+    done: usize,
+    buf: Vec<f32>,
+    /// The mix as it leaves the master, interleaved stereo.
+    pub out: Vec<f32>,
+    keep: Option<Keep>,
+    kept: crate::engine::Taps,
+}
+
+/// How many frames a bounce of the song is, with `tail_seconds` after it.
+pub fn song_frames(project: &Project, sample_rate: u32, tail_seconds: f32) -> usize {
+    let sr = sample_rate as f64;
+    let samples_per_tick = sr * 60.0 / (project.bpm as f64 * PPQ as f64);
+    let song_ticks = project.song.length_bars() as f64 * project.bar_ticks() as f64;
+    (song_ticks * samples_per_tick).round() as usize + (tail_seconds as f64 * sr) as usize
+}
+
+/// What a bounce keeps besides the mix: each track's sound (when `tracks`)
+/// and the mix before the master's effects, over these stretches of frames
+/// only (in order), one after another.
+#[derive(Clone, Debug)]
+pub struct Keep {
+    pub tracks: bool,
+    pub ranges: Vec<(usize, usize)>,
+}
+
+/// The stretches of a song of `frames` to measure: all of it when it is
+/// short, otherwise pieces of five seconds spread over it, about half a
+/// minute in all (as the mixing engine samples a song).
+pub fn sample_ranges(frames: usize, sr: f32) -> Vec<(usize, usize)> {
+    let budget = (30.0 * sr) as usize;
+    if frames <= budget {
+        return vec![(0, frames)];
+    }
+    let piece = (5.0 * sr) as usize;
+    let count = budget / piece;
+    let stride = frames / count;
+    (0..count).map(|i| (i * stride + (stride - piece) / 2, i * stride + (stride - piece) / 2 + piece)).collect()
+}
+
+impl Bounce {
+    /// Ready to bounce the song (or one track of it, `solo`) and `tail_seconds`
+    /// after it. With `taps`, it also keeps each track's sound and the mix
+    /// before the master's effects (`Engine::taps`).
+    pub fn new(
+        project: &Project,
+        samples: &HashMap<SampleId, Arc<SampleData>>,
+        sample_rate: u32,
+        solo: Option<usize>,
+        tail_seconds: f32,
+        keep: Option<Keep>,
+    ) -> Bounce {
+        let sr = sample_rate as f32;
+        let (mut engine, mut ep) = Engine::new(sr);
+        let mut send = |engine: &mut Engine, cmd: Command| {
+            let mut cmd = cmd;
+            loop {
+                match ep.commands.push(cmd) {
+                    Ok(()) => break,
+                    Err(rtrb::PushError::Full(c)) => {
+                        cmd = c;
+                        let mut scratch = [0.0f32; 2];
+                        engine.process(&mut scratch, 2);
+                    }
                 }
             }
-        }
-    };
-    for (i, t) in project.tracks.iter().enumerate() {
-        send(
-            &mut engine,
-            Command::InsertTrack {
-                index: i,
-                track: Box::new(track_runtime(t, samples, sr)),
-            },
-        );
-        let (mute, solo_flag) = match solo {
-            Some(s) => (s != i, false),
-            None => (t.mute, t.solo),
         };
+        for (i, t) in project.tracks.iter().enumerate() {
+            send(
+                &mut engine,
+                Command::InsertTrack {
+                    index: i,
+                    track: Box::new(track_runtime(t, samples, sr)),
+                },
+            );
+            let (mute, solo_flag) = match solo {
+                Some(s) => (s != i, false),
+                None => (t.mute, t.solo),
+            };
+            send(
+                &mut engine,
+                Command::SetMix {
+                    track: i,
+                    mute,
+                    solo: solo_flag,
+                    pan: t.pan,
+                },
+            );
+        }
+        let mut master = project.master;
+        if solo.is_some() {
+            // stems: keep levels comparable but skip vinyl noise so stems stay clean
+            master.vinyl = 0.0;
+        }
+        send(&mut engine, Command::SetMaster(master));
         send(
             &mut engine,
-            Command::SetMix {
-                track: i,
-                mute,
-                solo: solo_flag,
-                pan: t.pan,
+            Command::SetTempo {
+                bpm: project.bpm,
+                swing: project.swing,
             },
         );
-    }
-    let mut master = project.master;
-    if solo.is_some() {
-        // stems: keep levels comparable but skip vinyl noise so stems stay clean
-        master.vinyl = 0.0;
-    }
-    send(&mut engine, Command::SetMaster(master));
-    send(
-        &mut engine,
-        Command::SetTempo {
-            bpm: project.bpm,
-            swing: project.swing,
-        },
-    );
-    if solo.is_none() && !project.master_effects.is_empty() {
-        let chain = crate::effects::EffectChain::new(&project.master_effects, sr, crate::engine::CHUNK, project.bpm);
+        if solo.is_none() && !project.master_effects.is_empty() {
+            let chain = crate::effects::EffectChain::new(&project.master_effects, sr, crate::engine::CHUNK, project.bpm);
+            send(
+                &mut engine,
+                Command::SetEffects {
+                    target: crate::effects::FxTarget::Master,
+                    chain: Box::new(chain),
+                },
+            );
+        }
         send(
             &mut engine,
-            Command::SetEffects {
-                target: crate::effects::FxTarget::Master,
-                chain: Box::new(chain),
+            Command::SetMeter {
+                bar: project.bar_ticks(),
+                beat: project.meter.beat_ticks(),
             },
         );
-    }
-    send(
-        &mut engine,
-        Command::SetMeter {
-            bar: project.bar_ticks(),
-            beat: project.meter.beat_ticks(),
-        },
-    );
-    send(
-        &mut engine,
-        Command::SetSong(Box::new(song_runtime(project))),
-    );
-    send(&mut engine, Command::SetSongMode(true));
-    send(&mut engine, Command::Seek { tick: 0.0 });
-    send(&mut engine, Command::Play);
+        send(
+            &mut engine,
+            Command::SetSong(Box::new(song_runtime(project))),
+        );
+        send(&mut engine, Command::SetSongMode(true));
+        send(&mut engine, Command::Seek { tick: 0.0 });
+        send(&mut engine, Command::Play);
 
-    let samples_per_tick = sr as f64 * 60.0 / (project.bpm as f64 * PPQ as f64);
-    let song_ticks = project.song.length_bars() as f64 * project.bar_ticks() as f64;
-    let total = (song_ticks * samples_per_tick).round() as usize + (tail_seconds * sr) as usize;
-    let mut out = Vec::with_capacity(total * 2);
-    let mut buf = vec![0.0f32; 2 * 512];
-    let mut done = 0;
-    while done < total {
-        let n = (total - done).min(512);
-        engine.process(&mut buf[..n * 2], 2);
-        out.extend_from_slice(&buf[..n * 2]);
-        done += n;
-        while ep.garbage.pop().is_ok() {}
+        let total = song_frames(project, sample_rate, tail_seconds);
+        let mut kept = crate::engine::Taps::default();
+        if let Some(k) = &keep {
+            let size: usize = k.ranges.iter().map(|(a, b)| b.saturating_sub(*a)).sum::<usize>() * 2;
+            let tracks = if k.tracks { project.tracks.len() } else { 0 };
+            engine.taps = Some(Box::new(crate::engine::Taps {
+                tracks: (0..tracks).map(|_| Vec::with_capacity(1024)).collect(),
+                master: Vec::with_capacity(1024),
+            }));
+            kept.tracks = (0..tracks).map(|_| Vec::with_capacity(size)).collect();
+            kept.master = Vec::with_capacity(size);
+        }
+        // the mix itself is kept only when nothing else is asked for
+        let out = if keep.is_some() { Vec::new() } else { Vec::with_capacity(total * 2) };
+        Bounce { engine, endpoints: ep, total, done: 0, buf: vec![0.0f32; 2 * 512], out, keep, kept }
     }
-    out
+
+    /// Bounce up to `frames` more; true once the whole song is done.
+    pub fn step(&mut self, frames: usize) -> bool {
+        let until = (self.done + frames).min(self.total);
+        while self.done < until {
+            let n = (until - self.done).min(512);
+            self.engine.process(&mut self.buf[..n * 2], 2);
+            match (&self.keep, self.engine.taps.as_deref_mut()) {
+                (Some(keep), Some(taps)) => {
+                    let (from, to) = (self.done, self.done + n);
+                    for (a, b) in &keep.ranges {
+                        let (a, b) = ((*a).max(from), (*b).min(to));
+                        if a >= b {
+                            continue;
+                        }
+                        let (i, j) = ((a - from) * 2, (b - from) * 2);
+                        for (k, t) in taps.tracks.iter().enumerate() {
+                            self.kept.tracks[k].extend_from_slice(&t[i..j]);
+                        }
+                        self.kept.master.extend_from_slice(&taps.master[i..j]);
+                    }
+                    for t in taps.tracks.iter_mut() {
+                        t.clear();
+                    }
+                    taps.master.clear();
+                }
+                _ => self.out.extend_from_slice(&self.buf[..n * 2]),
+            }
+            self.done += n;
+            while self.endpoints.garbage.pop().is_ok() {}
+        }
+        self.done >= self.total
+    }
+
+    /// How far it is, 0 to 1.
+    pub fn progress(&self) -> f32 {
+        if self.total == 0 {
+            1.0
+        } else {
+            self.done as f32 / self.total as f32
+        }
+    }
+
+    /// How many frames the whole bounce is.
+    pub fn frames(&self) -> usize {
+        self.total
+    }
+
+    /// What it kept (with `keep`): each track's sound and the mix before
+    /// the master's effects, over the stretches asked for.
+    pub fn kept(&mut self) -> crate::engine::Taps {
+        std::mem::take(&mut self.kept)
+    }
 }
 
 pub fn write_wav(path: &Path, interleaved: &[f32], sample_rate: u32) -> Result<(), String> {
