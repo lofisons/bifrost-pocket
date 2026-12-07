@@ -251,3 +251,22 @@ export function clock(seconds: number): string {
 export function position(bar: number, beat: number, seconds: number): { at: string; time: string } {
   return { at: `${Math.max(0, bar) + 1}.${Math.max(0, beat) + 1}`, time: clock(seconds) };
 }
+
+/**
+ * Where a row of a chain lands when dragged by `dy` pixels from `from`, rows
+ * `row` high, `count` of them: the nearest place, never past either end.
+ */
+export function chainDrop(from: number, dy: number, row: number, count: number): number {
+  if (count < 1 || row <= 0) return 0;
+  return Math.min(count - 1, Math.max(0, from + Math.round(dy / row)));
+}
+
+/**
+ * An effect's state in a few words, from its values: the ones that say the
+ * most, in order, joined by " · " (e.g. "+7 st · smooth", "1/8. · ping pong").
+ * `off` when bypassed.
+ */
+export function deviceState(parts: (string | false | null | undefined)[], on = true, off = "bypassed"): string {
+  if (!on) return off;
+  return parts.filter((p): p is string => !!p).join(" · ");
+}

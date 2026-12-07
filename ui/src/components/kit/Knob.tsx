@@ -20,12 +20,14 @@ export type KnobProps = {
   showValue?: boolean;
   format?: (v: number) => string;
   range?: [number, number];
+  /** The step of an arrow key, in `range`'s units (1 for a choice or a whole number). */
+  step?: number;
   onchange: (v: number) => void;
   onstart?: () => void;
   onend?: () => void;
 };
 
-function Knob({ value, label, name, size = 44, reset, bipolar = false, showValue = false, format, range = [0, 100], onchange, onstart = () => {}, onend = () => {} }: KnobProps) {
+function Knob({ value, label, name, size = 44, reset, bipolar = false, showValue = false, format, range = [0, 100], step, onchange, onstart = () => {}, onend = () => {} }: KnobProps) {
   const [lo, hi] = range;
   const toUnit = (v: number) => lo + v * (hi - lo);
   const fromUnit = (u: number) => Math.min(1, Math.max(0, (u - lo) / (hi - lo)));
@@ -36,6 +38,7 @@ function Knob({ value, label, name, size = 44, reset, bipolar = false, showValue
         value={toUnit(value)}
         min={lo}
         max={hi}
+        step={step}
         defaultValue={reset === undefined ? undefined : toUnit(reset)}
         anchor={bipolar ? toUnit(0.5) : undefined}
         label={label}

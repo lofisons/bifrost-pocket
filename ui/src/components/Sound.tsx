@@ -10,6 +10,7 @@ import "./Sound.css";
 import Toggle from "./kit/Toggle";
 import List from "./kit/List";
 import Tabs from "./kit/Tabs";
+import Effects from "./Effects";
 import { Input, Led } from "./lofisounds/react/ui";
 import { Button } from "./kit/Button";
 
@@ -258,6 +259,8 @@ export default function Sound() {
           />
         ))}
       </div>
+
+      <Effects track={app.track} />
 
       <div className="tools">
         <Input

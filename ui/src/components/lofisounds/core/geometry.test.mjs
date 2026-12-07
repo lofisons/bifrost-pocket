@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
 import { dbTaper, dbText, knob, knobSize, keyboard, levelMarks, levelShare, tuning, SWEEP, START } from "./geometry.ts";
 import { ICONS, TUNING_FORK } from "./icons.ts";
+import { chainDrop, deviceState } from "./geometry.ts";
 
 test("a knob has eleven ticks, three of them long, around its ring", () => {
   const k = knob(44, 0.5);
@@ -184,4 +185,20 @@ test("a clock and a position", () => {
   assert.equal(clock(3725), "1:02:05");
   assert.equal(clock(-3), "0:00");
   assert.deepEqual(position(1, 3, 103), { at: "2.4", time: "1:43" });
+});
+
+test("a dragged row of a chain lands on the nearest place, inside the chain", () => {
+  assert.equal(chainDrop(0, 0, 44, 3), 0);
+  assert.equal(chainDrop(0, 21, 44, 3), 0, "under half a row stays");
+  assert.equal(chainDrop(0, 23, 44, 3), 1);
+  assert.equal(chainDrop(0, 500, 44, 3), 2, "never past the end");
+  assert.equal(chainDrop(2, -500, 44, 3), 0, "never before the start");
+  assert.equal(chainDrop(1, -44, 44, 3), 0);
+  assert.equal(chainDrop(0, 10, 44, 0), 0);
+});
+
+test("a device says its state in a few words, or that it is bypassed", () => {
+  assert.equal(deviceState(["1/8.", false, "ping pong"]), "1/8. · ping pong");
+  assert.equal(deviceState(["+7 st"], false), "bypassed");
+  assert.equal(deviceState([], true), "");
 });

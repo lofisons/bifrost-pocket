@@ -498,7 +498,7 @@ dependencies = [
 
 [[package]]
 name = "mjolnir-app"
-version = "0.8.0"
+version = "1.0.0"
 dependencies = [
  "base64",
  "freya-engine",
@@ -510,7 +510,7 @@ dependencies = [
 
 [[package]]
 name = "mjolnir-bench"
-version = "0.8.0"
+version = "1.0.0"
 dependencies = [
  "mjolnir-sounds",
  "valkyria-engine",
@@ -518,7 +518,7 @@ dependencies = [
 
 [[package]]
 name = "mjolnir-engine"
-version = "0.8.0"
+version = "1.0.0"
 dependencies = [
  "base64",
  "cpal",
@@ -539,11 +539,11 @@ dependencies = [
 
 [[package]]
 name = "mjolnir-lf"
-version = "0.8.0"
+version = "1.0.0"
 
 [[package]]
 name = "mjolnir-sounds"
-version = "0.8.0"
+version = "1.0.0"
 dependencies = [
  "hound",
  "serde",
@@ -552,7 +552,7 @@ dependencies = [
 
 [[package]]
 name = "mjolnir-web"
-version = "0.8.0"
+version = "1.0.0"
 dependencies = [
  "mjolnir-app",
  "mjolnir-engine",

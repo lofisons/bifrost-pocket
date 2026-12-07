@@ -1,0 +1,10 @@
+/* Effects' own styles, scoped to what it draws: from its elements marked
+   data-s="Effects" down to the next part's. */
+@scope ([data-s="Effects"]) to ([data-s]) {
+    :is(:scope, :scope *):is(.effects) {
+      display: flex;
+      flex-direction: column;
+      gap: var(--s4);
+      min-width: 0;
+    }
+}

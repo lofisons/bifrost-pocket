@@ -129,4 +129,12 @@
         grid-template-areas: "name name" "fade fade" "knobs knobs";
       }
     }
+    /* the shared echo and the master's effects, under the master */
+    :is(:scope, :scope *):is(.masterfx) {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+      gap: var(--s6);
+      padding: var(--s4) 0;
+      border-bottom: 1px solid var(--line);
+    }
 }

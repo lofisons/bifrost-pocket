@@ -96,12 +96,23 @@ function adopt(reply: unknown): void {
   }
 }
 
+// Every call to the engine, counted: an answer that comes back after a later
+// call was sent (a knob's live change right after its checkpoint) is older
+// than what is on screen, so the screen asks for the project as it is now.
+let sent = 0;
+
 /** Run an action; the project on screen follows the engine's answer. */
 export async function act<T = unknown>(action: Action): Promise<T | undefined> {
   engine.wake();
   try {
+    const mine = ++sent;
     const reply = await engine.call<T>(action);
-    adopt(reply);
+    if (sent === mine) adopt(reply);
+    else if (reply && typeof reply === "object" && ("tracks" in reply || "project" in reply)) {
+      const now = ++sent;
+      const fresh = await engine.call<Project>({ type: "get_project" });
+      if (sent === now) adopt(fresh);
+    }
     app.note = "";
     return reply;
   } catch (e) {
@@ -159,6 +170,7 @@ export function tapTempo(): void {
 
 /** A gesture that needs no answer: a pad, a knob while it turns. */
 export function live(action: Action): void {
+  sent++;
   engine.wake();
   engine.call(action).catch((e) => (app.note = String(e)));
 }

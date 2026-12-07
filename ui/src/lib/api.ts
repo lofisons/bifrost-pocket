@@ -93,6 +93,31 @@ export interface Track {
   parts?: number[];
   /** The track's colour as a hue (a band of bands.ts); missing on a track from before the bands. */
   hue?: number | null;
+  /** Its effects, in the order the sound goes through them (missing: none). */
+  effects?: Effect[];
+}
+export type EffectId = "pitch_shift" | "tape_echo" | "lo_fi";
+/** An effect on a track or the master: its kind, on or bypassed, its values in the unit's own units. */
+export interface Effect {
+  kind: EffectId;
+  on: boolean;
+  values: number[];
+}
+/** One of an effect's values, as the engine describes it. */
+export interface EffectParam {
+  name: string;
+  min: number;
+  max: number;
+  default: number;
+  kind: "amount" | "choice" | "whole" | "plain" | "switch";
+  unit: string;
+  choices: string[];
+}
+export interface EffectSpec {
+  id: EffectId;
+  params: EffectParam[];
+  /** It delays the sound (the other tracks wait for it). */
+  latency: boolean;
 }
 export interface Scene {
   name: string;
@@ -113,6 +138,22 @@ export interface Master {
   space: number;
   /** How much the rest makes room for the kick. */
   pump: number;
+  /** The rest of the lo-fi unit the master ends in: fewer bits, fewer samples, the stereo width (half: as it came). */
+  crush?: number;
+  age?: number;
+  width?: number;
+  /** The tape echo every track sends to. */
+  echo?: Echo;
+}
+/** The shared tape echo: a time in ms, or a note value (sync, 0 is free), feedback, tone, wobble, drive, ping pong. */
+export interface Echo {
+  time: number;
+  sync: number;
+  feedback: number;
+  tone: number;
+  wobble: number;
+  drive: number;
+  ping: boolean;
 }
 export interface Project {
   session?: { path: string | null; dirty: boolean };
@@ -124,6 +165,8 @@ export interface Project {
   scenes: Scene[];
   song: { clips: SongClip[]; looping: boolean; fade_in: number; fade_out: number };
   master: Master;
+  /** The master's effects, before its lo-fi and limiter. */
+  master_effects?: Effect[];
   record: { notes: boolean; automation: boolean; quantize: boolean; song: boolean };
   view: { song_mode: boolean; start_bar: number };
   /** Always sent by the engine; older test fixtures may leave it out (4/4). */
@@ -195,6 +238,8 @@ export interface Info {
     macros: { id: MacroParam; label: string }[];
     meters?: Meter[];
     synth_params?: ParamSpec[];
+    effects?: EffectSpec[];
+    max_effects?: number;
     macro_params?: ParamSpec[];
     macro_sounds?: (Option_ & { patch: Record<string, number> })[];
     punch?: string[];
@@ -234,6 +279,10 @@ export type Action =
   | { type: "parts"; track: number }
   | { type: "set_part"; track: number; part: number; level: number }
   | { type: "set_master"; master: Master }
+  | { type: "add_effect"; track: number | null; kind: EffectId }
+  | { type: "set_effect"; track: number | null; index: number; param?: number; value?: number; on?: boolean }
+  | { type: "move_effect"; track: number | null; from: number; to: number }
+  | { type: "remove_effect"; track: number | null; index: number }
   | { type: "set_song_mode"; on: boolean }
   | { type: "set_groove_mode"; on: boolean }
   | { type: "seek"; bar: number }
@@ -325,6 +374,10 @@ const ACTION_SET: Record<Action["type"], true> = {
   parts: true,
   set_part: true,
   set_master: true,
+  add_effect: true,
+  set_effect: true,
+  move_effect: true,
+  remove_effect: true,
   set_song_mode: true,
   set_groove_mode: true,
   seek: true,

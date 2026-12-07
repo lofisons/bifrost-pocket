@@ -41,7 +41,7 @@ and their core in the tree · 06b every part named, tests by name, toggles,
 sheets, lists and keys on ui-sdk, undo says what it undid, Escape cancels a
 drag · 23 a hint for every part (hover, and hint mode for touch) and the nine
 words · 07b the transport and the readouts from lofisounds, pictures at five
-widths and of both sheets.
+widths and of both sheets · lofisounds 1.1's interface parts in place of the app's own · 13 pitch shift, tape echo and lo-fi, on a track and the master (lofisounds' `Device` and `Chain`).
 
 ## Started, not finished
 
@@ -57,8 +57,7 @@ widths and of both sheets.
 |---|---|---|
 | [11 four knobs](../mjolnir-0.5.0/issues/11-sound-knobs.md) | 10 | The XY pad is a lofisounds proposal: draw it there first. |
 | [12 sampler](../mjolnir-0.5.0/issues/12-sampler.md) | 07a | The waveform with handles is a lofisounds proposal. |
-| [13 effects](../mjolnir-0.5.0/issues/13-effects.md) | — | The device panel and the effect chain are lofisounds proposals. |
-| [15 mix it](../mjolnir-0.5.0/issues/15-mix-it.md) | 13 | The plot (EQ curve) is a lofisounds proposal. |
+| [15 mix it](../mjolnir-0.5.0/issues/15-mix-it.md) | — | The plot (EQ curve) is a lofisounds proposal. |
 | [16 compare](../mjolnir-0.5.0/issues/16-compare.md) | 15 | |
 | [19 `.lf` as the project](../mjolnir-0.5.0/issues/19-model-takes-lf-shape.md) | 10, 12, 13 | The container is done (18); the model's reshaping is the release's biggest risk. |
 | [20 Bifrost's projects](../mjolnir-0.5.0/issues/20-play-what-bifrost-made.md) | 19 | Fixtures written by Bifrost's own `lf.ts` are in `tests/fixtures/lf/`. |

@@ -12,6 +12,8 @@ export { Tuner, type TunerProps } from "./Tuner";
 export { Scope, type ScopeProps } from "./Scope";
 export { Transport, type TransportProps } from "./Transport";
 export { Readout, type ReadoutProps } from "./Readout";
+export { Device, type DeviceProps } from "./Device";
+export { Chain, type ChainProps, type ChainItem } from "./Chain";
 export {
   dbTaper,
   dbText,
@@ -40,6 +42,8 @@ export {
   transportLeds,
   clock,
   position,
+  chainDrop,
+  deviceState,
   type Led,
 } from "../core/geometry";
 export { ICONS, TUNING_FORK, type IconName } from "../core/icons";
