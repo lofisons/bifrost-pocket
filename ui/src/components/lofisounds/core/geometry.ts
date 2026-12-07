@@ -270,3 +270,153 @@ export function deviceState(parts: (string | false | null | undefined)[], on = t
   if (!on) return off;
   return parts.filter((p): p is string => !!p).join(" · ");
 }
+
+// ---------------------------------------------------------------- waveform
+
+/** Where a waveform's handles and hits are, each a place in the sound (0..1). */
+export type WaveMarks = { start: number; end: number; loop?: number | null; hits?: readonly number[] };
+
+/** How far in from each side a waveform is drawn (a handle's square stays inside). */
+export const WAVE_PAD = 16;
+
+const unit = (f: number) => (Number.isFinite(f) ? Math.min(1, Math.max(0, f)) : 0);
+
+/** A place in the sound (0..1) as x across a drawing `width` wide. */
+export const waveX = (f: number, width: number, pad = WAVE_PAD) => pad + unit(f) * Math.max(0, width - 2 * pad);
+
+/** The place in the sound (0..1) under `x`. */
+export const waveAt = (x: number, width: number, pad = WAVE_PAD) => (width > 2 * pad ? unit((x - pad) / (width - 2 * pad)) : 0);
+
+/**
+ * The peaks of a sound for drawing: the loudest sample (as 0..1) of each of
+ * `columns` equal stretches. A sound shorter than the columns keeps its own length.
+ */
+export function wavePeaks(samples: ArrayLike<number>, columns: number): number[] {
+  const n = samples.length;
+  const cols = Math.max(0, Math.min(Math.floor(columns), n));
+  const out: number[] = new Array(cols).fill(0);
+  for (let c = 0; c < cols; c++) {
+    const a = Math.floor((c * n) / cols);
+    const b = Math.max(a + 1, Math.floor(((c + 1) * n) / cols));
+    let m = 0;
+    for (let i = a; i < b; i++) m = Math.max(m, Math.abs(samples[i]));
+    out[c] = Math.min(1, m);
+  }
+  return out;
+}
+
+/**
+ * The outline of the sound from `a` to `b` (places 0..1), as a closed SVG
+ * path: the peaks above the zero line `mid` and mirrored under it, `amp` px
+ * for a full peak, from x `x0` to `x1`, one point every `every` px at most.
+ * Empty when the stretch is empty.
+ */
+export function waveShape(peaks: ArrayLike<number>, a: number, b: number, x0: number, x1: number, mid: number, amp: number, every = 2): string {
+  const n = peaks.length;
+  [a, b] = [unit(Math.min(a, b)), unit(Math.max(a, b))];
+  if (!n || b - a <= 0 || x1 <= x0) return "";
+  const cols = Math.max(1, Math.round((x1 - x0) / Math.max(1, every)));
+  const top: string[] = [];
+  const under: string[] = [];
+  for (let c = 0; c <= cols; c++) {
+    // the loudest peak under this column, so nothing is lost when there are more peaks than columns
+    const f0 = a + ((b - a) * Math.max(0, c - 0.5)) / cols;
+    const f1 = a + ((b - a) * Math.min(cols, c + 0.5)) / cols;
+    const i0 = Math.min(n - 1, Math.floor(f0 * n));
+    const i1 = Math.min(n - 1, Math.max(i0, Math.ceil(f1 * n) - 1));
+    let p = 0;
+    for (let i = i0; i <= i1; i++) p = Math.max(p, Math.abs(peaks[i]));
+    const x = (x0 + ((x1 - x0) * c) / cols).toFixed(1);
+    const h = Math.min(1, p) * amp;
+    top.push(`${c ? "L" : "M"}${x} ${(mid - h).toFixed(1)}`);
+    under.push(`L${x} ${(mid + h).toFixed(1)}`);
+  }
+  return `${top.join(" ")} ${under.reverse().join(" ")} Z`;
+}
+
+export type WaveDrawing = {
+  width: number;
+  height: number;
+  /** The zero line, and how far a full peak reaches from it. */
+  mid: number;
+  amp: number;
+  /** The band the shape is drawn in (the corners' readings sit above and below it). */
+  top: number;
+  bottom: number;
+  /** The outline before the start and after the end (in the edge colour), and of what plays (in the thing's colour). */
+  before: string;
+  played: string;
+  after: string;
+  /** The zero line's dots, every 8 px. */
+  zero: number[];
+  /** A dot on the top edge for each hit inside the drawing. */
+  hits: number[];
+  /** Where the start's and the end's lines are, and the loop's when it loops. */
+  start: number;
+  end: number;
+  loop: number | null;
+  /** The loop as a hairline bracket under the shape, from the loop point to the end. */
+  bracket: string;
+};
+
+/**
+ * A recording drawn as the screen is: its peaks over a dotted zero line,
+ * what plays (start to end) apart from the rest, a dot for each hit, the
+ * start's and end's lines and the loop's bracket. Readings go in the corners,
+ * so the shape keeps a band clear above and below it.
+ */
+export function waveform(peaks: ArrayLike<number>, width: number, height: number, marks: WaveMarks, pad = WAVE_PAD): WaveDrawing {
+  const w = Math.max(0, width);
+  const h = Math.max(0, height);
+  const band = Math.min(32, Math.round(h * 0.22));
+  const top = band;
+  const bottom = Math.max(top, h - band - 2);
+  const mid = Math.round((top + bottom) / 2);
+  const amp = Math.max(0, (bottom - top) / 2 - 6);
+  const start = unit(Math.min(marks.start, marks.end));
+  const end = unit(Math.max(marks.start, marks.end));
+  const loop = marks.loop == null ? null : Math.min(end, Math.max(start, unit(marks.loop)));
+  const X = (f: number) => waveX(f, w, pad);
+  const shape = (a: number, b: number) => waveShape(peaks, a, b, X(a), X(b), mid, amp);
+  const zero: number[] = [];
+  for (let x = 0; x < w; x += 8) zero.push(x);
+  const ly = bottom + 1;
+  return {
+    width: w,
+    height: h,
+    mid,
+    amp,
+    top,
+    bottom,
+    before: start > 0 ? shape(0, start) : "",
+    played: shape(start, end),
+    after: end < 1 ? shape(end, 1) : "",
+    zero,
+    hits: (marks.hits ?? []).filter((f) => f >= 0 && f <= 1).map((f) => Math.round(X(f))),
+    start: Math.round(X(start)) + 0.5,
+    end: Math.round(X(end)) + 0.5,
+    loop: loop === null ? null : Math.round(X(loop)) + 0.5,
+    bracket: loop === null ? "" : `M${(Math.round(X(loop)) + 0.5).toFixed(1)} ${ly - 4} V${ly} H${(Math.round(X(end)) + 0.5).toFixed(1)} V${ly - 4}`,
+  };
+}
+
+/**
+ * The handles kept in order when one moves: start before the loop before
+ * the end, at least `gap` apart (places 0..1). The one moved gives way to
+ * the others.
+ */
+export function waveOrder(marks: { start: number; end: number; loop?: number | null }, which: "start" | "end" | "loop", value: number, gap = 0.001): { start: number; end: number; loop: number | null } {
+  const g = Math.max(0, Math.min(0.5, gap));
+  let { start, end } = marks;
+  let loop = marks.loop ?? null;
+  const v = unit(value);
+  if (which === "start") start = Math.min(v, end - g, ...(loop === null ? [] : [loop]));
+  else if (which === "end") end = Math.max(v, start + g, ...(loop === null ? [] : [loop]));
+  else loop = Math.min(end, Math.max(start, v));
+  start = unit(start);
+  end = unit(end);
+  return { start, end, loop: loop === null ? null : Math.min(end, Math.max(start, loop)) };
+}
+
+/** A place in a sound `seconds` long, as the corners say it: "1.204". */
+export const waveTime = (f: number, seconds: number) => (unit(f) * Math.max(0, seconds)).toFixed(3);

@@ -1,7 +1,7 @@
 // What the screen knows: the project as the engine last answered it, the
 // transport, and what the person has selected.
 
-import type { Action, Info, InstrumentSpec, Measure, PadInfo, Pattern, Project, Status, Track } from "./api";
+import type { Action, Info, InstrumentSpec, Measure, PadInfo, Pattern, Project, SampleMode, Status, Track } from "./api";
 import type { Style } from "./styles.ts";
 import { loopNamed } from "./loops/index.ts";
 import { place } from "./loops/place.ts";
@@ -411,14 +411,14 @@ function wavBase64(samples: Float32Array, rate: number): string {
   return btoa(out);
 }
 
-/** Longest recording a sound keeps, and the rate it is kept at. */
-const SAMPLE_SECONDS = 20;
+/** Longest recording a sound keeps (the microphone stops itself there), and the rate it is kept at. */
+export const SAMPLE_SECONDS = 60;
 const SAMPLE_RATE = 32000;
 
 /** Turn decoded audio into a sound on a new track (or on `onTrack`). */
 export async function addSample(
   audio: AudioBuffer,
-  mode: "melodic" | "kit" | "granular",
+  mode: SampleMode,
   name: string,
   onTrack?: number,
 ): Promise<void> {
@@ -443,7 +443,7 @@ export async function addSample(
 }
 
 /** Ask for an audio file and make a sound of it. */
-export async function sampleFromFile(mode: "melodic" | "kit" | "granular", onTrack?: number): Promise<void> {
+export async function sampleFromFile(mode: SampleMode, onTrack?: number): Promise<void> {
   const file = await engine.pickFile("audio/*,.wav,.mp3,.m4a,.ogg,.flac,.aif,.aiff");
   if (!file) return;
   try {
@@ -451,6 +451,35 @@ export async function sampleFromFile(mode: "melodic" | "kit" | "granular", onTra
     await addSample(audio, mode, file.name.replace(/\.[^.]+$/, "").slice(0, 24), onTrack);
   } catch {
     app.note = "that file could not be read as sound → try a WAV or an MP3";
+  }
+}
+
+const unbase64 = (b: string) => Uint8Array.from(atob(b), (c) => c.charCodeAt(0));
+const soundName = (track: number) => (app.project?.tracks[track]?.name ?? "sound").replace(/[^\w\- ]+/g, "").trim().toLowerCase() || "sound";
+
+/** The part of a sampler sound that plays, kept as a WAV file. */
+export async function keepPart(track: number): Promise<void> {
+  try {
+    const { wav } = await engine.call<{ wav: string }>({ type: "sampler_part", track });
+    const name = soundName(track);
+    app.note = (await engine.deliver([{ name: `${name}.wav`, data: unbase64(wav), type: "audio/wav" }], name)) || "";
+  } catch (e) {
+    app.note = String(e);
+  }
+}
+
+/** Every hit of a sampler sound, a WAV file each; several travel as one zip. */
+export async function keepHits(track: number): Promise<void> {
+  try {
+    const { wavs } = await engine.call<{ wavs: string[] }>({ type: "sampler_hits", track });
+    if (!wavs.length) throw "this sound has no hits";
+    const name = soundName(track);
+    const files: engine.OutFile[] = wavs.map((w, i) => ({ name: `${name} ${String(i + 1).padStart(2, "0")}.wav`, data: unbase64(w), type: "audio/wav" }));
+    const bundle: engine.OutFile[] =
+      files.length > 1 ? [{ name: `${name} hits.zip`, data: new Uint8Array(await engine.zip(files).arrayBuffer()), type: "application/zip" }] : files;
+    app.note = (await engine.deliver(bundle, `${name} hits`)) || "";
+  } catch (e) {
+    app.note = String(e);
   }
 }
 

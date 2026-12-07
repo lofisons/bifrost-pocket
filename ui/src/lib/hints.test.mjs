@@ -28,6 +28,7 @@ const named = () => {
     for (const m of s.matchAll(/<(?:Knob|Fader|Toggle|List|Sheet|Menu)\b[^>]*?\bname="([a-z0-9-]+)"/gs)) out.add(m[1]);
     for (const m of s.matchAll(/<List\b[^>]*?\bname="([a-z0-9-]+)"/gs)) out.add(`${m[1]}-item`);
     for (const m of s.matchAll(/<Sheet\b[^>]*?\bname="([a-z0-9-]+)"/gs)) out.add(`${m[1]}-veil`);
+    for (const m of s.matchAll(/<Waveform\b[^>]*?\bname="([a-z0-9-]+)"/gs)) out.add(m[1]).add(`${m[1]}-handle`);
   }
   return out;
 };

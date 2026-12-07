@@ -41,7 +41,7 @@ and their core in the tree · 06b every part named, tests by name, toggles,
 sheets, lists and keys on ui-sdk, undo says what it undid, Escape cancels a
 drag · 23 a hint for every part (hover, and hint mode for touch) and the nine
 words · 07b the transport and the readouts from lofisounds, pictures at five
-widths and of both sheets · lofisounds 1.1's interface parts in place of the app's own · 13 pitch shift, tape echo and lo-fi, on a track and the master (lofisounds' `Device` and `Chain`).
+widths and of both sheets · lofisounds 1.1's interface parts in place of the app's own · 13 pitch shift, tape echo and lo-fi, on a track and the master (lofisounds' `Device` and `Chain`) · 12 the sampler: keys, one shot, hits and grains through the vendored sampler, old sets in it, up to a minute from the microphone, parts and hits kept as files (lofisounds' `Waveform`).
 
 ## Started, not finished
 
@@ -56,10 +56,9 @@ widths and of both sheets · lofisounds 1.1's interface parts in place of the ap
 | Ticket | Blocked by | Note |
 |---|---|---|
 | [11 four knobs](../mjolnir-0.5.0/issues/11-sound-knobs.md) | 10 | The XY pad is a lofisounds proposal: draw it there first. |
-| [12 sampler](../mjolnir-0.5.0/issues/12-sampler.md) | 07a | The waveform with handles is a lofisounds proposal. |
 | [15 mix it](../mjolnir-0.5.0/issues/15-mix-it.md) | — | The plot (EQ curve) is a lofisounds proposal. |
 | [16 compare](../mjolnir-0.5.0/issues/16-compare.md) | 15 | |
-| [19 `.lf` as the project](../mjolnir-0.5.0/issues/19-model-takes-lf-shape.md) | 10, 12, 13 | The container is done (18); the model's reshaping is the release's biggest risk. |
+| [19 `.lf` as the project](../mjolnir-0.5.0/issues/19-model-takes-lf-shape.md) | 10 | The container is done (18); the model's reshaping is the release's biggest risk. |
 | [20 Bifrost's projects](../mjolnir-0.5.0/issues/20-play-what-bifrost-made.md) | 19 | Fixtures written by Bifrost's own `lf.ts` are in `tests/fixtures/lf/`. |
 | [24 lessons](../mjolnir-0.5.0/issues/24-lessons.md) | 22, 11, 15, 29 | The nine words are in `lib/hints.ts`. |
 | [25 desktop shell](../mjolnir-0.5.0/issues/25-desktop-shell.md) | 19 | |

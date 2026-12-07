@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { dbTaper, dbText, knob, knobSize, keyboard, levelMarks, levelShare, tuning, SWEEP, START } from "./geometry.ts";
 import { ICONS, TUNING_FORK } from "./icons.ts";
 import { chainDrop, deviceState } from "./geometry.ts";
+import { waveAt, waveform, waveOrder, wavePeaks, waveShape, waveTime, waveX, WAVE_PAD } from "./geometry.ts";
 
 test("a knob has eleven ticks, three of them long, around its ring", () => {
   const k = knob(44, 0.5);
@@ -201,4 +202,77 @@ test("a device says its state in a few words, or that it is bypassed", () => {
   assert.equal(deviceState(["1/8.", false, "ping pong"]), "1/8. · ping pong");
   assert.equal(deviceState(["+7 st"], false), "bypassed");
   assert.equal(deviceState([], true), "");
+});
+
+test("a waveform's places and x agree, inside its pads", () => {
+  assert.equal(waveX(0, 300), WAVE_PAD);
+  assert.equal(waveX(1, 300), 300 - WAVE_PAD);
+  assert.equal(waveX(0.5, 232, 16), 116);
+  assert.equal(waveX(-3, 300), WAVE_PAD, "never before the start");
+  for (const f of [0, 0.25, 0.731, 1]) assert.ok(Math.abs(waveAt(waveX(f, 300), 300) - f) < 1e-9);
+  assert.equal(waveAt(-50, 300), 0);
+  assert.equal(waveAt(999, 300), 1);
+  assert.equal(waveAt(10, 20), 0, "too narrow to draw: the start");
+});
+
+test("a sound's peaks are the loudest of each stretch, as 0..1", () => {
+  const s = [0, 0.5, -0.9, 0.1, 0, 0, -0.2, 0.3];
+  assert.deepEqual(wavePeaks(s, 4), [0.5, 0.9, 0, 0.3]);
+  assert.deepEqual(wavePeaks([2, -3], 8), [1, 1], "a short sound keeps its length; a peak over full is full");
+  assert.deepEqual(wavePeaks([], 8), []);
+});
+
+test("the shape is the peaks above the zero line and mirrored under it", () => {
+  const d = waveShape([1, 1, 1, 1], 0, 1, 0, 100, 50, 20, 50);
+  // three columns along the top at 30, then back along the bottom at 70
+  assert.equal(d, "M0.0 30.0 L50.0 30.0 L100.0 30.0 L100.0 70.0 L50.0 70.0 L0.0 70.0 Z");
+  assert.equal(waveShape([1, 0], 0.4, 0.4, 0, 10, 5, 5), "", "an empty stretch draws nothing");
+  assert.equal(waveShape([], 0, 1, 0, 10, 5, 5), "");
+  // more peaks than columns: the loudest under each column is kept
+  const spike = new Array(1000).fill(0);
+  spike[503] = 1;
+  assert.match(waveShape(spike, 0, 1, 0, 10, 5, 5, 5), /L5\.0 0\.0/);
+});
+
+test("a waveform marks what plays, its hits, its handles and the loop", () => {
+  const peaks = Array.from({ length: 64 }, (_, i) => (i % 8 === 0 ? 0.9 : 0.2));
+  const d = waveform(peaks, 300, 150, { start: 0.1, end: 0.9, loop: 0.5, hits: [0, 0.25, 0.5, 1.2] });
+  assert.ok(d.top > 0 && d.bottom < 150 && d.top < d.mid && d.mid < d.bottom, "a band kept clear for the corners");
+  assert.equal(d.mid, Math.round((d.top + d.bottom) / 2));
+  assert.notEqual(d.before, "");
+  assert.notEqual(d.played, "");
+  assert.notEqual(d.after, "");
+  assert.deepEqual(d.hits, [16, 83, 150], "a hit outside the sound is not drawn");
+  assert.equal(d.start, Math.round(waveX(0.1, 300)) + 0.5, "a hairline on a whole pixel");
+  assert.equal(d.end, Math.round(waveX(0.9, 300)) + 0.5);
+  assert.equal(d.loop, 150.5);
+  assert.match(d.bracket, /^M150\.5 /);
+  assert.equal(d.zero.length, Math.ceil(300 / 8));
+  const whole = waveform(peaks, 300, 150, { start: 0, end: 1 });
+  assert.equal(whole.before, "", "nothing before the start");
+  assert.equal(whole.after, "");
+  assert.equal(whole.loop, null);
+  assert.equal(whole.bracket, "", "no loop, no bracket");
+  const crossed = waveform(peaks, 300, 150, { start: 0.8, end: 0.2, loop: 0.95 });
+  assert.ok(crossed.start < crossed.end, "start and end are put in order");
+  assert.equal(crossed.loop, crossed.end, "a loop past the end sits on it");
+});
+
+test("a moved handle keeps the order: start, loop, end", () => {
+  const m = { start: 0.2, end: 0.8, loop: 0.5 };
+  assert.deepEqual(waveOrder(m, "start", 0.1), { start: 0.1, end: 0.8, loop: 0.5 });
+  assert.deepEqual(waveOrder(m, "start", 0.7), { start: 0.5, end: 0.8, loop: 0.5 }, "the start stops at the loop");
+  assert.deepEqual(waveOrder(m, "end", 0.3), { start: 0.2, end: 0.5, loop: 0.5 }, "the end stops at the loop");
+  assert.deepEqual(waveOrder(m, "loop", 0.95), { start: 0.2, end: 0.8, loop: 0.8 });
+  assert.deepEqual(waveOrder(m, "loop", 0), { start: 0.2, end: 0.8, loop: 0.2 });
+  const plain = waveOrder({ start: 0.2, end: 0.3 }, "start", 0.9, 0.01);
+  assert.equal(plain.loop, null);
+  assert.ok(Math.abs(plain.start - 0.29) < 1e-9, "at least the gap before the end");
+  assert.equal(waveOrder({ start: 0, end: 0.5 }, "end", 2).end, 1);
+});
+
+test("a place reads as seconds in the corners", () => {
+  assert.equal(waveTime(0.5, 2.5), "1.250");
+  assert.equal(waveTime(0.06054, 1.85), "0.112");
+  assert.equal(waveTime(2, 1), "1.000");
 });

@@ -3,8 +3,10 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { tx } from "../lib/i18n";
 import Knob from "./kit/Knob";
-import { app, act, live, track, setInstrument, selectTrack, sampleFromFile, addSample, engine } from "../lib/app";
-import { MACROS, type InstrumentSpec, type ParamSpec } from "../lib/api";
+import { app, act, live, track, setInstrument, selectTrack, sampleFromFile, addSample, refreshPads, engine, SAMPLE_SECONDS } from "../lib/app";
+import { MACROS, type InstrumentSpec, type ParamSpec, type SamplerMode } from "../lib/api";
+import { modesFor } from "../lib/sampler";
+import Sampler from "./Sampler";
 import { cx } from "../lib/dom";
 import "./Sound.css";
 import Toggle from "./kit/Toggle";
@@ -22,7 +24,6 @@ interface Choice {
   open: boolean;
 }
 const ORDER = ["from the tracks", "synth kits", "chops", "bass", "keys", "pads", "leads", "yours"];
-type Mode = "melodic" | "kit" | "granular";
 const canRecord = typeof navigator !== "undefined" && !!navigator.mediaDevices?.getUserMedia;
 
 export default function Sound() {
@@ -79,12 +80,12 @@ export default function Sound() {
     const i = t?.instrument;
     if (!i) return "";
     if (i.type === "custom_synth" || i.type === "custom_kit" || i.type === "macro") return i.name;
-    if (i.type === "sample_melodic" || i.type === "sample_kit" || (i.type === "granular" && i.sample != null)) return t?.name ?? "sample";
+    if (i.type === "sampler" || i.type === "sample_melodic" || i.type === "sample_kit" || (i.type === "granular" && i.sample != null)) return t?.name ?? "sample";
     return choices[current]?.label ?? i.type;
   })();
   const mine = (() => {
     const i = t?.instrument;
-    return i?.type === "sample_melodic" || i?.type === "sample_kit" || (i?.type === "granular" && i.sample != null);
+    return i?.type === "sampler" || i?.type === "sample_melodic" || i?.type === "sample_kit" || (i?.type === "granular" && i.sample != null);
   })();
   /** Only a synth has parts to open; a recording is what it is. */
   const openable = (choices[current]?.open ?? false) && t?.instrument.type !== "macro";
@@ -105,12 +106,37 @@ export default function Sound() {
   const macroValue = (i: number) => app.status?.tracks[app.track]?.macros[i] ?? t?.macros[i] ?? 0;
   const macroLabel = (id: string) => (catalog?.macros.find((m) => m.id === id)?.label ?? id).toLowerCase();
 
-  // your own sounds: a file, or the microphone
-  const [mode, setMode] = useState<Mode>("melodic");
+  // your own sounds: a file, or the microphone, and how the sampler plays them
+  const sampler = t?.instrument.type === "sampler" ? t.instrument : null;
+  const [chosen, setChosen] = useState<SamplerMode>("keys");
   useEffect(() => {
-    setMode(drums ? "kit" : "melodic");
+    setChosen(drums ? "hits" : "keys");
   }, [drums]);
+  const modes = modesFor(drums);
+  // the sound on the track says how it plays; the choice waits for the next recording
+  const mode: SamplerMode = sampler?.settings.mode ?? (modes.includes(chosen) ? chosen : modes[0]);
+  async function playAs(m: SamplerMode) {
+    setChosen(m);
+    if (!sampler || sampler.settings.mode === m) return;
+    await act({ type: "set_sampler", track: app.track, settings: { ...sampler.settings, mode: m } });
+    await refreshPads();
+  }
   const [taking, setTaking] = useState<{ stop: () => Promise<AudioBuffer> } | null>(null);
+  const [seconds, setSeconds] = useState(0);
+  const keep = useRef<() => void>(() => {});
+  keep.current = () => void recordToggle();
+  useEffect(() => {
+    if (!taking) return;
+    // the microphone stops itself at the longest a recording is kept
+    const began = performance.now();
+    setSeconds(0);
+    const tick = setInterval(() => {
+      const s = (performance.now() - began) / 1000;
+      setSeconds(Math.floor(s));
+      if (s >= SAMPLE_SECONDS) keep.current();
+    }, 250);
+    return () => clearInterval(tick);
+  }, [taking]);
   async function recordToggle() {
     if (taking) {
       const t = taking;
@@ -128,6 +154,7 @@ export default function Sound() {
       app.note = "the microphone is not available here → use a file";
     }
   }
+  const clock = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 
   // the designed sound: its parameters, from the engine's own table
   const specs = (t?.instrument.type === "macro" ? catalog?.macro_params : drums ? catalog?.drum_params : catalog?.synth_params) ?? [];
@@ -203,31 +230,39 @@ export default function Sound() {
         <div className="yours">
           <div className="tools">
             <span className="label">{tx("play it")}</span>
-            {!drums ? (
-              <>
-                <Button data-mjolnir="sample-melodic" aria-pressed={mode === "melodic"} onClick={() => setMode("melodic")}>
-                  {tx("across the keys")}
-                </Button>
-                <Button data-mjolnir="sample-granular" aria-pressed={mode === "granular"} onClick={() => setMode("granular")}>
-                  {tx("as grains")}
-                </Button>
-              </>
-            ) : (
-              <Button data-mjolnir="sample-kit" aria-pressed={mode === "kit"} onClick={() => setMode("kit")}>
-                {tx("sliced on the pads")}
+            {modes.includes("keys") && (
+              <Button data-mjolnir="sample-melodic" aria-pressed={mode === "keys"} onClick={() => void playAs("keys")}>
+                {tx("across the keys")}
+              </Button>
+            )}
+            <Button data-mjolnir="sample-shot" aria-pressed={mode === "one_shot"} onClick={() => void playAs("one_shot")}>
+              {tx("once, to its end")}
+            </Button>
+            <Button data-mjolnir="sample-kit" aria-pressed={mode === "hits"} onClick={() => void playAs("hits")}>
+              {tx("a hit per pad")}
+            </Button>
+            {modes.includes("grains") && (
+              <Button data-mjolnir="sample-granular" aria-pressed={mode === "grains"} onClick={() => void playAs("grains")}>
+                {tx("as grains")}
               </Button>
             )}
           </div>
           <div className="tools">
             <Button data-mjolnir="sample-file" onClick={() => sampleFromFile(mode, app.track)}>{tx("from a file")}</Button>
             {canRecord && (
-              <Button data-mjolnir="sample-record" className="lit" aria-pressed={!!taking} onClick={recordToggle}>
-                <Led signal={taking ? "stop" : "off"} blink={!!taking} />
-                {taking ? tx("stop and keep") : tx("record the microphone")}
-              </Button>
+              <>
+                <Button data-mjolnir="sample-record" className="lit" aria-pressed={!!taking} onClick={recordToggle}>
+                  <Led signal={taking ? "stop" : "off"} blink={!!taking} />
+                  {taking ? `${tx("stop and keep")} · ${clock(seconds)}` : tx("record the microphone")}
+                </Button>
+                <Toggle name="sample-tune" pressed={app.tuning} onPressed={(on) => (app.tuning = on)}>
+                  {tx("tune first")}
+                </Toggle>
+              </>
             )}
           </div>
-          <span className="label">{tx("up to twenty seconds; it replaces this track's sound")}</span>
+          <span className="label">{tx("up to a minute; it replaces this track's sound")}</span>
+          {sampler && <Sampler track={app.track} />}
         </div>
       ) : (
         <List

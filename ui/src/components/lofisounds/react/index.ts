@@ -14,6 +14,7 @@ export { Transport, type TransportProps } from "./Transport";
 export { Readout, type ReadoutProps } from "./Readout";
 export { Device, type DeviceProps } from "./Device";
 export { Chain, type ChainProps, type ChainItem } from "./Chain";
+export { Waveform, type WaveformProps, type WaveHandle, type WaveValue, type WaveDetail } from "./Waveform";
 export {
   dbTaper,
   dbText,
@@ -44,6 +45,16 @@ export {
   position,
   chainDrop,
   deviceState,
+  waveform,
+  wavePeaks,
+  waveShape,
+  waveOrder,
+  waveTime,
+  waveX,
+  waveAt,
+  WAVE_PAD,
+  type WaveMarks,
+  type WaveDrawing,
   type Led,
 } from "../core/geometry";
 export { ICONS, TUNING_FORK, type IconName } from "../core/icons";

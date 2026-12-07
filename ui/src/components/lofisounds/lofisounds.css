@@ -1130,3 +1130,146 @@ button.lofi-readout[aria-expanded="true"] {
   gap: var(--s2, 8px);
   padding-top: var(--s2, 8px);
 }
+
+/* ---------------------------------------------------------------- waveform */
+/* a recording to cut, drawn as the screen is: the peaks over a dotted zero
+   line, what plays in the thing's colour over a wash of it, the rest in the
+   edge colour, hits dotted on the top edge, start and end as ink hairlines
+   with the one square handle at their foot, the loop a bracket under it */
+.lofi-waveform {
+  position: relative;
+  overflow: hidden;
+  min-width: 0;
+  background: var(--ground);
+  border: 1px solid var(--line);
+  font: 400 var(--t) / 18px var(--mono);
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+  user-select: none;
+}
+.lofi-waveform [data-slot="waveform-shape"] {
+  position: absolute;
+  inset: 0;
+  display: block;
+}
+.lofi-waveform .zero {
+  fill: var(--faint);
+}
+.lofi-waveform .rest {
+  fill: none;
+  stroke: var(--edge);
+  stroke-width: 1;
+}
+.lofi-waveform .played {
+  fill: var(--tone-fill, color-mix(in oklab, var(--tone, var(--ink)) 16%, var(--ground)));
+  stroke: var(--tone, var(--ink));
+  stroke-width: 1;
+}
+.lofi-waveform [data-slot="waveform-hit"] {
+  fill: var(--ink);
+}
+.lofi-waveform [data-slot="waveform-loop"] {
+  fill: none;
+  stroke: var(--soft);
+  stroke-width: 1;
+}
+/* the handles: the slider's thumbs, each a 44 px target on the band of the shape */
+.lofi-waveform .handles {
+  position: absolute;
+  inset: 0;
+}
+.lofi-waveform .control {
+  position: absolute;
+  inset-inline: 16px;
+  top: var(--wave-top, 32px);
+  bottom: var(--wave-bottom, 34px);
+  cursor: ew-resize;
+}
+.lofi-waveform[data-disabled] .control {
+  cursor: default;
+}
+.lofi-waveform .track {
+  height: 100%;
+}
+.lofi-waveform .handle {
+  width: 44px;
+  height: 100%;
+  outline: none;
+}
+.lofi-waveform [data-slot="waveform-handle"] {
+  position: absolute;
+  left: calc(50% - 0.5px);
+  top: 4px;
+  bottom: 8px;
+  width: 1px;
+  background: var(--ink);
+  pointer-events: none;
+}
+.lofi-waveform [data-slot="waveform-handle"]::after {
+  content: "";
+  position: absolute;
+  left: -3.5px;
+  bottom: -8px;
+  box-sizing: border-box;
+  width: 8px;
+  height: 8px;
+  border: 1px solid var(--ink);
+  background: var(--ground);
+}
+/* the loop's line is softer: the bracket says what it is */
+.lofi-waveform [data-slot="waveform-handle"][data-handle="loop"] {
+  background: var(--soft);
+}
+.lofi-waveform .handle[data-dragging] [data-slot="waveform-handle"]::after {
+  background: var(--ink);
+}
+.lofi-waveform .handle:has(input:focus-visible) [data-slot="waveform-handle"]::after {
+  outline: 1px solid var(--ink);
+  outline-offset: 2px;
+}
+/* under a finger: the piece of the sound it hides, above it */
+.lofi-waveform [data-slot="waveform-loupe"] {
+  position: absolute;
+  top: 2px;
+  z-index: 3;
+  box-sizing: border-box;
+  border: 1px solid var(--edge);
+  background: var(--ground);
+  pointer-events: none;
+}
+.lofi-waveform [data-slot="waveform-loupe"] line {
+  stroke: var(--ink);
+  stroke-width: 1;
+}
+/* the readings in the corners */
+.lofi-waveform [data-slot="waveform-read"] {
+  position: absolute;
+  display: flex;
+  gap: 6px;
+  align-items: baseline;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.lofi-waveform [data-slot="waveform-read"][data-corner="tl"] {
+  top: 6px;
+  left: 16px;
+  max-width: calc(50% - 16px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.lofi-waveform [data-slot="waveform-read"][data-corner="tr"] {
+  top: 6px;
+  right: 16px;
+}
+.lofi-waveform [data-slot="waveform-read"][data-corner="bl"] {
+  bottom: 6px;
+  left: 16px;
+}
+.lofi-waveform [data-slot="waveform-read"][data-corner="br"] {
+  bottom: 6px;
+  right: 16px;
+}
+.lofi-waveform [data-slot="waveform-read"] .lbl {
+  font: var(--tick);
+  color: var(--soft);
+}

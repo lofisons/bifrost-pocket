@@ -1,6 +1,6 @@
 ---
 name: lofisounds
-description: Picks, installs, wires and draws lofisons' audio parts (lofisounds): knobs with a ring of ticks, hairline faders with their level, the keyboard, the piano roll, the timeline, the tuner, the scope, icons, and the parts proposed next (xy pad, envelope, EQ curve, waveform with handles, spectrum, readouts, effect panels). Use for any request to add, change or style an audio control or display in a lofisons app (Mjolnir, Bifrost and their siblings), to make a sound, a mixer, a sampler or a player with them, or when a project has `components/lofisounds/` or `lofisounds.css`, even if the user does not name lofisounds.
+description: Picks, installs, wires and draws lofisons' audio parts and interface parts (lofisounds): keys, toggles, the square switch, checkbox, radio, fields, select, menus, tabs, tags, tooltips, panels, dialogs, toasts, progress, number boxes, knobs with a ring of ticks, hairline faders with their level, the keyboard, the piano roll, the timeline, the tuner, the scope, icons, and the parts proposed next (xy pad, envelope, EQ curve, spectrum, stereo meter, lanes). Use for any request to add, change or style an audio control or display in a lofisons app (Mjolnir, Bifrost and their siblings), to make a sound, a mixer, a sampler or a player with them, to add or restyle any button, switch, field, menu, tab or dialog in a lofisons app (never with shadcn's components/ui), or when a project has `components/lofisounds/` or `lofisounds.css`, even if the user does not name lofisounds.
 ---
 
 # lofisounds
@@ -29,7 +29,8 @@ the app. Then write the `AGENTS.md` block of `docs/02-agents.md` into the app.
 |---|---|---|
 | `core/geometry.ts` | `knob(size, fraction, anchor)`, `knobSize`, `levelShare(db)`, `levelMarks`, `dbTaper(k)`, `dbText`, `keyboard(low, octaves)`, `blackKey`, `strike`, `rollStep`, `rollNote`, `rulerMarks`, `barBeat`, `padPlace`, `tuning(cents)`, `hertz`, `ease`, `trigger`, `transportLeds`, `clock`, `position` | every number the look is drawn from: tested once, shared by every adapter |
 | `primitives/` | the headless `Knob`, `Fader` parts (`Root`, `Control`, `Thumb`, `Value`…) | pointer and touch, wheel, keys, scales, reset, typed values, ARIA, change vs commit, Escape to let a drag go back |
-| `react/` (React on `@ui-sdk/react`) | `<Knob value onValueChange onValueCommitted label …>`, `<Fader … taper level>`, `<Level source>`, `<Icon name>`, `<Keys>`, `<PianoRoll>`, `<Timeline>`, `<Pads>`, `<StepLanes>`, `<Tuner>`, `<Scope>`, `<Transport>`, `<Readout>` | the joining of the two: a component is small to use and deep inside |
+| `react/` (React on `@ui-sdk/react`) | `<Knob value onValueChange onValueCommitted label …>`, `<Fader … taper level>`, `<Level source>`, `<Icon name>`, `<Keys>`, `<PianoRoll>`, `<Timeline>`, `<Pads>`, `<StepLanes>`, `<Tuner>`, `<Scope>`, `<Transport>`, `<Readout>`, `<Device>`, `<Chain>`, `<Waveform>` | the joining of the two: a component is small to use and deep inside |
+| `react/ui/` + `ui.css` (1.1) | `<Button variant size>`, `<Toggle>`, `<ToggleGroup>`, `<ButtonGroup>`, `<Led signal>`, `<Switch size>`, `<Checkbox>`, `<RadioGroup>`/`<Radio>`, `<Field orientation>` and its parts, `<Input>`, `<InputGroup>`/`<InputAddon>`, `<Textarea>`, `<Select>`/`<SelectTrigger>`/`<SelectItem>`, `<Menu>`/`<MenuItem danger on>`, `<Tabs>`/`<TabsList variant>`/`<TabsTab>`, `<Badge variant>`, `<Kbd>`, `<Tooltip>`, `<Card>` and its parts, `<Separator>`, `<Dialog>`/`<DialogHeader>`/`<DialogFooter>`, `<AlertDialog>`/`confirm`, `<Alert variant>`, `<ToastRegion>`/`toast`, `<Progress>`, `<NumberBox label unit>` | the UI SDK's behaviour (focus, keys, ARIA, popups) drawn in Mjolnir's hand with lyra's sizes; `ui.css` selects on `data-slot`, the names shadcn uses too |
 
 An app copies lofisounds in (`node tools/lofisounds.mjs <checkout>`) and owns
 the copy. It wraps each part once in its own `kit/` (Mjolnir's
@@ -60,6 +61,22 @@ any of them, or on a knob or a fader, goes back where it started on Escape.
 
 | Job | Part | Status |
 |---|---|---|
+| an action | `Button` (`default` outlined, `primary` one to a view, `ghost`, `destructive`, `link`; sizes `sm` 24, 32, `lg` 40, `icon`) | in the library (1.1) |
+| a mode that stays on (click, count-in, snap) | `Toggle` with a `Led` beside its word | in the library (1.1) |
+| one choice of a few (grid 1/8 · 1/16) | `ToggleGroup`, or `TabsList variant="keys"` for faces | in the library (1.1) |
+| a setting that acts at once | `Switch` (square) | in the library (1.1) |
+| a setting that waits for a save; one of a list | `Checkbox`; `RadioGroup` (both square) | in the library (1.1) |
+| a name, a number typed, notes | `Field` + `Input` / `InputGroup` + `InputAddon` / `Textarea` | in the library (1.1) |
+| one of many | `Select` | in the library (1.1) |
+| what can be done with a thing | `Menu` (`MenuItem danger`, `on`) | in the library (1.1) |
+| faces of one place | `Tabs` | in the library (1.1) |
+| a state or a name in small | `Badge`, `Kbd` | in the library (1.1) |
+| a word for an icon | `Tooltip` | in the library (1.1) |
+| a group with a name | `Card` (a plate) | in the library (1.1) |
+| a question, a form over the page | `Dialog`, `AlertDialog` / `confirm` | in the library (1.1) |
+| a message | `Alert`, `toast` | in the library (1.1) |
+| how far a long job is | `Progress` | in the library (1.1) |
+| a number typed or dragged (tempo, swing, bars) | `NumberBox` | in the library (1.1) |
 | a continuous setting (gain, cutoff, mix) | `Knob` | in the library |
 | pan, detune | `Knob` with `anchor` at the middle | in the library |
 | a level set and watched | `Fader` with `taper={dbTaper(k)}` (in dB, unity marked) and `level` | in the library |
@@ -73,14 +90,14 @@ any of them, or on a knob or a fader, goes back where it started on Escape.
 | two settings at once | xy pad | proposed |
 | a shape over time | envelope | proposed |
 | an EQ or filter curve | plot | proposed |
-| a recording to cut | waveform with handles | proposed |
+| a recording to cut | `Waveform` (start, end and loop handles on the UI SDK's slider, hits dotted, readings in the corners, a loupe under a finger) | in the library |
 | how the song's bands sit | spectrum | proposed |
 | numbers on a screen | readout (LCD) · `Readout` | in the library |
 | a number typed or dragged (tempo, swing, bars) | number box | proposed |
 | a master's left and right, a compressor's reduction | stereo meter · gain reduction | proposed |
 | each note's velocity, a setting drawn over time | velocity and automation lanes | proposed |
 | drums by hand and by step | `Pads` · `StepLanes` | in the library |
-| an effect | device panel; a track's effects as a chain | proposed |
+| an effect | device panel · `Device`; a track's effects as a chain · `Chain` | in the library |
 | play, stop, record, loop | transport · `Transport` | in the library |
 
 ## Not here (yet)

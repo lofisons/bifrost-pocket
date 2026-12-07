@@ -1,0 +1,34 @@
+/* Sampler's own styles, scoped to what it draws: from its elements marked
+   data-s="Sampler" down to the next part's. */
+@scope ([data-s="Sampler"]) to ([data-s]) {
+    :is(:scope, :scope *):is(.sampler) {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      min-width: 0;
+    }
+    :is(:scope, :scope *):is(.wait) {
+      height: 120px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 1px solid var(--line);
+    }
+    :is(:scope, :scope *):is(.switches) {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px 16px;
+      min-height: 32px;
+      align-items: center;
+    }
+    :is(:scope, :scope *):is(.knobs) {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(64px, 1fr));
+      gap: 12px 4px;
+    }
+    :is(:scope, :scope *):is(.keeps) {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px 8px;
+    }
+}

@@ -52,9 +52,43 @@ export type InstrumentSpec =
   | { type: "sample_melodic"; sample: number; root: number }
   | { type: "sample_kit"; sample: number; slices: [number, number][] }
   | { type: "granular"; texture: string; sample: number | null }
+  | { type: "sampler"; sample: number; cuts: number[]; settings: SamplerSettings }
   | { type: "custom_synth"; name: string; patch: Record<string, number> }
   | { type: "macro"; name: string; patch: Record<string, number> }
   | { type: "custom_kit"; name: string; pads: Record<string, number>[]; names: string[] };
+
+/** How a new recording plays (the older names still read). */
+export type SampleMode = SamplerMode | "melodic" | "kit" | "granular";
+/** How a sampler sound plays its recording. */
+export type SamplerMode = "keys" | "one_shot" | "hits" | "grains";
+/**
+ * Everything a sampler sound is, but its recording and its hits. Places are
+ * frames of the recording (`end` 0: its end; `loop_start` 0: the start);
+ * times in ms; pitch in semitones, fine in cents; volume 0..1.
+ */
+export interface SamplerSettings {
+  mode: SamplerMode;
+  start: number;
+  end: number;
+  snap: boolean;
+  root: number;
+  loop: boolean;
+  loop_start: number;
+  pitch: number;
+  fine: number;
+  attack: number;
+  release: number;
+  reverse: boolean;
+  normalise: boolean;
+  volume: number;
+}
+/** What the sampler's page draws: the loudest of each stretch, how long, where each hit starts (frames). */
+export interface SamplerView {
+  peaks: number[];
+  frames: number;
+  rate: number;
+  hits: number[];
+}
 
 /** One knob of a designable sound (from the engine's parameter table). */
 export interface ParamSpec {
@@ -324,7 +358,11 @@ export type Action =
   | { type: "add_section"; name?: string }
   | { type: "delete_section"; scene: number }
   | { type: "capture"; track: number; slot?: number }
-  | { type: "add_sample"; wav: string; mode: "melodic" | "kit" | "granular"; track?: number; name?: string }
+  | { type: "add_sample"; wav: string; mode: SampleMode; track?: number; name?: string }
+  | { type: "set_sampler"; track: number; settings: SamplerSettings; free?: boolean; live?: boolean }
+  | { type: "sampler_view"; track: number; columns?: number }
+  | { type: "sampler_part"; track: number }
+  | { type: "sampler_hits"; track: number }
   | { type: "punch"; effect: string; on: boolean }
   | { type: "set_macro"; track: number; param: MacroParam; value: number }
   | { type: "touch"; track: number; param: MacroParam; touching: boolean }
@@ -420,6 +458,10 @@ const ACTION_SET: Record<Action["type"], true> = {
   delete_section: true,
   capture: true,
   add_sample: true,
+  set_sampler: true,
+  sampler_view: true,
+  sampler_part: true,
+  sampler_hits: true,
   punch: true,
   set_macro: true,
   touch: true,

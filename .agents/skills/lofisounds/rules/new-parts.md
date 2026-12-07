@@ -16,8 +16,7 @@
    from "proposed" to "in the library".
 
 The proposals already drawn (showcase, "The parts to draw next") are the
-specification for: xy pad, envelope, plot (EQ curve), waveform with handles,
-spectrum, readout (LCD), number box, stereo meter and gain reduction,
+specification for: xy pad, envelope, plot (EQ curve), spectrum, readout (LCD), number box, stereo meter and gain reduction,
 velocity and automation lanes, pads and step lanes, device panel, effect
 chain, transport. (A needle meter was drawn and dropped: a bar on the
 meter's curve reads faster and the apps already draw one.)
