@@ -70,7 +70,11 @@ public class MainActivity extends Activity {
         s.setMediaPlaybackRequiresUserGesture(false);
         s.setAllowFileAccess(false);
         s.setAllowContentAccess(false);
-        s.setSupportZoom(false);
+        // pinch zoom, as a page allows it; the playing surfaces (pads, keys, the
+        // roll) take every touch themselves (touch-action: none), so a chord there never zooms
+        s.setSupportZoom(true);
+        s.setBuiltInZoomControls(true);
+        s.setDisplayZoomControls(false);
         s.setTextZoom(100);
         web.addJavascriptInterface(new Host(), "PocketHost");
         web.setWebViewClient(new Pages());
