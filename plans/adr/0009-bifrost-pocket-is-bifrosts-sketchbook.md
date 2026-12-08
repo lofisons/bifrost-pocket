@@ -40,7 +40,7 @@ WebView's (`mjolnir.app`), the Android application id and the desktop app id
 settings folder and Documents/Mjolnir when they are the ones there are. Old
 sets (`.mjolnir`, format `mjolnir/1`) still open. In the project file, a
 sound of this app's is still `engine: "mjolnir"`, as Bifrost and Valkyria
-read it. The repository is still `lofisons/mjolnir`.
+read it. The repository is `lofisons/bifrost-pocket` (it was `lofisons/mjolnir`).
 
 Everything else says Pocket: the crates (`pocket-engine`, `pocket-app`,
 `pocket-web`, `pocket-sounds`, `pocket-lf`, `pocket-bench`), `data-pocket`,

@@ -6,7 +6,7 @@
   "description": "An open instrument for sketching beats: pads, steps, loops and a small timeline.",
   "author": "lofisons",
   "license": "MIT",
-  "homepage": "https://github.com/lofisons/mjolnir",
+  "homepage": "https://github.com/lofisons/bifrost-pocket",
   "main": "main.cjs",
   "scripts": {
     "start": "electron .",
@@ -84,6 +84,6 @@
   },
   "repository": {
     "type": "git",
-    "url": "https://github.com/lofisons/mjolnir.git"
+    "url": "https://github.com/lofisons/bifrost-pocket.git"
   }
 }

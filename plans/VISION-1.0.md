@@ -15,7 +15,7 @@ The same text lives in bifrost (`docs/VISION-1.0.md`), Bifrost Pocket
   installed web app and the desktop app (Electron). It saves Bifrost's own
   `.lf` projects and feeds Bifrost: *send to bifrost* puts a sketch in
   Bifrost's projects folder and opens it there. It was named Mjolnir until
-  1.0.0 (its repository still is `lofisons/mjolnir`).
+  1.0.0 (its repository is `lofisons/bifrost-pocket`).
 - **Valkyria** 🪽: the instrument and sound engine. A product of its own (a
   standalone app and a VST 3 plugin for any DAW), and the engine both siblings
   play their sounds with.

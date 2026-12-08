@@ -10,7 +10,7 @@ let asked = 0;
 const server = http.createServer((_req, res) => {
   asked++;
   res.setHeader("content-type", "application/json");
-  res.end(JSON.stringify({ tag_name: tag, html_url: `https://github.com/lofisons/mjolnir/releases/tag/${tag}`, draft: false, prerelease: false }));
+  res.end(JSON.stringify({ tag_name: tag, html_url: `https://github.com/lofisons/bifrost-pocket/releases/tag/${tag}`, draft: false, prerelease: false }));
 });
 
 server.listen(0, "127.0.0.1", () => {
@@ -28,7 +28,7 @@ server.listen(0, "127.0.0.1", () => {
       await ready();
       const shown = await until(`return !!document.querySelector('[data-pocket="update"]')`, 10000);
       const line = await page(`const a = document.querySelector('[data-pocket="update"]'); return a ? { text: a.textContent, href: a.href } : null`);
-      ok("a newer release shows one line with a link to its page", shown && /9\.9\.9/.test(line?.text ?? "") && line?.href === "https://github.com/lofisons/mjolnir/releases/tag/v9.9.9", JSON.stringify(line));
+      ok("a newer release shows one line with a link to its page", shown && /9\.9\.9/.test(line?.text ?? "") && line?.href === "https://github.com/lofisons/bifrost-pocket/releases/tag/v9.9.9", JSON.stringify(line));
       ok("the releases page was asked once, at start", asked === 1, String(asked));
       await wait(500);
       ok("nothing is downloaded", downloads === 0);

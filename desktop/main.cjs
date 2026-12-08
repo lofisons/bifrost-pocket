@@ -141,7 +141,7 @@ function menu() {
       submenu: [
         { label: "How to play", accelerator: "F1", click: () => tell("help") },
         { label: "Look for a newer version", click: () => lookForUpdates(true) },
-        { label: "Bifrost Pocket on GitHub", click: () => shell.openExternal("https://github.com/lofisons/mjolnir") },
+        { label: "Bifrost Pocket on GitHub", click: () => shell.openExternal("https://github.com/lofisons/bifrost-pocket") },
       ],
     },
   ]);

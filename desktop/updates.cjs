@@ -30,7 +30,7 @@ async function latest(current, url = process.env.POCKET_UPDATE_URL || LATEST) {
     const release = await response.json();
     if (!release || typeof release.tag_name !== "string" || release.draft || release.prerelease) return null;
     const version = release.tag_name.replace(/^v/i, "");
-    const page = typeof release.html_url === "string" && /^https:\/\//.test(release.html_url) ? release.html_url : "https://github.com/lofisons/mjolnir/releases/latest";
+    const page = typeof release.html_url === "string" && /^https:\/\//.test(release.html_url) ? release.html_url : "https://github.com/lofisons/bifrost-pocket/releases/latest";
     return { version, current, url: page, newer: newer(version, current) };
   } catch {
     return null;
