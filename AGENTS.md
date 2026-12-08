@@ -4,6 +4,11 @@ Mjolnir is lofisons' portable instrument: a beat and a song made fast, on a phon
 
 Read `CONTRIBUTING.md` (the bar, the layout, the words), `guide/ARCHITECTURE.md` and `GLOSSARY.md` before changing anything.
 
+
+## lofisons 1.0
+
+Before any change, read [`plans/VISION-1.0.md`](plans/VISION-1.0.md): what each of Bifrost, Mjolnir and Valkyria is, the owner's decisions of 2026-12-08 and the constitution (Matt Pocock's skills, the agents' doors, no GitHub Actions, the reference hardware).
+
 ## The plan in hand
 
 `plans/mjolnir-1.0.0/README.md` is the release in hand: what 0.5.0 left (it was worked to 0.5.0b), released as 0.8.0 so that Mjolnir's version moves with the other lofisons apps'. Its tickets are the files of `plans/mjolnir-0.5.0/issues/`, its spec `plans/mjolnir-0.5.0/spec.md` with the three documents beside it. How plans and tickets work here is in `plans/README.md`. Decisions that outlive a release are in `plans/adr/`.

@@ -47,7 +47,7 @@ widths and of both sheets · lofisounds 1.1's interface parts in place of the ap
 
 | Ticket | What is left |
 |---|---|
-| [10 one instrument](../mjolnir-0.5.0/issues/10-one-instrument.md) | **First, a number**: the budget's load on the reference phone (`crates/bench`, `node scripts/bench-wasm.mjs`). Measured so far: 20.3 % of the callback in WebAssembly on a 2.3 GHz server core (desktop budget 15 %, phone 50 %); the cost is in the voices. Then the integration: the instrument on every melodic track, `shelf.json`, old sounds through the instrument, the piano file out of the module (it is 15.6 MB with it). |
+| [10 one instrument](../mjolnir-0.5.0/issues/10-one-instrument.md) | The instrument is copied from Valkyria (`../adr/0008`), not owned. **First, a number**: the budget's load on the reference phone (`crates/bench`, `node scripts/bench-wasm.mjs`). Measured so far: 20.3 % of the callback in WebAssembly on a 2.3 GHz server core (desktop budget 15 %, phone 50 %); the cost is in the voices. Then the integration: the instrument on every melodic track, `shelf.json`, old sounds through the instrument, the piano file out of the module (it is 15.6 MB with it). |
 | [27 MIDI learn](../mjolnir-0.5.0/issues/27-midi-learn.md) | The FM-1's bindings, from the device (the owner's checklist is in the ticket); step lanes learnable once 07 has the sequencer. |
 
 ## Not started
