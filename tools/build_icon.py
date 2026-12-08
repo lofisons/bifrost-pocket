@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Draw every icon Bifrost Pocket's hosts need from one picture: Bifrost's
-crayon rainbow bent into a small arch (tools/icon/icon-art.webp, drawn from
-Bifrost's desktop/build/icon-art.png, the same stripes in the same order:
-Bifrost's bridge, in a pocket), cut to Apple's squircle (tools/icon/make_icon.py,
-the lofisons standard's script, does the cutting).
+own (tools/icon/icon-art.webp is Bifrost's desktop/build/icon-art.png, byte for
+byte in its pixels). Bifrost Pocket wears Bifrost's icon, as the owner decided:
+one family, one mark. It is cut to Apple's squircle by tools/icon/make_icon.py,
+the lofisons standard's script, as Bifrost cuts its own.
 
     python3 tools/build_icon.py
 
@@ -15,9 +15,7 @@ Writes
                    legacy ic_launcher.png at five densities, as the squircle
   site/img/        the site's favicon and the icon at its head
 
-AIR = 0.84. The arch is drawn well inside its paper, so nothing of it
-touches the squircle's curve at 1024, and at 32 and 16 px its stripes still
-read as a rainbow (looked at, both sizes).
+AIR = 1.0: Bifrost's road fills its square, as Bifrost's own icon takes it.
 
 Each size is cut from the art on its own, never shrunk from a bigger icon.
 Needs Pillow and NumPy.
@@ -33,7 +31,7 @@ ROOT = os.path.join(HERE, "..")
 sys.path.insert(0, os.path.join(HERE, "icon"))
 
 ART = os.path.join(HERE, "icon", "icon-art.webp")
-AIR = 0.84
+AIR = 1.0
 # Keep the standard's script as it is: it reads its arguments when imported.
 sys.argv = [sys.argv[0], ART, os.path.join(ROOT, "desktop", "build"), os.path.join(ROOT, "ui", "public", "favicon.ico"), f"--air={AIR}"]
 import make_icon  # noqa: E402

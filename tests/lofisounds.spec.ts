@@ -6,6 +6,9 @@ import { expect, test, type Page } from "@playwright/test";
 const FACES = ["loops", "track", "sound", "timeline", "mix", "set"] as const;
 
 async function audit(page: Page, where: string) {
+  // a dialog or a menu grows in from 0.96 (lofisounds' motion): measure once it has arrived
+  await page.waitForFunction(() => !document.querySelector("[data-starting-style], [data-ending-style]") && document.getAnimations().every((a) => a.playState !== "running"));
+  await page.waitForTimeout(250);
   const found = await page.evaluate(() => {
     const round = [...document.querySelectorAll("*")]
       .filter((e) => parseFloat(getComputedStyle(e).borderTopLeftRadius) > 0 && !e.closest(".lofi-knob,[data-slot=led],[data-slot=knob-thumb]"))

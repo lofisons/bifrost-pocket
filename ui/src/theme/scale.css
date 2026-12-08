@@ -49,7 +49,7 @@
   --row: var(--h);
   --dur-fast: 140ms;
   --dur-base: 220ms;
-  --ease: cubic-bezier(0.2, 0, 0, 1);
+  --ease: cubic-bezier(0.23, 1, 0.32, 1); /* a strong ease-out: it answers at once, then settles (Emil Kowalski) */
   --ease-settle: cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 

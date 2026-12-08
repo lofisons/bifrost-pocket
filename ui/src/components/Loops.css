@@ -109,16 +109,23 @@
       border-color: transparent;
       background: color-mix(in srgb, var(--ink) 3%, transparent);
     }
-    :is(:scope, :scope *):is(.cell:not(.filled):hover),
     :is(:scope, :scope *):is(.cell:not(.filled):focus-visible),
     :is(:scope, :scope *):is(.cell:not(.filled).sel) {
       border-color: var(--line);
+    }
+    /* a hand over it only where there is a hand that hovers: a tap leaves no frame behind */
+    @media (hover: hover) and (pointer: fine) {
+      :is(:scope, :scope *):is(.cell:not(.filled):hover) {
+        border-color: var(--line);
+      }
+      :is(:scope, :scope *):is(.cell:hover .plus) {
+        opacity: 1;
+      }
     }
     :is(:scope, :scope *):is(.cell .plus) {
       color: var(--faint);
       opacity: 0;
     }
-    :is(:scope, :scope *):is(.cell:hover .plus),
     :is(:scope, :scope *):is(.cell.invite .plus),
     :is(:scope, :scope *):is(.cell.sel .plus) {
       opacity: 1;

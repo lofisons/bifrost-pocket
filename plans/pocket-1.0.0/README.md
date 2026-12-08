@@ -53,7 +53,7 @@ widths and of both sheets · lofisounds 1.1's interface parts in place of the ap
 Then, on the rename: **31 send to bifrost** (the set face and File → Send to
 Bifrost on a desktop: into Bifrost's projects folder and opened in Bifrost;
 saved as a `.lf` on a phone or in a browser), the name, the icon (Bifrost's
-rainbow bent into a small arch), Mjolnir's data kept where it was; the FM-1's
+rainbow road, the same icon), Mjolnir's data kept where it was; the FM-1's
 layout removed (27 narrowed, 28 dropped).
 
 ## Started, not finished

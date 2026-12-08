@@ -48,6 +48,7 @@ any of them, or on a knob or a fader, goes back where it started on Escape.
 | 1 · sound | [sound](rules/sound.md): ramps, dB, headroom, the audio clock, live data outside the framework |
 | 2 · access | [access](rules/access.md): names, keyboard, focus, targets for a finger, silent displays |
 | 3 · look | [look](rules/look.md): tokens only, hairlines, `--tone`, square, the anatomy of each part |
+| 3 · motion | [motion](rules/motion.md): what moves and what does not, the ease-out, press, popups from their key, hover only where there is one, less motion |
 | 4 · new parts | [new parts](rules/new-parts.md): how to draw a part lofisounds does not have yet |
 
 ## Workflow

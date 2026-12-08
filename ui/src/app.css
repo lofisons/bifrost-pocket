@@ -46,11 +46,13 @@ h3 {
 /* a face arrives from the side it lives on */
 @keyframes arrive-right {
   from {
+    opacity: 0;
     transform: translateX(16px);
   }
 }
 @keyframes arrive-left {
   from {
+    opacity: 0;
     transform: translateX(-16px);
   }
 }
@@ -66,10 +68,12 @@ h3 {
   color: var(--soft);
 }
 
+/* less motion asked: nothing travels; what changes only fades */
 @media (prefers-reduced-motion: reduce) {
   * {
-    transition: none !important;
+    transition-property: opacity, color, background-color, border-color !important;
     animation: none !important;
+    scale: none !important;
   }
 }
 

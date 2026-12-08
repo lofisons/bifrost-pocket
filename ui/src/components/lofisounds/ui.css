@@ -44,7 +44,7 @@
   cursor: pointer;
   user-select: none;
   -webkit-tap-highlight-color: transparent;
-  transition: background var(--dur-fast, 140ms) var(--ease, ease);
+  transition: background var(--dur-fast, 140ms) var(--ease, ease), scale 160ms var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1));
 }
 [data-slot="button"] svg,
 [data-slot="toggle"] svg,
@@ -62,11 +62,15 @@
   flex: none;
   pointer-events: none;
 }
-:is([data-slot="button"], [data-slot="toggle"], [data-slot="toggle-group-item"], [data-slot="menu-trigger"], [data-slot="dialog-trigger"], [data-slot="alert-dialog-trigger"], [data-slot="dialog-close"], [data-slot="alert-dialog-close"], [data-slot="toast-action"], [data-slot="toast-close"], [data-slot="popover-trigger"]):hover {
-  background: var(--hover);
+@media (hover: hover) and (pointer: fine) {
+  :is([data-slot="button"], [data-slot="toggle"], [data-slot="toggle-group-item"], [data-slot="menu-trigger"], [data-slot="dialog-trigger"], [data-slot="alert-dialog-trigger"], [data-slot="dialog-close"], [data-slot="alert-dialog-close"], [data-slot="toast-action"], [data-slot="toast-close"], [data-slot="popover-trigger"]):hover {
+    background: var(--hover);
+  }
 }
 :is([data-slot="button"], [data-slot="toggle"], [data-slot="toggle-group-item"], [data-slot="menu-trigger"], [data-slot="dialog-trigger"], [data-slot="alert-dialog-trigger"], [data-slot="dialog-close"], [data-slot="alert-dialog-close"], [data-slot="toast-action"], [data-slot="toast-close"], [data-slot="popover-trigger"]):active {
   background: var(--pressed);
+  /* the key gives under the hand: felt, not seen (Emil Kowalski's rule: 0.97, 160ms ease-out) */
+  scale: 0.97;
 }
 /* on, pressed, chosen: inverted, the one that matters reads first */
 [data-slot="button"]:is([aria-pressed="true"], [data-on]),
@@ -76,8 +80,10 @@
   color: var(--primary-foreground);
   border-color: var(--on);
 }
-[data-slot="button"][data-variant="primary"]:hover {
-  background: color-mix(in oklab, var(--on) 86%, var(--ground));
+@media (hover: hover) and (pointer: fine) {
+  [data-slot="button"][data-variant="primary"]:hover {
+    background: color-mix(in oklab, var(--on) 86%, var(--ground));
+  }
 }
 /* quiet: no edge until a pointer is over it */
 [data-slot="button"]:is([data-variant="ghost"], [data-variant="plain"]),
@@ -89,8 +95,10 @@
   color: var(--stop);
   border-color: color-mix(in oklab, var(--stop) 60%, var(--ground));
 }
-[data-slot="button"][data-variant="destructive"]:hover {
-  background: color-mix(in oklab, var(--stop) 10%, transparent);
+@media (hover: hover) and (pointer: fine) {
+  [data-slot="button"][data-variant="destructive"]:hover {
+    background: color-mix(in oklab, var(--stop) 10%, transparent);
+  }
 }
 [data-slot="button"][data-variant="link"] {
   border-color: transparent;
@@ -99,9 +107,11 @@
   text-decoration: underline dotted;
   text-underline-offset: 3px;
 }
-[data-slot="button"][data-variant="link"]:hover {
-  background: none;
-  text-decoration-style: solid;
+@media (hover: hover) and (pointer: fine) {
+  [data-slot="button"][data-variant="link"]:hover {
+    background: none;
+    text-decoration-style: solid;
+  }
 }
 /* sizes: dense (inside a screen, a list), the usual, the big one (a transport) */
 :is([data-slot="button"], [data-slot="toggle"], [data-slot="toggle-group-item"], [data-slot="menu-trigger"], [data-slot="dialog-trigger"], [data-slot="alert-dialog-trigger"], [data-slot="dialog-close"], [data-slot="alert-dialog-close"], [data-slot="toast-action"], [data-slot="toast-close"], [data-slot="popover-trigger"]):is([data-size="sm"], [data-size="xs"], [data-size="dense"]) {
@@ -243,8 +253,10 @@ input[data-slot$="-input"]:is([type="radio"], [type="checkbox"]) {
   position: absolute;
   inset: -12px -8px;
 }
-[data-slot="switch"]:hover {
-  background: var(--hover);
+@media (hover: hover) and (pointer: fine) {
+  [data-slot="switch"]:hover {
+    background: var(--hover);
+  }
 }
 [data-slot="switch-thumb"] {
   display: block;
@@ -310,8 +322,10 @@ input[data-slot$="-input"]:is([type="radio"], [type="checkbox"]) {
   position: absolute;
   inset: -12px;
 }
-:is([data-slot="checkbox"], :is([data-slot="radio-group-item"], [data-slot="radio"])):hover {
-  background: var(--hover);
+@media (hover: hover) and (pointer: fine) {
+  :is([data-slot="checkbox"], :is([data-slot="radio-group-item"], [data-slot="radio"])):hover {
+    background: var(--hover);
+  }
 }
 [data-slot="checkbox"]:is([aria-checked="true"], [aria-checked="mixed"], [data-checked], [data-state="checked"], :checked) {
   background: var(--on);
@@ -400,8 +414,10 @@ input[data-slot$="-input"]:is([type="radio"], [type="checkbox"]) {
   color: var(--faint);
   opacity: 1;
 }
-:is([data-slot="input"], [data-slot="textarea"], [data-slot="select-trigger"]):hover {
-  border-color: color-mix(in oklab, var(--ink) 60%, var(--edge));
+@media (hover: hover) and (pointer: fine) {
+  :is([data-slot="input"], [data-slot="textarea"], [data-slot="select-trigger"]):hover {
+    border-color: color-mix(in oklab, var(--ink) 60%, var(--edge));
+  }
 }
 /* a field being typed in: its edge turns ink, no ring around it */
 :is([data-slot="input"], [data-slot="textarea"], [data-slot="select-trigger"]):is(:focus, :focus-visible),
@@ -642,9 +658,11 @@ input[data-slot$="-input"]:is([type="radio"], [type="checkbox"]) {
 @media (pointer: coarse) {
   :is([data-slot="tabs-trigger"], [data-slot="tabs-tab"]) { height: var(--h-big); }
 }
-:is([data-slot="tabs-trigger"], [data-slot="tabs-tab"]):hover {
-  color: var(--ink);
-  background: var(--hover);
+@media (hover: hover) and (pointer: fine) {
+  :is([data-slot="tabs-trigger"], [data-slot="tabs-tab"]):hover {
+    color: var(--ink);
+    background: var(--hover);
+  }
 }
 :is([data-slot="tabs-trigger"], [data-slot="tabs-tab"]):is([aria-selected="true"], [data-active], [data-selected], [data-state="active"]) {
   color: var(--ink);
@@ -1061,7 +1079,9 @@ kbd {
   font: 400 var(--t-legend) / 1 var(--mono);
   color: var(--faint);
 }
-[data-slot="number-box"]:hover { background: var(--hover); }
+@media (hover: hover) and (pointer: fine) {
+  [data-slot="number-box"]:hover { background: var(--hover); }
+}
 [data-slot="number-box"]:is([data-dragging], :focus-visible) { border-color: var(--ink); }
 [data-slot="number-box"]:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 
@@ -1080,7 +1100,9 @@ kbd {
 @media (pointer: coarse) {
   [data-slot="number-input"][data-number-box] { height: var(--h-big); }
 }
-[data-slot="number-input"][data-number-box]:hover { background: var(--hover); }
+@media (hover: hover) and (pointer: fine) {
+  [data-slot="number-input"][data-number-box]:hover { background: var(--hover); }
+}
 [data-slot="number-input"][data-number-box]:is(:focus-within, [data-scrubbing]) { border-color: var(--ink); }
 [data-number-box] [data-slot="number-input-scrub-area"] {
   display: inline-flex;
@@ -1124,5 +1146,110 @@ kbd {
   [data-slot="led"] {
     transition: none !important;
     animation: none !important;
+  }
+}
+
+/* ---------------------------------------------------------------- motion (1.5) */
+/* Emil Kowalski's rules (skills/emil-design-eng): an ease-out that starts fast, a
+   popup grows from where it was opened and never from nothing, it leaves faster than
+   it came, a tooltip after the first comes at once, and what a key opens (the command
+   palette) opens without motion. The UI SDK marks a popup's first frame
+   [data-starting-style] and its last [data-ending-style]; it waits for the
+   transition before it takes the popup away. Square stays square: only opacity,
+   scale and translate move. */
+:root {
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+/* menus, lists, popovers: from the key that opened them */
+:is([data-slot="dropdown-menu-content"], [data-slot="select-content"], [data-slot="menu-content"], [data-slot="popover-content"], [data-slot="combobox-content"], [data-slot="trigger-menu-content"]) {
+  transform-origin: var(--transform-origin, top);
+  transition: opacity 180ms var(--ease-out), scale 180ms var(--ease-out);
+}
+:is([data-slot="dropdown-menu-content"], [data-slot="select-content"], [data-slot="menu-content"], [data-slot="popover-content"], [data-slot="combobox-content"], [data-slot="trigger-menu-content"]):is([data-starting-style], [data-ending-style]) {
+  opacity: 0;
+  scale: 0.96;
+}
+:is([data-slot="dropdown-menu-content"], [data-slot="select-content"], [data-slot="menu-content"], [data-slot="popover-content"], [data-slot="combobox-content"], [data-slot="trigger-menu-content"])[data-ending-style] {
+  transition-duration: 120ms;
+}
+
+/* the tooltip: quick, and at once when one is already showing */
+[data-slot="tooltip-content"] {
+  transform-origin: var(--transform-origin, bottom);
+  transition: opacity 140ms var(--ease-out), scale 140ms var(--ease-out);
+}
+[data-slot="tooltip-content"]:is([data-starting-style], [data-ending-style]) {
+  opacity: 0;
+  scale: 0.97;
+}
+[data-slot="tooltip-content"]:is([data-instant], [data-ending-style]) {
+  transition-duration: 0ms;
+}
+
+/* a dialog: from its centre, its veil a fade; a sheet rises from its edge */
+:is([data-slot="dialog-content"], [data-slot="alert-dialog-content"]):not([data-command-dialog]) {
+  transition: opacity 220ms var(--ease-out), scale 220ms var(--ease-out), translate 300ms var(--ease-drawer);
+}
+:is([data-slot="dialog-content"], [data-slot="alert-dialog-content"]):not([data-command-dialog], [data-presentation="sheet"]):is([data-starting-style], [data-ending-style]) {
+  opacity: 0;
+  scale: 0.96;
+}
+:is([data-slot="dialog-content"], [data-slot="alert-dialog-content"], [data-slot="sheet-content"])[data-presentation="sheet"]:is([data-starting-style], [data-ending-style]),
+[data-slot="sheet-content"]:is([data-starting-style], [data-ending-style]) {
+  opacity: 0;
+  translate: 0 24px;
+}
+:is([data-slot="dialog-content"], [data-slot="alert-dialog-content"], [data-slot="sheet-content"])[data-ending-style] {
+  transition-duration: 150ms;
+}
+:is([data-slot="dialog-overlay"], [data-slot="dialog-backdrop"], [data-slot="alert-dialog-backdrop"], [data-slot="sheet-overlay"], [data-slot="alert-dialog-overlay"]) {
+  transition: opacity 200ms var(--ease-out);
+}
+:is([data-slot="dialog-overlay"], [data-slot="dialog-backdrop"], [data-slot="alert-dialog-backdrop"], [data-slot="sheet-overlay"], [data-slot="alert-dialog-overlay"]):is([data-starting-style], [data-ending-style]) {
+  opacity: 0;
+}
+/* the command palette is opened by a key, many times a day: it is there at once */
+[data-command-dialog],
+[data-command-dialog] ~ :is([data-slot="dialog-overlay"], [data-slot="dialog-backdrop"]) {
+  transition: none;
+}
+
+/* a toast slides in from its edge and fades away */
+[data-slot="toast"] {
+  transition: opacity 400ms ease, translate 400ms var(--ease-out);
+}
+[data-slot="toast"][data-starting-style] {
+  opacity: 0;
+  translate: 0 12px;
+}
+[data-slot="toast"][data-ending-style] {
+  opacity: 0;
+  transition-duration: 200ms;
+}
+
+/* the switch's thumb travels on the ease-out */
+[data-slot="switch-thumb"] {
+  transition-timing-function: var(--ease-out);
+}
+
+/* numbers that change hold their width */
+:is([data-slot="progress-label"], [data-slot="progress-value"], [data-slot="number-input"], [data-slot="number-input-control"], [data-slot="slider-value"], [data-slot="kbd"], [data-slot="dropdown-menu-shortcut"], [data-slot="menu-shortcut"]) {
+  font-variant-numeric: tabular-nums;
+}
+
+/* less motion asked: what moves only fades */
+@media (prefers-reduced-motion: reduce) {
+  :is([data-slot="button"], [data-slot="toggle"], [data-slot="toggle-group-item"], [data-slot="menu-trigger"], [data-slot="dialog-trigger"], [data-slot="alert-dialog-trigger"], [data-slot="dialog-close"], [data-slot="alert-dialog-close"], [data-slot="toast-action"], [data-slot="toast-close"], [data-slot="popover-trigger"]):active {
+    scale: none;
+  }
+  :is([data-slot="dropdown-menu-content"], [data-slot="select-content"], [data-slot="menu-content"], [data-slot="popover-content"], [data-slot="combobox-content"], [data-slot="trigger-menu-content"], [data-slot="tooltip-content"], [data-slot="dialog-content"], [data-slot="alert-dialog-content"], [data-slot="sheet-content"], [data-slot="toast"]):is([data-starting-style], [data-ending-style]) {
+    scale: none;
+    translate: none;
+  }
+  [data-fold] * {
+    transition-property: opacity, color, background-color, border-color !important;
   }
 }

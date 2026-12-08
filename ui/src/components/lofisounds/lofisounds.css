@@ -896,11 +896,13 @@ button.lofi-readout[aria-expanded="true"] {
   -webkit-tap-highlight-color: transparent;
   transition: background var(--dur-fast, 140ms) var(--ease, ease);
 }
-.lofi-transport > button:hover,
-.lofi-device [data-slot="device-on"]:hover,
-.lofi-chain [data-slot="chain-on"]:hover,
-.lofi-chain [data-slot="chain-remove"]:hover {
-  background: var(--hover);
+@media (hover: hover) and (pointer: fine) {
+  .lofi-transport > button:hover,
+  .lofi-device [data-slot="device-on"]:hover,
+  .lofi-chain [data-slot="chain-on"]:hover,
+  .lofi-chain [data-slot="chain-remove"]:hover {
+    background: var(--hover);
+  }
 }
 .lofi-transport > button:active,
 .lofi-device [data-slot="device-on"]:active,
@@ -1084,8 +1086,10 @@ button.lofi-readout[aria-expanded="true"] {
   border-color: var(--edge);
   color: var(--ink);
 }
-.lofi-chain [data-slot="chain-on"][aria-pressed="true"]:hover {
-  background: var(--hover);
+@media (hover: hover) and (pointer: fine) {
+  .lofi-chain [data-slot="chain-on"][aria-pressed="true"]:hover {
+    background: var(--hover);
+  }
 }
 .lofi-chain [data-slot="chain-remove"] {
   border-color: transparent;
@@ -1106,8 +1110,10 @@ button.lofi-readout[aria-expanded="true"] {
   border-radius: 0;
   cursor: pointer;
 }
-.lofi-chain [data-slot="chain-name"]:hover {
-  background: var(--hover);
+@media (hover: hover) and (pointer: fine) {
+  .lofi-chain [data-slot="chain-name"]:hover {
+    background: var(--hover);
+  }
 }
 .lofi-chain [data-slot="chain-name"][aria-pressed="true"] {
   background: var(--selected);

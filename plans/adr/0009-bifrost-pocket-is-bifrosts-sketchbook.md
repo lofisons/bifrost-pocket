@@ -25,6 +25,11 @@ first, a browser, a desktop), whose sketches are finished in Bifrost.
    that controller moved to a project of its own. Any MIDI controller can
    still be learned (ticket 27); ticket 28 (controllers on Android) is dropped.
 
+5. **Bifrost's icon.** Bifrost Pocket wears Bifrost's icon, the same picture
+   cut the same way (`tools/build_icon.py` from Bifrost's art; the desktop's
+   `icon.png`, `.icns` and `.ico` are Bifrost's files): one family, one mark.
+   The name tells them apart.
+
 ## What keeps the old name
 
 A person who had Mjolnir loses nothing, so what their data is kept under is
