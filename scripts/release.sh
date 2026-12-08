@@ -18,6 +18,7 @@
 # Windows installer runs its own uninstaller builder), and rcodesign
 # (`cargo install apple-codesign`) to sign the Mac app so Apple silicon will
 # run it. Nothing here needs a Mac, Windows, Android Studio or a CI service.
+# Wine fails to start when TMPDIR is set: run with `env -u TMPDIR` where it is.
 set -e
 cd "$(dirname "$0")/.."
 ROOT=$(pwd)
