@@ -1,6 +1,6 @@
 ---
 name: lofisounds
-description: Picks, installs, wires and draws lofisons' audio parts and interface parts (lofisounds): keys, toggles, the square switch, checkbox, radio, fields, select, menus, tabs, tags, tooltips, panels, dialogs, toasts, progress, number boxes, knobs with a ring of ticks, hairline faders with their level, the keyboard, the piano roll, the timeline, the tuner, the scope, icons, and the parts proposed next (xy pad, envelope, EQ curve, spectrum, stereo meter, lanes). Use for any request to add, change or style an audio control or display in a lofisons app (Mjolnir, Bifrost and their siblings), to make a sound, a mixer, a sampler or a player with them, to add or restyle any button, switch, field, menu, tab or dialog in a lofisons app (never with shadcn's components/ui), or when a project has `components/lofisounds/` or `lofisounds.css`, even if the user does not name lofisounds.
+description: Picks, installs, wires and draws lofisons' audio parts and interface parts (lofisounds): keys, toggles, the square switch, checkbox, radio, fields, select, menus, tabs, tags, tooltips, panels, dialogs, toasts, progress, number boxes, knobs with a ring of ticks, hairline faders with their level, the keyboard, the piano roll, the timeline, the tuner, the scope, icons, and the parts proposed next (xy pad, envelope, EQ curve, spectrum, stereo meter, lanes). Use for any request to add, change or style an audio control or display in a lofisons app (Bifrost Pocket, Bifrost and their siblings), to make a sound, a mixer, a sampler or a player with them, to add or restyle any button, switch, field, menu, tab or dialog in a lofisons app (never with shadcn's components/ui), or when a project has `components/lofisounds/` or `lofisounds.css`, even if the user does not name lofisounds.
 ---
 
 # lofisounds
@@ -30,14 +30,14 @@ the app. Then write the `AGENTS.md` block of `docs/02-agents.md` into the app.
 | `core/geometry.ts` | `knob(size, fraction, anchor)`, `knobSize`, `levelShare(db)`, `levelMarks`, `dbTaper(k)`, `dbText`, `keyboard(low, octaves)`, `blackKey`, `strike`, `rollStep`, `rollNote`, `rulerMarks`, `barBeat`, `padPlace`, `tuning(cents)`, `hertz`, `ease`, `trigger`, `transportLeds`, `clock`, `position` | every number the look is drawn from: tested once, shared by every adapter |
 | `primitives/` | the headless `Knob`, `Fader` parts (`Root`, `Control`, `Thumb`, `Value`…) | pointer and touch, wheel, keys, scales, reset, typed values, ARIA, change vs commit, Escape to let a drag go back |
 | `react/` (React on `@ui-sdk/react`) | `<Knob value onValueChange onValueCommitted label …>`, `<Fader … taper level>`, `<Level source>`, `<Icon name>`, `<Keys>`, `<PianoRoll>`, `<Timeline>`, `<Pads>`, `<StepLanes>`, `<Tuner>`, `<Scope>`, `<Transport>`, `<Readout>`, `<Device>`, `<Chain>`, `<Waveform>` | the joining of the two: a component is small to use and deep inside |
-| `react/ui/` + `ui.css` (1.1) | `<Button variant size>`, `<Toggle>`, `<ToggleGroup>`, `<ButtonGroup>`, `<Led signal>`, `<Switch size>`, `<Checkbox>`, `<RadioGroup>`/`<Radio>`, `<Field orientation>` and its parts, `<Input>`, `<InputGroup>`/`<InputAddon>`, `<Textarea>`, `<Select>`/`<SelectTrigger>`/`<SelectItem>`, `<Menu>`/`<MenuItem danger on>`, `<Tabs>`/`<TabsList variant>`/`<TabsTab>`, `<Badge variant>`, `<Kbd>`, `<Tooltip>`, `<Card>` and its parts, `<Separator>`, `<Dialog>`/`<DialogHeader>`/`<DialogFooter>`, `<AlertDialog>`/`confirm`, `<Alert variant>`, `<ToastRegion>`/`toast`, `<Progress>`, `<NumberBox label unit>` | the UI SDK's behaviour (focus, keys, ARIA, popups) drawn in Mjolnir's hand with lyra's sizes; `ui.css` selects on `data-slot`, the names shadcn uses too |
+| `react/ui/` + `ui.css` (1.1) | `<Button variant size>`, `<Toggle>`, `<ToggleGroup>`, `<ButtonGroup>`, `<Led signal>`, `<Switch size>`, `<Checkbox>`, `<RadioGroup>`/`<Radio>`, `<Field orientation>` and its parts, `<Input>`, `<InputGroup>`/`<InputAddon>`, `<Textarea>`, `<Select>`/`<SelectTrigger>`/`<SelectItem>`, `<Menu>`/`<MenuItem danger on>`, `<Tabs>`/`<TabsList variant>`/`<TabsTab>`, `<Badge variant>`, `<Kbd>`, `<Tooltip>`, `<Card>` and its parts, `<Separator>`, `<Dialog>`/`<DialogHeader>`/`<DialogFooter>`, `<AlertDialog>`/`confirm`, `<Alert variant>`, `<ToastRegion>`/`toast`, `<Progress>`, `<NumberBox label unit>` | the UI SDK's behaviour (focus, keys, ARIA, popups) drawn in Bifrost Pocket's hand with lyra's sizes; `ui.css` selects on `data-slot`, the names shadcn uses too |
 
 An app copies lofisounds in (`node tools/lofisounds.mjs <checkout>`) and owns
-the copy. It wraps each part once in its own `kit/` (Mjolnir's
+the copy. It wraps each part once in its own `kit/` (Bifrost Pocket's
 `components/kit/Knob.tsx`): the wrapper says the app's units, its
 `data-<app>` name, and how a gesture becomes one step of undo. The surfaces
 (keys, roll, timeline, pads, step lanes, tuner, scope) take that name through
-`rootProps` (`rootProps={{ "data-mjolnir": "song-timeline" }}`); a drag on
+`rootProps` (`rootProps={{ "data-pocket": "song-timeline" }}`); a drag on
 any of them, or on a knob or a fader, goes back where it started on Escape.
 
 ## Rules by priority

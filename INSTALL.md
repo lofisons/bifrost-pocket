@@ -1,6 +1,6 @@
 # Install
 
-Mjolnir has no account, no network use and no telemetry. Sets stay on your device.
+Bifrost Pocket has no account, no network use and no telemetry. Sets stay on your device.
 
 None of the packages is signed with a paid developer certificate, so each system asks once whether you trust it. The steps below say how to answer.
 
@@ -8,7 +8,7 @@ None of the packages is signed with a paid developer certificate, so each system
 
 Open the web app. To keep it like an app:
 
-- **Chrome, Edge (desktop and Android)**: the install icon in the address bar, or the menu → *Install Mjolnir*.
+- **Chrome, Edge (desktop and Android)**: the install icon in the address bar, or the menu → *Install Bifrost Pocket*.
 - **Safari on iPhone and iPad**: Share → *Add to Home Screen*.
 - **Safari on a Mac**: File → *Add to Dock*.
 
@@ -19,30 +19,30 @@ To host it yourself, serve the `docs/` folder of this repository from any static
 ## Linux
 
 ```bash
-chmod +x Mjolnir-0.3.0-x86_64.AppImage
+chmod +x Bifrost-Pocket-0.3.0-x86_64.AppImage
 ```
 
 ```bash
-./Mjolnir-0.3.0-x86_64.AppImage
+./Bifrost-Pocket-0.3.0-x86_64.AppImage
 ```
 
 If it does not start for want of FUSE, run it with `--appimage-extract-and-run`.
 
 ## Windows
 
-Run `Mjolnir-0.3.0-setup.exe`, or just start `Mjolnir-0.3.0-portable.exe`, which installs nothing. SmartScreen will say the publisher is unknown: *More info* → *Run anyway*.
+Run `Bifrost-Pocket-0.3.0-setup.exe`, or just start `Bifrost-Pocket-0.3.0-portable.exe`, which installs nothing. SmartScreen will say the publisher is unknown: *More info* → *Run anyway*.
 
 ## macOS
 
-Open the disk image for your Mac (`arm64` for Apple silicon, `x64` for Intel) and drag Mjolnir to Applications. The first time, right-click the app → *Open* → *Open*. If macOS says the app is damaged, it is only the download's quarantine mark:
+Open the disk image for your Mac (`arm64` for Apple silicon, `x64` for Intel) and drag Bifrost Pocket to Applications. The first time, right-click the app → *Open* → *Open*. If macOS says the app is damaged, it is only the download's quarantine mark:
 
 ```bash
-xattr -cr /Applications/Mjolnir.app
+xattr -cr "/Applications/Bifrost Pocket.app"
 ```
 
 ## Android
 
-Open `Mjolnir-0.3.0.apk` on the phone and allow your file manager or browser to install apps when asked. It needs Android 8 or newer. Exports land in `Downloads/Mjolnir`.
+Open `Bifrost-Pocket-0.3.0.apk` on the phone and allow your file manager or browser to install apps when asked. It needs Android 8 or newer. Exports land in `Downloads/Bifrost Pocket`.
 
 ## Build every package yourself
 

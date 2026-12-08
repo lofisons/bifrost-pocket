@@ -1,4 +1,4 @@
-// Mjolnir's piano roll: lofisounds' roll over the loop in hand. Rows are the
+// Bifrost Pocket's piano roll: lofisounds' roll over the loop in hand. Rows are the
 // key's own notes around the track's octave, with any note written outside
 // them shaded; the other melodic tracks' notes of the section are ghosts.
 // Touch empty space to write a note (a chord, when chords are on); drag a
@@ -47,7 +47,7 @@ export default function Roll() {
   const where = (n: Note) => ({ track: app.track, slot: app.section, start: n.start, pitch: n.pitch });
 
   return (
-    <div className="roll" data-mjolnir="roll" style={{ ...css(trackStyle(t)), height: "100%" }}>
+    <div className="roll" data-pocket="roll" style={{ ...css(trackStyle(t)), height: "100%" }}>
       <PianoRoll<Shown>
         rows={rows}
         inKey={(p) => key.has(p)}

@@ -1,17 +1,17 @@
-# Working on Mjolnir with an agent
+# Working on Bifrost Pocket with an agent
 
-Mjolnir is lofisons' portable instrument: a beat and a song made fast, on a phone, in a browser or on a desktop, without having to know music. Bifrost is its sibling, the workstation; the two share one project file (`.lf`).
+Bifrost Pocket is Bifrost's sketchbook: a beat caught fast, on a phone, in a browser or on a desktop, without having to know music, then sent to Bifrost to be finished. The two share one project file (`.lf`). It was Mjolnir until 1.0.0 (`plans/adr/0009`).
 
 Read `CONTRIBUTING.md` (the bar, the layout, the words), `guide/ARCHITECTURE.md` and `GLOSSARY.md` before changing anything.
 
 
 ## lofisons 1.0
 
-Before any change, read [`plans/VISION-1.0.md`](plans/VISION-1.0.md): what each of Bifrost, Mjolnir and Valkyria is, the owner's decisions of 2026-12-08 and the constitution (Matt Pocock's skills, the agents' doors, no GitHub Actions, the reference hardware).
+Before any change, read [`plans/VISION-1.0.md`](plans/VISION-1.0.md): what each of Bifrost, Bifrost Pocket and Valkyria is, the owner's decisions of 2026-12-08 and the constitution (Matt Pocock's skills, the agents' doors, no GitHub Actions, the reference hardware).
 
 ## The plan in hand
 
-`plans/mjolnir-1.0.0/README.md` is the release in hand: what 0.5.0 left (it was worked to 0.5.0b), released as 0.8.0 so that Mjolnir's version moves with the other lofisons apps'. Its tickets are the files of `plans/mjolnir-0.5.0/issues/`, its spec `plans/mjolnir-0.5.0/spec.md` with the three documents beside it. How plans and tickets work here is in `plans/README.md`. Decisions that outlive a release are in `plans/adr/`.
+`plans/pocket-1.0.0/README.md` is the release in hand: Bifrost Pocket 1.0.0, what Mjolnir 0.5.0 left (it was worked to 0.5.0b) narrowed to a sketching app (`plans/adr/0009`). Its tickets are the files of `plans/mjolnir-0.5.0/issues/` (read "Mjolnir" there as Bifrost Pocket), its spec `plans/mjolnir-0.5.0/spec.md` with the three documents beside it. How plans and tickets work here is in `plans/README.md`. Decisions that outlive a release are in `plans/adr/`.
 
 ## lofisounds and ui-sdk
 
@@ -27,9 +27,9 @@ playable in `lofisounds/showcase/index.html`.
   in lofisounds first, never in the app.
 - lofisounds is copied into `ui/src/components/lofisounds/` (with
   `node tools/lofisounds.mjs <path to the lofisounds checkout>`) and is ours to edit; a
-  change that is not Mjolnir's alone goes back to lofisounds first.
+  change that is not Bifrost Pocket's alone goes back to lofisounds first.
 - The app's parts meet lofisounds in `ui/src/components/kit/`: thin wrappers that
-  say Mjolnir's units (0..1), its `data-mjolnir` names and how a gesture becomes one
+  say Bifrost Pocket's units (0..1), its `data-pocket` names and how a gesture becomes one
   step of undo.
 - The interface's parts (keys, switches, fields, menus, tabs, dialogs, toasts)
   are lofisounds' too (`ui/src/components/lofisounds/react/ui`, drawn by `ui.css`),
@@ -42,13 +42,13 @@ playable in `lofisounds/showcase/index.html`.
   `ui/src/main.tsx` before `lofisounds.css` and then `ui.css`. Colours are tokens
   or the app's bands (`ui/src/lib/bands.ts`): never a raw colour.
 - Before using ui-sdk itself, follow the ui-sdk skill.
-- The app's own parts carry `data-mjolnir` attributes, which styles, hints, lessons,
+- The app's own parts carry `data-pocket` attributes, which styles, hints, lessons,
   controllers and tests select on: keep them when a part is replaced.
   `tests/lofisounds.spec.ts` checks the look on every face: nothing round but a
   knob or a LED, no text under 10 px, a key a row tall (32, 40 under a finger),
   the square switch, a knob's value read in one place.
 
-Mjolnir's own, beside the block:
+Bifrost Pocket's own, beside the block:
 
 - The interface is **React** on the UI SDK (`@ui-sdk/react`), its state a reactive store (`ui/src/lib/store.ts`: change `app` in place; the tree redraws once a frame).
 - A component's own styles are `Name.css` beside it, scoped with `@scope ([data-s="Name"]) to ([data-s])`: every element a component renders at its top carries `data-s="Name"`.
@@ -59,7 +59,9 @@ Mjolnir's own, beside the block:
 
 No other lofisons product is named in the interface, the manual, the site or an error: things are called what they do (mix it, tuner, sampler, pitch shift, tape echo, lo-fi, sounds). The products' names appear only in `crates/vendor/README.md`, `SAMPLES.md`, `plans/` and past changelog entries. Identifiers that travel in a project file (`loki`, `draupnir`, `sindri`, `freya`, `valkyria`) and vendored crate names stay as they are.
 
-Bifrost is named only as the sibling app. In the app Mjolnir is `mjolnir`; in writing, 🔨.
+Bifrost is named only as the sibling app it feeds (*send to bifrost*). In the app Bifrost Pocket is `bifrost pocket`, in code `pocket`; in writing, 🌈 with its name.
+
+Bifrost Pocket was Mjolnir until 1.0.0. What a person's data is kept under keeps that name, and is never renamed: the storage keys (`mjolnir.*`), the browser database `mjolnir`, the origins `app://mjolnir/` and `mjolnir.app`, the application id `com.lofisons.mjolnir`, the signing key, old `.mjolnir` sets and `engine: "mjolnir"` in a project file (the list is in `plans/adr/0009`).
 
 ## Before a ticket is done
 
@@ -77,4 +79,4 @@ No GitHub Actions in this repository, ever: checks are these commands, run by ha
 
 ## Not here
 
-Mjolnir has no assistant, no chat, no MCP server and no plugin build. Do not add one; that is what Bifrost is for.
+Bifrost Pocket has no assistant, no AI of any kind, no chat, no MCP server and no plugin build, and no layout for a particular controller. Do not add one; that is what Bifrost is for.

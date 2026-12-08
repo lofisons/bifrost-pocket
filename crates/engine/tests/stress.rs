@@ -2,11 +2,11 @@
 //! Nothing may panic, the output must stay finite and bounded, and the
 //! project must stay internally consistent. Deterministic (fixed seed).
 
-use mjolnir_engine::controller::Controller;
-use mjolnir_engine::engine::Engine;
-use mjolnir_engine::model::TICKS_PER_4_4_BAR as TICKS_PER_BAR;
-use mjolnir_engine::model::*;
-use mjolnir_engine::theory::{ChordKind, Scale, ScaleKind};
+use pocket_engine::controller::Controller;
+use pocket_engine::engine::Engine;
+use pocket_engine::model::TICKS_PER_4_4_BAR as TICKS_PER_BAR;
+use pocket_engine::model::*;
+use pocket_engine::theory::{ChordKind, Scale, ScaleKind};
 
 struct Rng(u64);
 impl Rng {

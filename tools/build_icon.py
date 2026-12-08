@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
-"""Draw every icon Mjolnir's hosts need from one picture: the hammer in crayon
-of tools/icon/icon-art.webp, cut to Apple's squircle (tools/icon/make_icon.py,
+"""Draw every icon Bifrost Pocket's hosts need from one picture: Bifrost's
+crayon rainbow bent into a small arch (tools/icon/icon-art.webp, drawn from
+Bifrost's desktop/build/icon-art.png, the same stripes in the same order:
+Bifrost's bridge, in a pocket), cut to Apple's squircle (tools/icon/make_icon.py,
 the lofisons standard's script, does the cutting).
 
     python3 tools/build_icon.py
@@ -9,15 +11,13 @@ Writes
   desktop/build/   icon.png (the 1024 grid, with its shadow), icon.icns, icon.ico
   ui/public/       favicon.ico, favicon.png, apple-touch-icon.png, icon-192.png,
                    icon-512.png, icon-maskable-512.png
-  android/res/     the adaptive icon (the hammer on its paper's colour) and the
+  android/res/     the adaptive icon (the arch on its paper's colour) and the
                    legacy ic_launcher.png at five densities, as the squircle
   site/img/        the site's favicon and the icon at its head
 
-AIR = 0.84. The art is a figure on paper, drawn nearly to its edges: the strap
-touches the squircle's lower curve when the art fills it. At 0.78 the figure is
-clear of the curve all round but has paper to spare; at 0.84 nothing of the
-hammer, the strap or the sparks touches the edge at 1024, and at 32 and 16 px
-the head and the handle still read as a hammer (looked at, both sizes). So 0.84.
+AIR = 0.84. The arch is drawn well inside its paper, so nothing of it
+touches the squircle's curve at 1024, and at 32 and 16 px its stripes still
+read as a rainbow (looked at, both sizes).
 
 Each size is cut from the art on its own, never shrunk from a bigger icon.
 Needs Pillow and NumPy.

@@ -600,10 +600,10 @@ pub fn encode_mp3(interleaved: &[f32], sample_rate: u32, title: &str) -> Result<
     let title = title.as_bytes();
     b.set_id3_tag(Id3Tag {
         title: &title[..title.len().min(30)],
-        artist: b"Mjolnir",
+        artist: b"Bifrost Pocket",
         album: &[],
         year: &[],
-        comment: b"Made with Mjolnir",
+        comment: b"Made with Bifrost Pocket",
         album_art: &[],
     })
     .map_err(|e| err(&e))?;

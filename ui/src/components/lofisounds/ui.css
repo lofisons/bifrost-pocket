@@ -1,6 +1,6 @@
 /* lofisounds · the interface's parts (1.1, proposal): keys, toggles, the
    switch, fields, menus, tabs, dialogs, the rest of what an app is made of
-   around its audio. Drawn as Mjolnir draws its own (a hairline of --edge,
+   around its audio. Drawn as Bifrost Pocket draws its own (a hairline of --edge,
    square, 32 high and 40 under a finger, pressed is inverted, an LED beside
    its word), with the sizes and states of shadcn's lyra style (preset
    b3XobEmJ46: base-lyra, neutral, Geist Mono, Geist headings, Remix icons).
@@ -520,7 +520,7 @@ input[data-slot$="-input"]:is([type="radio"], [type="checkbox"]) {
 }
 
 /* ---------------------------------------------------------------- menu · select's list */
-/* Mjolnir's menu: a hairline box on the popover, rows of 32 (40 under a finger) parted by lines */
+/* Bifrost Pocket's menu: a hairline box on the popover, rows of 32 (40 under a finger) parted by lines */
 :is([data-slot="dropdown-menu-content"], [data-slot="select-content"], [data-slot="menu-content"], [data-slot="popover-content"], [data-slot="combobox-content"]) {
   z-index: 60;
   min-width: 168px;

@@ -1,11 +1,11 @@
 #!/usr/bin/env node
-// Write the three projects that ship with Mjolnir, by driving the engine the
+// Write the three projects that ship with Bifrost Pocket, by driving the engine the
 // way the interface does, as project files (`.lf`). Run after `pnpm wasm`:
 // node tools/build_demos.mjs
 //
 // The `.mjolnir` files beside them are the demos as 0.4.0 wrote them, kept
 // for the tests of the old reader; the `.lf` files in the release were made
-// from those (`cargo run -p mjolnir-engine --example demos`), and the tests
+// from those (`cargo run -p pocket-engine --example demos`), and the tests
 // hold them to the same sound. A demo written anew here changes that sound:
 // update the hashes in crates/engine/tests/demos.rs and lf.rs and say why.
 import fs from "node:fs";
@@ -13,7 +13,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
-const wasm = fs.readFileSync(path.join(root, "ui/public/mjolnir.wasm"));
+const wasm = fs.readFileSync(path.join(root, "ui/public/pocket.wasm"));
 const out = path.join(root, "ui/public/demos");
 const enc = new TextEncoder();
 const dec = new TextDecoder();

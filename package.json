@@ -1,5 +1,5 @@
 {
-  "name": "mjolnir",
+  "name": "bifrost-pocket",
   "private": true,
   "version": "1.0.0",
   "type": "module",
@@ -17,7 +17,7 @@
     "desktop:build": "pnpm build && rm -rf desktop/app && cp -r dist desktop/app && rm -f desktop/app/sw.js",
     "desktop:app": "rm -rf desktop/app && cp -r dist desktop/app && rm -f desktop/app/sw.js",
     "desktop:test:all": "node scripts/desktop-tests.mjs",
-    "desktop:test:units": "node --test desktop/projects.test.cjs"
+    "desktop:test:units": "node --test desktop/projects.test.cjs desktop/bifrost.test.cjs"
   },
   "devDependencies": {
     "@fontsource-variable/geist": "^5.3.0",

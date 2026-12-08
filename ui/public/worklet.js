@@ -5,7 +5,7 @@
 const SCOPE = 512; // points of the picture sent to the screen
 const DECIMATE = 4; // one point every 4 frames: about 43 ms across
 
-class Mjolnir extends AudioWorkletProcessor {
+class Pocket extends AudioWorkletProcessor {
   constructor(options) {
     super();
     const module = new WebAssembly.Module(options.processorOptions.wasm);
@@ -65,4 +65,4 @@ class Mjolnir extends AudioWorkletProcessor {
   }
 }
 
-registerProcessor("mjolnir", Mjolnir);
+registerProcessor("mjolnir", Pocket);

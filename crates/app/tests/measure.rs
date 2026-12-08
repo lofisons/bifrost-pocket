@@ -1,6 +1,6 @@
 //! What `measure` finds, on sounds made to have each problem.
-use mjolnir_app::measure::{judge, measure};
-use mjolnir_engine::model::{Project, TrackKind, InstrumentSpec, SynthPreset};
+use pocket_app::measure::{judge, measure};
+use pocket_engine::model::{Project, TrackKind, InstrumentSpec, SynthPreset};
 use std::collections::HashMap;
 
 const SR: u32 = 48_000;

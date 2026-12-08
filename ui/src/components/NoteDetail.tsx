@@ -51,7 +51,7 @@ export default function NoteDetail({ named = true, inline = false }: { named?: b
 
   if (!shown) return null;
   return (
-    <div className={cx("detail", { inline, "from-right": !inline })} data-s="NoteDetail" data-mjolnir="note-detail">
+    <div className={cx("detail", { inline, "from-right": !inline })} data-s="NoteDetail" data-pocket="note-detail">
       {named && <span className="what">{noteName(shown.pitch).toLowerCase()}</span>}
       <Knob size={28} value={shown.velocity} name="step-level" label={tx("level")} reset={0.8} onchange={(v) => turn({ velocity: Math.max(0.05, v) })} onend={commit} />
       <Knob
@@ -73,8 +73,8 @@ export default function NoteDetail({ named = true, inline = false }: { named?: b
         onend={commit}
       />
       <span className="grow"></span>
-      <Button data-mjolnir="note-remove" onClick={remove}>{tx("remove")}</Button>
-      <Button variant="ghost" data-mjolnir="note-done" className="plain" aria-label="done" onClick={() => (app.pick = null)}>
+      <Button data-pocket="note-remove" onClick={remove}>{tx("remove")}</Button>
+      <Button variant="ghost" data-pocket="note-done" className="plain" aria-label="done" onClick={() => (app.pick = null)}>
         ×
       </Button>
     </div>

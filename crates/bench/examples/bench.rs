@@ -4,7 +4,7 @@ use std::time::Instant;
 
 fn main() {
     for tracks in [1usize, 8] {
-        let mut load = mjolnir_bench::Load::new(tracks, mjolnir_bench::SR);
+        let mut load = pocket_bench::Load::new(tracks, pocket_bench::SR);
         for _ in 0..200 {
             load.block();
         }
@@ -14,7 +14,7 @@ fn main() {
             load.block();
         }
         let per_block = t.elapsed().as_secs_f64() / blocks as f64;
-        let budget = mjolnir_bench::BLOCK as f64 / mjolnir_bench::SR as f64;
-        println!("kit + {tracks} instrument track(s): {:.1} µs a block of {} = {:.1} % of the callback's time", per_block * 1e6, mjolnir_bench::BLOCK, per_block / budget * 100.0);
+        let budget = pocket_bench::BLOCK as f64 / pocket_bench::SR as f64;
+        println!("kit + {tracks} instrument track(s): {:.1} µs a block of {} = {:.1} % of the callback's time", per_block * 1e6, pocket_bench::BLOCK, per_block / budget * 100.0);
     }
 }

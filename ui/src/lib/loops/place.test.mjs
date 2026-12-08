@@ -4,7 +4,7 @@ import { MIDI_LOOPS } from "./index.ts";
 import { DRUM_PAD, chordNames, harmonyOf, place, quarters } from "./place.ts";
 import { seedIds, SCALES } from "./host.ts";
 
-const MJOLNIR_SCALES = ["major", "minor", "dorian", "phrygian", "lydian", "mixolydian", "locrian", "harmonic_minor", "melodic_minor", "major_pentatonic", "minor_pentatonic", "blues", "chromatic"];
+const POCKET_SCALES = ["major", "minor", "dorian", "phrygian", "lydian", "mixolydian", "locrian", "harmonic_minor", "melodic_minor", "major_pentatonic", "minor_pentatonic", "blues", "chromatic"];
 const METERS = [[4, 4], [3, 4], [2, 4], [5, 4], [6, 4], [7, 4], [6, 8], [7, 8], [12, 8]];
 
 test("there are 226 loops, and ids are the same from run to run", () => {
@@ -14,9 +14,9 @@ test("there are 226 loops, and ids are the same from run to run", () => {
   assert.ok(a.notes.length > 0);
 });
 
-test("every loop places in every key and meter Mjolnir has, inside its bars, or says why not", () => {
+test("every loop places in every key and meter Bifrost Pocket has, inside its bars, or says why not", () => {
   for (const loop of MIDI_LOOPS) {
-    for (const scale of MJOLNIR_SCALES) {
+    for (const scale of POCKET_SCALES) {
       for (const [beats, unit] of METERS) {
         const song = { beats, unit, root: 2, scale, bpm: 100 };
         const p = place(loop, song);

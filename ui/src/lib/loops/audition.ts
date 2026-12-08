@@ -21,7 +21,7 @@ export function stopAudition(): void {
 
 /**
  * Milliseconds from now to the start of the song's next bar, the song at
- * `tick` (Mjolnir's ticks, 96 to a quarter) `since` milliseconds ago: 0 on a
+ * `tick` (Bifrost Pocket's ticks, 96 to a quarter) `since` milliseconds ago: 0 on a
  * bar line, and a bar later when the next one has already gone by.
  */
 export function untilBar(tick: number, barTicks: number, bpm: number, since = 0): number {
@@ -32,7 +32,7 @@ export function untilBar(tick: number, barTicks: number, bpm: number, since = 0)
   return ((left % bar) + bar) % bar;
 }
 
-/** Play `notes` (Mjolnir's ticks, 96 to a quarter) over `bars` of `barTicks` at `bpm`, looping, from `after` milliseconds (the song's next bar). */
+/** Play `notes` (Bifrost Pocket's ticks, 96 to a quarter) over `bars` of `barTicks` at `bpm`, looping, from `after` milliseconds (the song's next bar). */
 export function audition(notes: Note[], bars: number, barTicks: number, bpm: number, play: Play, after = 0): void {
   stopAudition();
   const mine = round;

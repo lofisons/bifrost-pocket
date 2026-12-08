@@ -9,8 +9,8 @@ const path = require("node:path");
 const { room, ok, finish, answers, window, driver, menu, bpmOf, wait } = require("./_drive.cjs");
 
 const dir = room("files");
-const projects = process.env.MJOLNIR_PROJECTS;
-app.setName("Mjolnir");
+const projects = process.env.POCKET_PROJECTS;
+app.setName("Bifrost Pocket");
 require("../main.cjs");
 
 app.whenReady().then(async () => {
@@ -18,9 +18,9 @@ app.whenReady().then(async () => {
     const win = await window();
     const { page, ready, titled, until } = driver(win);
     ok("the page starts in the window", await ready());
-    const bpm = (n) => page(`await window.mjolnir.run("set_bpm", { bpm: ${n} }); return true`);
+    const bpm = (n) => page(`await window.pocket.run("set_bpm", { bpm: ${n} }); return true`);
 
-    ok("a project just started has no dot on its title", await titled((t) => t.endsWith("— Mjolnir") && !t.includes("•")), win.getTitle());
+    ok("a project just started has no dot on its title", await titled((t) => t.endsWith("— Bifrost Pocket") && !t.includes("•")), win.getTitle());
     await bpm(133);
     ok("a change puts the dot on the title", await titled((t) => t.includes("•")), win.getTitle());
 
@@ -63,25 +63,25 @@ app.whenReady().then(async () => {
     answers.ask.push(2);
     menu("New project");
     await wait(800);
-    ok("a new project asks before it replaces unsaved changes; cancel stays", answers.asked === 1 && win.getTitle().startsWith("Second •") && (await page(`return window.mjolnir.project().bpm`)) === 142);
+    ok("a new project asks before it replaces unsaved changes; cancel stays", answers.asked === 1 && win.getTitle().startsWith("Second •") && (await page(`return window.pocket.project().bpm`)) === 142);
     // save: written, then the new project
     answers.ask.push(0);
     menu("New project");
     ok("…save writes them, then the new project comes", (await titled((t) => !t.startsWith("Second") && !t.includes("•"))) && bpmOf(second) === 142 && answers.asked === 2, win.getTitle());
 
     // The library lists the files saved in it.
-    const listed = await page(`return (await window.mjolnirDesktop.projects.list()).map((p) => p.name).sort().join()`);
+    const listed = await page(`return (await window.pocketDesktop.projects.list()).map((p) => p.name).sort().join()`);
     ok("the library lists the projects saved in its folder", listed === "Copy,First,Second", listed);
-    await page(`[...document.querySelectorAll('[data-mjolnir="face"]')].find((f) => f.textContent.trim() === "set").click(); return true`);
-    await until(`return document.querySelectorAll('[data-mjolnir="set-row"]').length === 3`, 4000);
-    const shown = await page(`return [...document.querySelectorAll('[data-mjolnir="set-name"]')].map((n) => n.textContent).sort().join()`);
+    await page(`[...document.querySelectorAll('[data-pocket="face"]')].find((f) => f.textContent.trim() === "set").click(); return true`);
+    await until(`return document.querySelectorAll('[data-pocket="set-row"]').length === 3`, 4000);
+    const shown = await page(`return [...document.querySelectorAll('[data-pocket="set-name"]')].map((n) => n.textContent).sort().join()`);
     ok("the set face has a row for each", shown === "copy,first,second", shown);
 
     // The page may not knock with another page's name: a handler checks its sender.
     const { ipcMain } = require("electron");
     let refused = false;
     try {
-      await ipcMain._invokeHandlers.get("mjolnir:projects-list")({ sender: {}, senderFrame: { url: "https://example.com/" } });
+      await ipcMain._invokeHandlers.get("pocket:projects-list")({ sender: {}, senderFrame: { url: "https://example.com/" } });
     } catch {
       refused = true;
     }

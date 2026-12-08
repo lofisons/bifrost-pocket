@@ -10,12 +10,12 @@
 /** What a controller sends that can be bound. Channels count from 0. */
 export type Source = { kind: "cc" | "note" | "program"; ch: number; num: number };
 
-/** A part of the screen, by its `data-mjolnir` name and, where there are several, its place. */
+/** A part of the screen, by its `data-pocket` name and, where there are several, its place. */
 export type Target = { part: string; index?: number };
 
 export type Binding = { from: Source; to: Target };
 
-export type Layout = { controller: string; bindings: Binding[]; ready?: boolean };
+export type Layout = { controller: string; bindings: Binding[] };
 
 /** A message, read: what it is and its value (0..1; a note's velocity, 0 for its release). */
 export type Heard = { from: Source; value: number } | null;
@@ -80,5 +80,5 @@ export function importLayout(text: string): Layout {
   if (!o || o.mjolnir !== "controller" || typeof o.controller !== "string" || !Array.isArray(o.bindings)) throw new Error("that file is not a controller layout");
   const ok = (b: Binding) =>
     b && b.from && ["cc", "note", "program"].includes(b.from.kind) && Number.isInteger(b.from.ch) && Number.isInteger(b.from.num) && b.to && typeof b.to.part === "string";
-  return { controller: o.controller, bindings: o.bindings.filter(ok), ready: o.ready };
+  return { controller: o.controller, bindings: o.bindings.filter(ok) };
 }

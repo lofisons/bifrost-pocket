@@ -7,7 +7,6 @@ import { reactive } from "../store";
 
 import { openMenu } from "../../components/kit/Menu";
 import { bind, boundTo, exportLayout, forget, importLayout, pickup, read, type Layout, type Pickup, type Target } from "./learn";
-import { READY } from "./ready";
 
 const KEY = "mjolnir.controllers";
 
@@ -38,29 +37,21 @@ export function loadLayouts(): void {
   }
 }
 
-/** A controller connected: a device whose layout ships with the app gets it the first time. */
+/** The controllers connected now. Nothing comes bound: anything is learned (a key, then a knob or a pad). */
 export function connected(names: string[]): void {
   controllers.connected = names;
-  for (const name of names) {
-    if (controllers.layouts[name]) continue;
-    const ready = READY.find((r) => r.match.test(name));
-    if (ready) {
-      controllers.layouts[name] = { controller: name, bindings: ready.bindings.map((b) => ({ ...b })), ready: true };
-      save();
-    }
-  }
 }
 
 const layoutOf = (name: string): Layout => controllers.layouts[name] ?? { controller: name, bindings: [] };
 
 /** The element a target names, and where it is among the parts of its name. */
 export function elementOf(t: Target): HTMLElement | null {
-  return (document.querySelectorAll<HTMLElement>(`[data-mjolnir="${t.part}"]`)[t.index ?? 0] as HTMLElement | undefined) ?? null;
+  return (document.querySelectorAll<HTMLElement>(`[data-pocket="${t.part}"]`)[t.index ?? 0] as HTMLElement | undefined) ?? null;
 }
 export function targetOf(el: HTMLElement): Target | null {
-  const part = el.dataset.mjolnir;
+  const part = el.dataset.pocket;
   if (!part) return null;
-  const index = [...document.querySelectorAll(`[data-mjolnir="${part}"]`)].indexOf(el);
+  const index = [...document.querySelectorAll(`[data-pocket="${part}"]`)].indexOf(el);
   return { part, index: Math.max(0, index) };
 }
 
@@ -85,7 +76,7 @@ function apply(to: Target, value: number, kind: string, key: string): void {
     return;
   }
   // a pad sounds while held; anything else is pressed once
-  const pad = el.dataset.mjolnir === "pad" || el.dataset.mjolnir === "punch-key";
+  const pad = el.dataset.pocket === "pad" || el.dataset.pocket === "punch-key";
   if (pad) {
     el.dispatchEvent(new PointerEvent(value > 0 ? "pointerdown" : "pointerup", { bubbles: true, pointerId: 90 }));
   } else if (value > 0 || kind === "cc") {

@@ -1,9 +1,9 @@
 [package]
-name = "mjolnir-engine"
+name = "pocket-engine"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
-description = "Audio engine, sequencer and project model for Mjolnir"
+description = "Audio engine, sequencer and project model for Bifrost Pocket"
 
 [features]
 default = []
@@ -12,8 +12,8 @@ audio-io = ["dep:cpal"]
 midi-io = ["dep:midir"]
 
 [dependencies]
-mjolnir-sounds = { path = "../sounds" }
-mjolnir-lf = { path = "../lf" }
+pocket-sounds = { path = "../sounds" }
+pocket-lf = { path = "../lf" }
 freya-engine = { path = "../vendor/freya-engine" }
 heimdall = { path = "../vendor/heimdall" }
 lazy-core = { path = "../vendor/lazy-core" }

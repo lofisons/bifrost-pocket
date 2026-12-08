@@ -73,9 +73,9 @@ export default function Screen() {
   const rec = app.project?.record.notes;
   return (
     <>
-      <div className="screen" data-s="Screen" data-mjolnir="screen">
+      <div className="screen" data-s="Screen" data-pocket="screen">
         <Scope
-          rootProps={{ "data-mjolnir": "screen-scope" }}
+          rootProps={{ "data-pocket": "screen-scope" }}
           className="sand"
           read={() => signal.scope}
           // inside a track the trace is drawn in the track's colour
@@ -85,18 +85,18 @@ export default function Screen() {
           }}
         />
         <div className="tl">
-          <Readout label={String(app.track + 1).padStart(2, "0")} value={sound.toLowerCase()} rootProps={{ "data-mjolnir": "screen-track" }} />
+          <Readout label={String(app.track + 1).padStart(2, "0")} value={sound.toLowerCase()} rootProps={{ "data-pocket": "screen-track" }} />
         </div>
         <div className="tr">
-          <Readout label="bar" value={position} sub={on ? clock(seconds) : undefined} rootProps={{ "data-mjolnir": "screen-position" }} />
+          <Readout label="bar" value={position} sub={on ? clock(seconds) : undefined} rootProps={{ "data-pocket": "screen-position" }} />
         </div>
         <div className="bl">
           <Led signal={on ? (rec ? "stop" : "go") : "off"} />
           <span className={cx({ quiet: !on })}>{rec && on ? tx("recording") : on ? tx("playing") : tx("stopped")}</span>
         </div>
         <div className="br">
-          <Readout value={keyName} ariaLabel={`key: ${keyName}`} open={!!keyOpen} onPress={openKey} rootProps={{ "data-mjolnir": "screen-key" }} />
-          <Readout value={bpm} unit="bpm" ariaLabel={`tempo: ${bpm} bpm`} open={!!tempo} onPress={openTempo} rootProps={{ "data-mjolnir": "screen-tempo" }} />
+          <Readout value={keyName} ariaLabel={`key: ${keyName}`} open={!!keyOpen} onPress={openKey} rootProps={{ "data-pocket": "screen-key" }} />
+          <Readout value={bpm} unit="bpm" ariaLabel={`tempo: ${bpm} bpm`} open={!!tempo} onPress={openTempo} rootProps={{ "data-pocket": "screen-tempo" }} />
         </div>
       </div>
 
@@ -108,20 +108,20 @@ export default function Screen() {
 
       {tempo && (
         <div className="tempo" data-s="Screen" ref={sheet} role="group" aria-label="tempo" style={{ right: `${tempo.right}px`, top: `${tempo.top}px` }}>
-          <Button data-mjolnir="tempo-down-5" aria-label="slower by five" onClick={() => nudge(-5)}>
+          <Button data-pocket="tempo-down-5" aria-label="slower by five" onClick={() => nudge(-5)}>
             −5
           </Button>
-          <Button data-mjolnir="tempo-down" aria-label="slower" onClick={() => nudge(-1)}>
+          <Button data-pocket="tempo-down" aria-label="slower" onClick={() => nudge(-1)}>
             −
           </Button>
           <span className="now">{bpm}</span>
-          <Button data-mjolnir="tempo-up" aria-label="faster" onClick={() => nudge(1)}>
+          <Button data-pocket="tempo-up" aria-label="faster" onClick={() => nudge(1)}>
             +
           </Button>
-          <Button data-mjolnir="tempo-up-5" aria-label="faster by five" onClick={() => nudge(5)}>
+          <Button data-pocket="tempo-up-5" aria-label="faster by five" onClick={() => nudge(5)}>
             +5
           </Button>
-          <Button data-mjolnir="tempo-tap" onClick={tapTempo}>tap</Button>
+          <Button data-pocket="tempo-tap" onClick={tapTempo}>tap</Button>
         </div>
       )}
     </>

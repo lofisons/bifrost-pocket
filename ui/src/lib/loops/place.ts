@@ -1,7 +1,7 @@
-// A loop from the library, placed in Mjolnir's song: the library's own
+// A loop from the library, placed in Bifrost Pocket's song: the library's own
 // placeLoop puts it in the song's key and meter, then its pattern becomes
-// Mjolnir's notes (96 ticks to a quarter, Bifrost's 48; a kit's lanes on the
-// pads Bifrost plays Mjolnir's kits with; levels 1–100 as 0–1).
+// Bifrost Pocket's notes (96 ticks to a quarter, Bifrost's 48; a kit's lanes on the
+// pads Bifrost plays Bifrost Pocket's kits with; levels 1–100 as 0–1).
 //
 // Over a section's chords: a loop of harmony (chords, a bass line, an
 // arpeggio) is re-voiced onto them, played in its own style, so the bass
@@ -13,18 +13,18 @@ import { chordsOf, placeLoop, type MidiLoop } from "./index.ts";
 import type { DrumKey } from "./host.ts";
 import type { Chords, Note } from "../api.ts";
 
-/** The pad of a Mjolnir kit each of the library's drums is (Bifrost's table, engine/src/sounds.rs). */
+/** The pad of a Bifrost Pocket kit each of the library's drums is (Bifrost's table, engine/src/sounds.rs). */
 export const DRUM_PAD: Record<DrumKey, number> = { kick: 0, snare: 1, clap: 2, hat: 3, open: 4, tom: 5, rim: 8, perc: 9 };
 const DRUM_BASE = 36;
-const SCALE = 2; // Mjolnir's ticks to Bifrost's
+const SCALE = 2; // Bifrost Pocket's ticks to Bifrost's
 
-/** What a song is, as placing needs it: Mjolnir's meter (6/8 is 6 over 8), key and tempo. */
+/** What a song is, as placing needs it: Bifrost Pocket's meter (6/8 is 6 over 8), key and tempo. */
 export type Song = { beats: number; unit: number; root: number; scale: string; bpm: number };
 
-/** Quarter notes in a bar of a Mjolnir meter: the library counts bars so (6/8 is 3, 7/8 is 3.5). */
+/** Quarter notes in a bar of a Bifrost Pocket meter: the library counts bars so (6/8 is 3, 7/8 is 3.5). */
 export const quarters = (s: { beats: number; unit: number }) => (s.beats * 4) / s.unit;
 
-/** Mjolnir's key names as the library's. Keys it has no loops for fall back to the nearest of its own. */
+/** Bifrost Pocket's key names as the library's. Keys it has no loops for fall back to the nearest of its own. */
 export function libraryScale(kind: string): string {
   if (["minor", "aeolian", "harmonic_minor", "melodic_minor", "phrygian", "locrian", "blues"].includes(kind)) return "minor";
   if (kind === "minor_pentatonic") return "minor pentatonic";
@@ -67,7 +67,7 @@ export function place(original: MidiLoop, song: Song, over?: Chords | null): Pla
   }
   notes.sort((a, b) => a.start - b.start || a.pitch - b.pitch);
   const whole = p.pattern.beats / q;
-  // a Mjolnir loop is 1, 2, 4 or 8 bars long
+  // a Bifrost Pocket loop is 1, 2, 4 or 8 bars long
   const fits = Math.abs(whole - Math.round(whole)) < 1e-6 && [1, 2, 4, 8].includes(Math.round(whole));
   const bars = Math.max(1, Math.ceil(whole - 1e-6));
   const why = fits

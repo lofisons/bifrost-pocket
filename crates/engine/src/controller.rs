@@ -224,7 +224,7 @@ pub fn track_runtime(
     let mut rt = TrackRuntime::new(
         instrument,
         track.macros,
-        // a track that plays what Mjolnir has not got is kept and not heard
+        // a track that plays what Bifrost Pocket has not got is kept and not heard
         track.mute || track.silent.is_some(),
         track.slots.clone(),
         sr,
@@ -312,7 +312,7 @@ impl Controller {
                 }
             }
         }
-        eprintln!("mjolnir: engine command queue is full, dropping a command");
+        eprintln!("pocket: engine command queue is full, dropping a command");
     }
 
     fn collect_garbage(&mut self) {
@@ -2016,7 +2016,7 @@ impl Controller {
     /// song as last exported), written into its file from the next save on.
     pub fn set_preview(&mut self, wav: Vec<u8>) {
         let mut file = self.kept.file.take().unwrap_or_default();
-        file.set_entry(mjolnir_lf::PREVIEW, wav);
+        file.set_entry(pocket_lf::PREVIEW, wav);
         self.kept.file = Some(file);
     }
 
@@ -2569,10 +2569,10 @@ mod tests {
     fn a_preview_set_after_an_export_is_in_every_save_after_it() {
         let (mut c, _e) = setup();
         c.set_preview(vec![1, 2, 3]);
-        let first = mjolnir_lf::Lf::read(c.save_lf("2026-12-07T00:00:00.000Z")).unwrap();
-        assert_eq!(first.entry(mjolnir_lf::PREVIEW), Some(&[1u8, 2, 3][..]));
-        let again = mjolnir_lf::Lf::read(c.save_lf("2026-12-07T00:00:01.000Z")).unwrap();
-        assert_eq!(again.entry(mjolnir_lf::PREVIEW), Some(&[1u8, 2, 3][..]));
+        let first = pocket_lf::Lf::read(c.save_lf("2026-12-07T00:00:00.000Z")).unwrap();
+        assert_eq!(first.entry(pocket_lf::PREVIEW), Some(&[1u8, 2, 3][..]));
+        let again = pocket_lf::Lf::read(c.save_lf("2026-12-07T00:00:01.000Z")).unwrap();
+        assert_eq!(again.entry(pocket_lf::PREVIEW), Some(&[1u8, 2, 3][..]));
     }
 
     #[test]

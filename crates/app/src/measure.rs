@@ -10,10 +10,10 @@ use std::sync::Arc;
 use freya_engine::analysis::{analyze, mix_notes, role_from_name, role_from_sound, track_notes, Stats, BAND_NAMES};
 use freya_engine::model::{Genre, Role};
 use freya_engine::presets;
-use mjolnir_engine::export;
-use mjolnir_engine::instruments::SampleData;
-use mjolnir_engine::loudness::LiveLoudness;
-use mjolnir_engine::model::{InstrumentSpec, Project, SampleId, TrackKind};
+use pocket_engine::export;
+use pocket_engine::instruments::SampleData;
+use pocket_engine::loudness::LiveLoudness;
+use pocket_engine::model::{InstrumentSpec, Project, SampleId, TrackKind};
 use serde::Serialize;
 
 /// The master's ceiling: no mix may pass it.
@@ -51,7 +51,7 @@ pub fn shelf_of(spec: &InstrumentSpec) -> Option<&'static str> {
     match spec {
         InstrumentSpec::Synth { preset } => Some(preset.category()),
         InstrumentSpec::Granular { texture, sample: None } => Some(texture.category()),
-        InstrumentSpec::Macro { name, .. } => mjolnir_engine::macro_synth::PRESETS.iter().find(|p| p.label == name).map(|p| p.category),
+        InstrumentSpec::Macro { name, .. } => pocket_engine::macro_synth::PRESETS.iter().find(|p| p.label == name).map(|p| p.category),
         _ => None,
     }
 }
@@ -59,7 +59,7 @@ pub fn shelf_of(spec: &InstrumentSpec) -> Option<&'static str> {
 /// Whether a track plays a kit (or hits): the mix takes it as drums.
 pub fn is_kit(project: &Project, track: usize) -> bool {
     let t = &project.tracks[track];
-    t.kind == TrackKind::Drums || matches!(t.instrument, InstrumentSpec::Drums { .. } | InstrumentSpec::SampleKit { .. } | InstrumentSpec::CustomKit { .. }) || matches!(&t.instrument, InstrumentSpec::Sampler { settings, .. } if settings.mode == mjolnir_engine::sampler::SamplerMode::Hits)
+    t.kind == TrackKind::Drums || matches!(t.instrument, InstrumentSpec::Drums { .. } | InstrumentSpec::SampleKit { .. } | InstrumentSpec::CustomKit { .. }) || matches!(&t.instrument, InstrumentSpec::Sampler { settings, .. } if settings.mode == pocket_engine::sampler::SamplerMode::Hits)
 }
 
 /// What a track is in the mix: from its sound first (a kit is drums; the

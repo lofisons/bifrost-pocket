@@ -79,12 +79,12 @@ export default function Mix() {
     <div className="mix" data-s="Mix">
       <MixIt />
       {tracks.map((t, i) => (
-        <div key={i} className={cx("strip", { sel: app.track === i, open: more === i })} data-mjolnir="mix-strip" data-picked={app.track === i ? "" : undefined} style={css(trackStyle(t))}>
-          <Button variant="ghost" data-mjolnir="mix-open" data-at={i} className={cx("plain name", { off: t.mute })} onClick={() => openCell(i, slotAt(i, rowNow()), rowNow())} title="open">
+        <div key={i} className={cx("strip", { sel: app.track === i, open: more === i })} data-pocket="mix-strip" data-picked={app.track === i ? "" : undefined} style={css(trackStyle(t))}>
+          <Button variant="ghost" data-pocket="mix-open" data-at={i} className={cx("plain name", { off: t.mute })} onClick={() => openCell(i, slotAt(i, rowNow()), rowNow())} title="open">
             <span className="chip"></span>
             <span className="called">{t.name.toLowerCase()}</span>
             {app.roles[t.id] && (
-              <span className="role" data-mjolnir="mix-role" data-role={app.roles[t.id]} title={tx("what the mix heard it as")}>
+              <span className="role" data-pocket="mix-role" data-role={app.roles[t.id]} title={tx("what the mix heard it as")}>
                 {tx(roleWords(app.roles[t.id]))}
               </span>
             )}
@@ -141,7 +141,7 @@ export default function Mix() {
             />
           </div>
           <div className="gates">
-            <Button data-mjolnir="mix-more" data-at={i} className="fx" aria-expanded={more === i} aria-label={`${t.name}: pan, room, echo`} onClick={() => setMore(more === i ? null : i)}>
+            <Button data-pocket="mix-more" data-at={i} className="fx" aria-expanded={more === i} aria-label={`${t.name}: pan, room, echo`} onClick={() => setMore(more === i ? null : i)}>
               ···
             </Button>
             <Toggle name="mix-mute" pressed={t.mute} onPressed={(mute) => act({ type: "set_mute", track: i, mute })}>
@@ -157,10 +157,10 @@ export default function Mix() {
         </div>
       ))}
 
-      <div className="strip master" data-mjolnir="mix-master">
+      <div className="strip master" data-pocket="mix-master">
         <span className="name">master</span>
-        <p className="loud" data-mjolnir="master-loudness" ref={loud}></p>
-        <Button className="notes" data-mjolnir="mix-notes" aria-busy={measuring} disabled={measuring} onClick={notes}>
+        <p className="loud" data-pocket="master-loudness" ref={loud}></p>
+        <Button className="notes" data-pocket="mix-notes" aria-busy={measuring} disabled={measuring} onClick={notes}>
           {measuring ? tx("listening…") : tx("notes")}
         </Button>
         <div className="fade">
@@ -188,7 +188,7 @@ export default function Mix() {
       </div>
       <div className="masterfx">
         {echoSpec && (
-          <Device name={tx("echo")} on state={effectState(echoSpec, echoAsEffect())} rootProps={{ "data-mjolnir": "mix-echo" }}>
+          <Device name={tx("echo")} on state={effectState(echoSpec, echoAsEffect())} rootProps={{ "data-pocket": "mix-echo" }}>
             {echoSpec.params.map((q, qi) => {
               const f = ECHO_FIELDS[q.name];
               if (!f) return null;
@@ -221,12 +221,12 @@ export default function Mix() {
         <Effects track={null} />
       </div>
       {found && (
-        <section className="found" data-mjolnir="mix-notes-list" aria-live="polite">
+        <section className="found" data-pocket="mix-notes-list" aria-live="polite">
           <header>
             <span>
               {found.lufs <= -70 ? "–" : found.lufs.toFixed(1)} LUFS · {tx("aiming")} {found.target_lufs} · peak {found.true_peak.toFixed(1)}
             </span>
-            <Button variant="ghost" data-mjolnir="mix-found-close" className="plain" aria-label={tx("close")} onClick={() => setFound(null)}>
+            <Button variant="ghost" data-pocket="mix-found-close" className="plain" aria-label={tx("close")} onClick={() => setFound(null)}>
               ×
             </Button>
           </header>

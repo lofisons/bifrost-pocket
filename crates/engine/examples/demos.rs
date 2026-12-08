@@ -1,9 +1,9 @@
 //! The demos as project files: each `ui/public/demos/<name>.mjolnir` (the
 //! 0.4.0 set, kept to test the old reader) converted to `<name>.lf`, the file
 //! the app opens. Run after changing a demo or the mapping:
-//! `cargo run -p mjolnir-engine --example demos`.
+//! `cargo run -p pocket-engine --example demos`.
 
-use mjolnir_engine::lf;
+use pocket_engine::lf;
 
 fn main() {
     let dir = format!("{}/../../ui/public/demos", env!("CARGO_MANIFEST_DIR"));

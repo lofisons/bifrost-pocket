@@ -1,4 +1,4 @@
-// Mjolnir on a desktop: a window around the same app that runs in a browser.
+// Bifrost Pocket on a desktop: a window around the same app that runs in a browser.
 // The engine is the same WebAssembly module, in the same Chromium, so what is
 // heard here is what is heard everywhere else. What the shell adds is a file
 // (ADR 0002): the project is bound to the `.lf` it was opened from or saved
@@ -10,6 +10,7 @@ const fs = require("node:fs");
 const { pathToFileURL } = require("node:url");
 const projects = require("./projects.cjs");
 const updates = require("./updates.cjs");
+const bifrost = require("./bifrost.cjs");
 
 const ROOT = path.join(__dirname, "app");
 const ORIGIN = "app://mjolnir/";
@@ -20,7 +21,19 @@ protocol.registerSchemesAsPrivileged([
 // sound may start without waiting for a click
 app.commandLine.appendSwitch("autoplay-policy", "no-user-gesture-required");
 // a test (or a second copy) keeps its data and its library apart
-if (process.env.MJOLNIR_USER_DATA) app.setPath("userData", process.env.MJOLNIR_USER_DATA);
+// Bifrost Pocket was Mjolnir until 1.0.0: where Mjolnir kept its settings and
+// its projects is used as it is, so a person who had it loses nothing.
+if (process.env.POCKET_USER_DATA) app.setPath("userData", process.env.POCKET_USER_DATA);
+else {
+  const before = path.join(app.getPath("appData"), "Mjolnir");
+  if (!fs.existsSync(app.getPath("userData")) && fs.existsSync(before)) app.setPath("userData", before);
+}
+// The projects folder: Documents/Bifrost Pocket, or Mjolnir's if that is the one there is.
+const projectsFolder = () => {
+  const now = path.join(app.getPath("documents"), "Bifrost Pocket");
+  const before = path.join(app.getPath("documents"), "Mjolnir");
+  return !fs.existsSync(now) && fs.existsSync(before) ? before : now;
+};
 
 let win = null;
 /** Files handed over by the system (double click, "open with", the command line), waiting for the page. */
@@ -43,16 +56,16 @@ function hand(file) {
     return;
   }
   if (/\.lf$/i.test(full)) store.remember(full);
-  win.webContents.send("mjolnir:open", { file: full, bytes });
+  win.webContents.send("pocket:open", { file: full, bytes });
   Menu.setApplicationMenu(menu());
 }
 
-const tell = (what) => win && win.webContents.send("mjolnir:menu", what);
+const tell = (what) => win && win.webContents.send("pocket:menu", what);
 
 function title() {
   if (!win) return;
   const name = state.name || "Untitled";
-  win.setTitle(`${name}${state.dirty ? " •" : ""} — Mjolnir`);
+  win.setTitle(`${name}${state.dirty ? " •" : ""} — Bifrost Pocket`);
   if (process.platform === "darwin") {
     win.setDocumentEdited(state.dirty);
     win.setRepresentedFilename(state.file || "");
@@ -77,9 +90,9 @@ async function lookForUpdates(said) {
   const found = await updates.latest(app.getVersion());
   if (found?.newer) {
     state.update = { version: found.version, url: found.url };
-    win?.webContents.send("mjolnir:update", state.update);
+    win?.webContents.send("pocket:update", state.update);
   } else if (said) {
-    await dialog.showMessageBox(win, { type: "info", message: found ? `Mjolnir ${app.getVersion()} is the latest.` : "Could not reach the releases page.", buttons: ["OK"] });
+    await dialog.showMessageBox(win, { type: "info", message: found ? `Bifrost Pocket ${app.getVersion()} is the latest.` : "Could not reach the releases page.", buttons: ["OK"] });
   }
 }
 
@@ -104,6 +117,7 @@ function menu() {
         { label: "Save a copy…", click: () => tell("save-copy") },
         { type: "separator" },
         { label: "Export…", accelerator: "CmdOrCtrl+E", click: () => tell("export") },
+        { label: "Send to Bifrost", accelerator: "CmdOrCtrl+Shift+B", click: () => tell("send-to-bifrost") },
         { label: "Show the projects folder", click: () => shell.openPath(store.folder()) },
         { type: "separator" },
         mac ? { role: "close" } : { role: "quit" },
@@ -127,7 +141,7 @@ function menu() {
       submenu: [
         { label: "How to play", accelerator: "F1", click: () => tell("help") },
         { label: "Look for a newer version", click: () => lookForUpdates(true) },
-        { label: "Mjolnir on GitHub", click: () => shell.openExternal("https://github.com/lofisons/mjolnir") },
+        { label: "Bifrost Pocket on GitHub", click: () => shell.openExternal("https://github.com/lofisons/mjolnir") },
       ],
     },
   ]);
@@ -143,13 +157,13 @@ function handle(channel, work) {
 }
 
 function doors() {
-  handle("mjolnir:projects-list", () => store.list());
-  handle("mjolnir:projects-read", (file) => {
+  handle("pocket:projects-list", () => store.list());
+  handle("pocket:projects-read", (file) => {
     const bytes = store.read(String(file));
     Menu.setApplicationMenu(menu());
     return bytes;
   });
-  handle("mjolnir:projects-open", async () => {
+  handle("pocket:projects-open", async () => {
     const { canceled, filePaths } = await dialog.showOpenDialog(win, {
       title: "Open a project",
       defaultPath: store.folder(),
@@ -163,7 +177,7 @@ function doors() {
     Menu.setApplicationMenu(menu());
     return { file, bytes };
   });
-  handle("mjolnir:projects-save", async (file, bytes, name, how) => {
+  handle("pocket:projects-save", async (file, bytes, name, how) => {
     let target = typeof file === "string" && file && !how ? file : null;
     if (!target) {
       const { canceled, filePath } = await dialog.showSaveDialog(win, {
@@ -179,28 +193,38 @@ function doors() {
     Menu.setApplicationMenu(menu());
     return done;
   });
-  handle("mjolnir:projects-add", (name, bytes) => store.add(String(name), bytes));
-  handle("mjolnir:projects-trash", async (file) => {
+  handle("pocket:projects-add", (name, bytes) => store.add(String(name), bytes));
+  handle("pocket:projects-trash", async (file) => {
     await shell.trashItem(String(file));
     return true;
   });
-  handle("mjolnir:projects-reveal", (file) => (file ? shell.showItemInFolder(String(file)) : shell.openPath(store.folder())));
-  handle("mjolnir:projects-recover", (file, bytes) => store.recover(file || null, bytes));
-  handle("mjolnir:projects-discard", () => store.discard());
-  handle("mjolnir:projects-recovered", () => store.recovered());
-  handle("mjolnir:ask", (name) => ask(name));
-  handle("mjolnir:leave", () => {
+  handle("pocket:projects-reveal", (file) => (file ? shell.showItemInFolder(String(file)) : shell.openPath(store.folder())));
+  handle("pocket:projects-recover", (file, bytes) => store.recover(file || null, bytes));
+  handle("pocket:projects-discard", () => store.discard());
+  handle("pocket:projects-recovered", () => store.recovered());
+  // The sketch handed to Bifrost: into its projects folder, then opened in it if it is here.
+  handle("pocket:bifrost-send", (bytes, name) => {
+    const into = bifrost.folder({ appData: app.getPath("appData"), documents: app.getPath("documents") });
+    const done = bifrost.put(into, String(name || "Sketch"), bytes);
+    if (!done.file) return done;
+    const found = bifrost.find();
+    if (found) bifrost.launch(found, done.file);
+    else shell.showItemInFolder(done.file);
+    return { file: done.file, opened: Boolean(found) };
+  });
+  handle("pocket:ask", (name) => ask(name));
+  handle("pocket:leave", () => {
     state.leaving = true;
     store.discard();
     win?.close();
   });
-  handle("mjolnir:update-latest", () => state.update);
-  ipcMain.on("mjolnir:dirty", (event, on, name, file) => {
+  handle("pocket:update-latest", () => state.update);
+  ipcMain.on("pocket:dirty", (event, on, name, file) => {
     if (!fromPage(event)) return;
     Object.assign(state, { dirty: Boolean(on), name: String(name || ""), file: file || null });
     title();
   });
-  ipcMain.on("mjolnir:ready", (event) => {
+  ipcMain.on("pocket:ready", (event) => {
     if (!fromPage(event)) return;
     ready = true;
     for (const file of waiting.splice(0)) hand(file);
@@ -215,7 +239,7 @@ function open() {
     minWidth: 380,
     minHeight: 620,
     backgroundColor: "#0b0b0a",
-    title: "Mjolnir",
+    title: "Bifrost Pocket",
     icon: path.join(__dirname, "build", "icon.png"),
     autoHideMenuBar: true,
     webPreferences: {
@@ -283,7 +307,7 @@ if (!app.requestSingleInstanceLock()) {
   app.whenReady().then(() => {
     store = projects.open({
       configFile: path.join(app.getPath("userData"), "projects.json"),
-      defaultFolder: process.env.MJOLNIR_PROJECTS || path.join(app.getPath("documents"), "Mjolnir"),
+      defaultFolder: process.env.POCKET_PROJECTS || projectsFolder(),
       dataFolder: app.getPath("userData"),
     });
     protocol.handle("app", (request) => {
@@ -302,7 +326,7 @@ if (!app.requestSingleInstanceLock()) {
     const first = process.argv.slice(1).find(isProjectFile);
     if (first) waiting.push(path.resolve(first));
     open();
-    win.webContents.once("did-finish-load", () => setTimeout(() => lookForUpdates(false), Number(process.env.MJOLNIR_UPDATE_DELAY ?? 3000)));
+    win.webContents.once("did-finish-load", () => setTimeout(() => lookForUpdates(false), Number(process.env.POCKET_UPDATE_DELAY ?? 3000)));
     app.on("activate", () => BrowserWindow.getAllWindows().length === 0 && open());
   });
   app.on("window-all-closed", () => process.platform !== "darwin" && app.quit());

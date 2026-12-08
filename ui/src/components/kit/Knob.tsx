@@ -1,4 +1,4 @@
-// Mjolnir's knob: lofisounds' knob on a 0..1 scale, named for hints,
+// Bifrost Pocket's knob: lofisounds' knob on a 0..1 scale, named for hints,
 // lessons, tests and controllers. The value is shown and typed in `range`
 // (a tempo knob in bpm); one gesture is one step of undo: `onstart` before
 // its first change, `onend` when it is let go.
@@ -33,7 +33,7 @@ function Knob({ value, label, name, size = 44, reset, bipolar = false, showValue
   const fromUnit = (u: number) => Math.min(1, Math.max(0, (u - lo) / (hi - lo)));
   const learn = useAction(learnable, undefined);
   return (
-    <div className="knob" data-s="kit-Knob" ref={learn} data-mjolnir={name ?? `knob-${label.replace(/\s+/g, "-")}`} data-value={value.toFixed(3)} data-label={label}>
+    <div className="knob" data-s="kit-Knob" ref={learn} data-pocket={name ?? `knob-${label.replace(/\s+/g, "-")}`} data-value={value.toFixed(3)} data-label={label}>
       <LofiKnob
         value={toUnit(value)}
         min={lo}

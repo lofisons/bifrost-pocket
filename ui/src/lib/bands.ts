@@ -1,6 +1,6 @@
 // The bands of an app: the colours a thing of its own can have (a track, a
 // pad, a voice, a lane, a preset). Each lofisons app draws its palette from
-// its icon (Mjolnir's are the crayons of its hammer, below: the blues of the
+// its icon (Bifrost Pocket's are the crayons of its hammer, below: the blues of the
 // head and the grip, the lilac of its light, the sparks' ember, orange,
 // yellow and green); the
 // rest of the interface stays in the theme's black and white. A thing keeps
@@ -59,7 +59,7 @@ export const bandStyle = (hue: number) => {
   return { "--hue": hue, "--band-dl": dl, "--band-k": k } as Record<string, number>
 }
 
-// ---- Mjolnir's
+// ---- Bifrost Pocket's
 
 /** The colours tracks had before the bands (0.4.0's --id-0..7), as hues: a track from then goes to the nearest band. */
 const OLD_HUES = [83, 261, 297, 186, 351, 120, 228, 324]

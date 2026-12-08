@@ -1,12 +1,12 @@
 [package]
-name = "mjolnir-app"
+name = "pocket-app"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
-description = "Mjolnir's actions: one JSON door to the engine for every host"
+description = "Bifrost Pocket's actions: one JSON door to the engine for every host"
 
 [dependencies]
-mjolnir-engine = { path = "../engine" }
+pocket-engine = { path = "../engine" }
 freya-engine = { path = "../vendor/freya-engine" }
 heimdall = { path = "../vendor/heimdall" }
 lazy-core = { path = "../vendor/lazy-core" }

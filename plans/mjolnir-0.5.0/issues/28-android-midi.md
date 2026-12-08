@@ -4,7 +4,7 @@
 
 **Blocked by:** 27
 
-**Status:** ready-for-agent
+**Status:** dropped (ADR 0009: Bifrost Pocket is a sketching app; the controller this was for, the FM-1, moved to a project of its own)
 
 **Spec:** `../spec.md`
 

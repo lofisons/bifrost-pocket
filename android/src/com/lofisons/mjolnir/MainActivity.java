@@ -34,14 +34,14 @@ import java.util.HashMap;
 import java.util.Map;
 
 /**
- * Mjolnir on Android: one window showing the same app that runs in a browser,
+ * Bifrost Pocket on Android: one window showing the same app that runs in a browser,
  * served from inside the package. The engine is the same WebAssembly module.
  * This class only lends it what a page cannot have by itself: files in and
  * out, the microphone, the back button.
  */
 public class MainActivity extends Activity {
     /** The app answers at this address, from its own assets: nothing goes to the network. */
-    private static final String HOST = "mjolnir.app";
+    private static final String HOST = "mjolnir.app"; // the origin the WebView keeps its storage under: Mjolnir's, kept so nothing saved is lost
     private static final String HOME = "https://" + HOST + "/index.html";
     private static final int PICK_FILE = 1;
     private static final int ASK_MICROPHONE = 2;
@@ -72,7 +72,7 @@ public class MainActivity extends Activity {
         s.setAllowContentAccess(false);
         s.setSupportZoom(false);
         s.setTextZoom(100);
-        web.addJavascriptInterface(new Host(), "MjolnirHost");
+        web.addJavascriptInterface(new Host(), "PocketHost");
         web.setWebViewClient(new Pages());
         web.setWebChromeClient(new Chrome());
         setContentView(web);
@@ -130,7 +130,7 @@ public class MainActivity extends Activity {
     /** Hand a file to the page: `detail` is a JavaScript expression (the text, or `{ base64 }`). */
     private void hand(String detail) {
         web.evaluateJavascript(
-                "window.dispatchEvent(new CustomEvent('mjolnir-open', { detail: " + detail + " }))", null);
+                "window.dispatchEvent(new CustomEvent('pocket-open', { detail: " + detail + " }))", null);
     }
 
     /** A string as a JavaScript literal. */
@@ -311,13 +311,13 @@ public class MainActivity extends Activity {
     /**
      * What the page asks the device for: saving a file. A page inside an app
      * cannot download; it hands the file over in pieces and it lands in
-     * Downloads/Mjolnir.
+     * Downloads/Bifrost Pocket.
      */
     private class Host {
         private ByteArrayOutputStream pending;
         private String name;
         private String type;
-        /** The last file saved into Downloads/Mjolnir, to hand to another app. */
+        /** The last file saved into Downloads/Bifrost Pocket, to hand to another app. */
         private Uri saved;
         private String savedType;
 
@@ -350,7 +350,7 @@ public class MainActivity extends Activity {
                     ContentValues row = new ContentValues();
                     row.put(MediaStore.MediaColumns.DISPLAY_NAME, name);
                     row.put(MediaStore.MediaColumns.MIME_TYPE, type);
-                    row.put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/Mjolnir");
+                    row.put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/Bifrost Pocket");
                     Uri uri = getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, row);
                     if (uri == null) {
                         return "";
@@ -363,9 +363,9 @@ public class MainActivity extends Activity {
                     }
                     saved = uri;
                     savedType = type;
-                    return "Downloads/Mjolnir/" + name;
+                    return "Downloads/Bifrost Pocket/" + name;
                 }
-                File dir = new File(getExternalFilesDir(null), "Mjolnir");
+                File dir = new File(getExternalFilesDir(null), "Bifrost Pocket");
                 if (!dir.exists() && !dir.mkdirs()) {
                     return "";
                 }
@@ -411,7 +411,7 @@ public class MainActivity extends Activity {
     @Override
     public void onBackPressed() {
         // the page goes back a level if it can; at the top, the app steps aside
-        web.evaluateJavascript("window.mjolnirBack ? window.mjolnirBack() : false", new ValueCallback<String>() {
+        web.evaluateJavascript("window.pocketBack ? window.pocketBack() : false", new ValueCallback<String>() {
             @Override
             public void onReceiveValue(String handled) {
                 if (!"true".equals(handled)) {
@@ -430,7 +430,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onPause() {
         // leaving the app stops the music and lets the set be kept
-        web.evaluateJavascript("window.mjolnirPause && window.mjolnirPause()", null);
+        web.evaluateJavascript("window.pocketPause && window.pocketPause()", null);
         web.onPause();
         super.onPause();
     }

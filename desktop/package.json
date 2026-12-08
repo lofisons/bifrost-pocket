@@ -1,6 +1,6 @@
 {
-  "name": "mjolnir-desktop",
-  "productName": "Mjolnir",
+  "name": "pocket-desktop",
+  "productName": "Bifrost Pocket",
   "version": "1.0.0",
   "private": true,
   "description": "An open instrument for sketching beats: pads, steps, loops and a small timeline.",
@@ -10,7 +10,7 @@
   "main": "main.cjs",
   "scripts": {
     "start": "electron .",
-    "test:units": "node --test projects.test.cjs"
+    "test:units": "node --test projects.test.cjs bifrost.test.cjs"
   },
   "devDependencies": {
     "@electron/packager": "^18.3.6",
@@ -21,13 +21,14 @@
   },
   "build": {
     "appId": "com.lofisons.mjolnir",
-    "productName": "Mjolnir",
+    "productName": "Bifrost Pocket",
     "copyright": "MIT, lofisons",
     "files": [
       "main.cjs",
       "preload.cjs",
       "projects.cjs",
       "updates.cjs",
+      "bifrost.cjs",
       "app/**",
       "build/icon.png"
     ],
@@ -45,7 +46,7 @@
       },
       {
         "ext": "mjolnir",
-        "name": "Mjolnir set",
+        "name": "Bifrost Pocket set",
         "role": "Editor",
         "mimeType": "application/x-mjolnir-set"
       }
@@ -55,7 +56,8 @@
         "AppImage"
       ],
       "category": "AudioVideo",
-      "icon": "build/icon.png"
+      "icon": "build/icon.png",
+      "executableName": "bifrost-pocket"
     },
     "win": {
       "target": [
@@ -68,13 +70,13 @@
     "nsis": {
       "oneClick": false,
       "allowToChangeInstallationDirectory": true,
-      "artifactName": "Mjolnir-${version}-setup.${ext}"
+      "artifactName": "Bifrost-Pocket-${version}-setup.${ext}"
     },
     "portable": {
-      "artifactName": "Mjolnir-${version}-portable.${ext}"
+      "artifactName": "Bifrost-Pocket-${version}-portable.${ext}"
     },
     "appImage": {
-      "artifactName": "Mjolnir-${version}-${arch}.${ext}"
+      "artifactName": "Bifrost-Pocket-${version}-${arch}.${ext}"
     },
     "publish": null,
     "asar": true,

@@ -3,7 +3,7 @@ import { defineConfig } from "@playwright/test";
 
 // The tests drive the built app in a real browser, with the real engine.
 // `pnpm build` first; `pnpm test:ui` then serves dist/ and runs them.
-const chromium = process.env.MJOLNIR_CHROMIUM ?? "/opt/pw-browsers/chromium";
+const chromium = process.env.POCKET_CHROMIUM ?? "/opt/pw-browsers/chromium";
 
 export default defineConfig({
   testDir: "tests",

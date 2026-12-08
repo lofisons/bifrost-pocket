@@ -13,13 +13,13 @@ pub struct SoundInfo {
     /// A kit: one hit per key from C1 (note 36) up.
     pub kit: bool,
     #[cfg(feature = "mjolnir")]
-    spec: mjolnir_sounds::model::InstrumentSpec,
+    spec: pocket_sounds::model::InstrumentSpec,
 }
 
 #[cfg(feature = "mjolnir")]
 pub fn sounds() -> &'static [SoundInfo] {
-    use mjolnir_sounds::macro_synth::PRESETS;
-    use mjolnir_sounds::model::{DrumKitId, InstrumentSpec, SynthPreset, TextureKind};
+    use pocket_sounds::macro_synth::PRESETS;
+    use pocket_sounds::model::{DrumKitId, InstrumentSpec, SynthPreset, TextureKind};
     static ALL: OnceLock<Vec<SoundInfo>> = OnceLock::new();
     ALL.get_or_init(|| {
         let mut v = Vec::new();
@@ -73,7 +73,7 @@ const WIDTH_DELAY: usize = 1024;
 pub struct Player {
     pub index: usize,
     #[cfg(feature = "mjolnir")]
-    inst: mjolnir_sounds::instruments::Instrument,
+    inst: pocket_sounds::instruments::Instrument,
     mono: Vec<f32>,
     lp: f32,
     side_lp: f32,
@@ -90,7 +90,7 @@ impl Player {
         Player {
             index,
             #[cfg(feature = "mjolnir")]
-            inst: mjolnir_sounds::instruments::Instrument::build(&sounds()[index].spec, None, sr),
+            inst: pocket_sounds::instruments::Instrument::build(&sounds()[index].spec, None, sr),
             mono: vec![0.0; crate::engine::MAX_BLOCK],
             lp: 0.0,
             side_lp: 0.0,

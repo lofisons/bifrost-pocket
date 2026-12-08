@@ -5,7 +5,7 @@
    and ui.css (main.tsx imports them in that order, once). Components read
    only these tokens: never a raw colour. */
 
-/* Mjolnir's own, on the scale: a title, and the tuner's note read at arm's length. */
+/* Bifrost Pocket's own, on the scale: a title, and the tuner's note read at arm's length. */
 :root {
   --title: 600 var(--t-title) / 24px var(--font-heading);
   --t-reading: 72px;

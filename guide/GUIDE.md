@@ -1,12 +1,12 @@
-# How to play Mjolnir
+# How to play Bifrost Pocket
 
-Mjolnir has four faces along the top: **loops**, **timeline**, **mix** and **set**. The screen above them draws the sound itself; the line at the foot says what is happening and holds `fx`, `rec` and `play`.
+Bifrost Pocket has four faces along the top: **loops**, **timeline**, **mix** and **set**. The screen above them draws the sound itself; the line at the foot says what is happening and holds `fx`, `rec` and `play`.
 
 ## Loops
 
 ![Loops](img/desk-loops.jpg)
 
-The first time, Mjolnir asks one thing: **start a beat** (an empty set, straight into the drums) or **listen first** (the demo, playing).
+The first time, Bifrost Pocket asks one thing: **start a beat** (an empty set, straight into the drums) or **listen first** (the demo, playing).
 
 Tracks run across, sections (a to h) run down. Each cell is a loop, drawn in its track's colour. Only the rows in use are shown, and one empty row under them to grow into.
 
@@ -83,6 +83,8 @@ Eight effects over the whole mix that sound only while held (a finger, or shift 
 ## Set
 
 Your sets are kept on this device; copy them, remove them, save them to a file or open one. Three demos show what the instrument sounds like. Here too: the set's name, tempo, swing, key (also on the screen, from any face); the metronome, snap and count-in; the theme, the language, and what MIDI controllers are connected.
+
+**Send to bifrost** hands the sketch to Bifrost, to finish it there. On a computer it goes into Bifrost's projects folder (Bifrost's Home lists it) and opens in Bifrost if Bifrost is installed; what you have here stays as it is. On a phone or in a browser it is saved as a `.lf` file: open it in Bifrost.
 
 ## Keys
 

@@ -1,4 +1,4 @@
-# Working on Mjolnir
+# Working on Bifrost Pocket
 
 ## The bar
 
@@ -20,11 +20,11 @@ pnpm desktop:app           # the built page copied into the desktop shell (deskt
 pnpm desktop:test:all      # the real desktop window: every desktop/tests/*.cjs, under xvfb-run without a screen
 ```
 
-The desktop tests need the shell's own packages once (`cd desktop && pnpm install`). Each file starts the app in a room of its own (its data and projects folder in a temporary folder, `MJOLNIR_USER_DATA` and `MJOLNIR_PROJECTS`), answers the system's dialogs itself, and prints `ok` or `FAIL` lines; `pnpm desktop:test:all files close` runs only the files whose names hold one of those words. A new file in `desktop/tests/` is run by being there; files starting with `_` are helpers.
+The desktop tests need the shell's own packages once (`cd desktop && pnpm install`). Each file starts the app in a room of its own (its data and projects folder in a temporary folder, `POCKET_USER_DATA` and `POCKET_PROJECTS`), answers the system's dialogs itself, and prints `ok` or `FAIL` lines; `pnpm desktop:test:all files close` runs only the files whose names hold one of those words. A new file in `desktop/tests/` is run by being there; files starting with `_` are helpers.
 
 No GitHub Actions: these are run by hand or by the agent.
 
-`cargo run --release -p mjolnir-engine --example parts` prints what each part of the audio path costs; `--example sounds` measures every synth sound's level and pitch; `--example bench -- file.mjolnir` times a whole set.
+`cargo run --release -p pocket-engine --example parts` prints what each part of the audio path costs; `--example sounds` measures every synth sound's level and pitch; `--example bench -- file.mjolnir` times a whole set.
 
 ## Sounds
 

@@ -1,4 +1,4 @@
-// What an opened song has that Mjolnir keeps and does not play: one sheet,
+// What an opened song has that Bifrost Pocket keeps and does not play: one sheet,
 // once per opening, a line each, and where to hear them.
 import { app } from "../lib/app";
 import type { Thing } from "../lib/api";
@@ -44,13 +44,13 @@ export default function Notice() {
   const n = notice.things.length;
   const close = () => (app.notice = null);
   const head = es
-    ? `esta canción tiene ${n} ${n === 1 ? "cosa" : "cosas"} que mjolnir no toca:`
-    : `this song has ${n} ${n === 1 ? "thing" : "things"} mjolnir can't play:`;
+    ? `esta canción tiene ${n} ${n === 1 ? "cosa" : "cosas"} que bifrost pocket no toca:`
+    : `this song has ${n} ${n === 1 ? "thing" : "things"} bifrost pocket can't play:`;
   return (
     <Sheet name="notice" label={tx("what does not play")} part="Notice" onClose={close}>
       <DialogHeader className="top">
         <DialogTitle className="title">{tx("what does not play")}</DialogTitle>
-        <Button data-mjolnir="notice-close" onClick={close}>
+        <Button data-pocket="notice-close" onClick={close}>
           {tx("close")}
         </Button>
       </DialogHeader>
@@ -60,7 +60,7 @@ export default function Notice() {
           <p className="head">{head}</p>
           <ul className="things">
             {notice.things.map((t, i) => (
-              <li key={i} className="thing" data-mjolnir="notice-thing" data-what={t.what}>
+              <li key={i} className="thing" data-pocket="notice-thing" data-what={t.what}>
                 {line(t, es)}
               </li>
             ))}

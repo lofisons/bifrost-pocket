@@ -4,7 +4,7 @@
 // or alt to drag a copy; a double click opens the loop.
 //
 // A song from Bifrost brings more: its markers on the ruler, audio lanes
-// with each recording's waveform, loops off the bar grid, and what Mjolnir
+// with each recording's waveform, loops off the bar grid, and what Bifrost Pocket
 // keeps and does not play, greyed or hatched, its reason as its hint.
 import { useEffect, useRef, useState } from "react";
 import { tx } from "../lib/i18n";
@@ -159,12 +159,12 @@ export default function Song() {
           <>
             <span className="hand" role="group" aria-label="section in hand">
               {used.map((s, k) => (
-                <Button data-mjolnir="song-section" data-at={s.i} key={k} className="sq" aria-pressed={hand === s.i} aria-label={`section ${s.name}`} onClick={() => setChosen(s.i)}>
+                <Button data-pocket="song-section" data-at={s.i} key={k} className="sq" aria-pressed={hand === s.i} aria-label={`section ${s.name}`} onClick={() => setChosen(s.i)}>
                   {letter(s.i)}
                 </Button>
               ))}
             </span>
-            <Button data-mjolnir="song-append" className="add" disabled={hand == null} onClick={() => hand != null && act({ type: "append_scene", scene: hand })}>
+            <Button data-pocket="song-append" className="add" disabled={hand == null} onClick={() => hand != null && act({ type: "append_scene", scene: hand })}>
               {tx("add to the end")}
             </Button>
           </>
@@ -172,12 +172,12 @@ export default function Song() {
           <span className="quiet">{tx("no loops yet")}</span>
         )}
         <span className="grow"></span>
-        {pickedIndex >= 0 && <Button data-mjolnir="song-remove-clip" onClick={remove}>{tx("remove clip")}</Button>}
+        {pickedIndex >= 0 && <Button data-pocket="song-remove-clip" onClick={remove}>{tx("remove clip")}</Button>}
       </div>
 
       <Timeline<Item>
         className="body"
-        rootProps={{ "data-mjolnir": "song-timeline" }}
+        rootProps={{ "data-pocket": "song-timeline" }}
         lanes={[
           ...tracks.map((t, ti) => ({
             name: t.name.toLowerCase(),
@@ -203,13 +203,13 @@ export default function Song() {
         head={(ti) =>
           ti >= tracks.length ? (
             // a track past the sixteen: listed, kept in the file, not played
-            <span className="tname past" data-mjolnir="song-track-past" data-at={ti}>
+            <span className="tname past" data-pocket="song-track-past" data-at={ti}>
               {unplayed[ti - tracks.length].name.toLowerCase()}
             </span>
           ) : (
             <Button
               variant="ghost"
-              data-mjolnir={tracks[ti].silent ? `song-silent-${tracks[ti].silent}` : tracks[ti].kind === "audio" ? "song-audio-track" : "song-track"}
+              data-pocket={tracks[ti].silent ? `song-silent-${tracks[ti].silent}` : tracks[ti].kind === "audio" ? "song-audio-track" : "song-track"}
               data-at={ti}
               className="plain tname"
               onClick={() => (app.track = ti)}
@@ -228,7 +228,7 @@ export default function Song() {
           const reason = why(c, tracks[c.lane]?.silent);
           if (c.audio)
             return (
-              <span className="rec" data-mjolnir={reason ?? "song-audio-clip"}>
+              <span className="rec" data-pocket={reason ?? "song-audio-clip"}>
                 {c.audio.peaks?.length ? <Wave peaks={c.audio.peaks} /> : null}
                 <span className="tag">{(c.audio.name || c.audio.audio).toLowerCase()}</span>
               </span>
@@ -238,7 +238,7 @@ export default function Song() {
             <>
               {p && <NotePreview pattern={p} drums={tracks[c.lane].kind === "drums"} repeat={v.bars / p.bars} />}
               <span className="tag">{letter(rowOf(c.lane, c.slot))}</span>
-              {reason && <span className="hatch" data-mjolnir={reason} />}
+              {reason && <span className="hatch" data-pocket={reason} />}
             </>
           );
         }}
@@ -251,11 +251,11 @@ export default function Song() {
         <Toggle name="song-loop" pressed={song?.looping ?? false} onPressed={(looping) => act({ type: "set_song_looping", looping })}>
           {region ? `loop ${+(region[0] + 1).toFixed(2)}–${+region[1].toFixed(2)}` : "loop"}
         </Toggle>
-        <Button data-mjolnir="song-more" aria-expanded={more} aria-pressed={more} onClick={() => setMore(!more)}>
+        <Button data-pocket="song-more" aria-expanded={more} aria-pressed={more} onClick={() => setMore(!more)}>
           {tx("edit")}
         </Button>
         <span className="grow"></span>
-        <Button data-mjolnir="song-export" onClick={() => (app.exporting = true)}>{tx("export")}</Button>
+        <Button data-pocket="song-export" onClick={() => (app.exporting = true)}>{tx("export")}</Button>
       </div>
       {more && (
         <div className="tools foot from-right">
@@ -278,14 +278,14 @@ export default function Song() {
             onChange={(v) => act({ type: "set_song_fades", fade_in: song?.fade_in ?? 0, fade_out: +v })}
           />
           <span className="grow"></span>
-          <Button data-mjolnir="song-zoom-out" aria-label="zoom out" onClick={() => setBarW(Math.max(10, barW - 6))}>
+          <Button data-pocket="song-zoom-out" aria-label="zoom out" onClick={() => setBarW(Math.max(10, barW - 6))}>
             −
           </Button>
           <span className="label">zoom</span>
-          <Button data-mjolnir="song-zoom-in" aria-label="zoom in" onClick={() => setBarW(Math.min(76, barW + 6))}>
+          <Button data-pocket="song-zoom-in" aria-label="zoom in" onClick={() => setBarW(Math.min(76, barW + 6))}>
             +
           </Button>
-          <Button data-mjolnir="song-clear" disabled={!songBars} onClick={() => act({ type: "clear_song" })}>
+          <Button data-pocket="song-clear" disabled={!songBars} onClick={() => act({ type: "clear_song" })}>
             {tx("clear")}
           </Button>
         </div>

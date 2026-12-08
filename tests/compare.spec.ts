@@ -6,11 +6,11 @@
 import { expect, test, type Page } from "@playwright/test";
 
 type P = { master_effects?: { kind: string }[]; mix_compare_db?: number | null; history: { undo_name: string | null } };
-const project = (page: Page) => page.evaluate(() => (window as unknown as { mjolnir: { project: () => P } }).mjolnir.project());
+const project = (page: Page) => page.evaluate(() => (window as unknown as { pocket: { project: () => P } }).pocket.project());
 const run = (page: Page, name: string, args: Record<string, unknown>) =>
-  page.evaluate(([n, a]) => (window as unknown as { mjolnir: { run: (n: string, a: object) => Promise<unknown> } }).mjolnir.run(n as string, a as object), [name, args] as const);
-const key = (page: Page) => page.locator('[data-mjolnir="mix-compare"]');
-const status = (page: Page) => page.locator('[data-mjolnir="status-sentence"]');
+  page.evaluate(([n, a]) => (window as unknown as { pocket: { run: (n: string, a: object) => Promise<unknown> } }).pocket.run(n as string, a as object), [name, args] as const);
+const key = (page: Page) => page.locator('[data-pocket="mix-compare"]');
+const status = (page: Page) => page.locator('[data-pocket="status-sentence"]');
 
 test.beforeEach(async ({ page }) => {
   const errors: string[] = [];
@@ -18,7 +18,7 @@ test.beforeEach(async ({ page }) => {
   page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
   await page.addInitScript(() => localStorage.setItem("mjolnir.welcomed", "1"));
   await page.goto("/");
-  await expect(page.locator('[data-mjolnir="loops-track-name"]').first()).toBeVisible();
+  await expect(page.locator('[data-pocket="loops-track-name"]').first()).toBeVisible();
   (page as Page & { errors: string[] }).errors = errors;
 });
 
@@ -28,17 +28,17 @@ test.afterEach(async ({ page }) => {
   expect(wide).toBeLessThanOrEqual(inner);
 });
 
-const face = (page: Page, name: string) => page.locator('[data-mjolnir="face"]', { hasText: new RegExp(`^${name}$`) }).click();
+const face = (page: Page, name: string) => page.locator('[data-pocket="face"]', { hasText: new RegExp(`^${name}$`) }).click();
 
 test("held after a mix, the song is as it was: the key lit, the status says so, nothing changes, nothing to undo", async ({ page }, info) => {
   test.skip(info.project.name !== "desk", "one browser is enough for the mix");
   test.slow();
-  await page.locator('[data-mjolnir="loops-row"]').nth(1).click();
+  await page.locator('[data-pocket="loops-row"]').nth(1).click();
   await face(page, "mix");
   // nothing to compare with before a mix
   await expect(key(page)).toBeDisabled();
-  await page.locator('[data-mjolnir="mix-it"]').click();
-  await page.locator('[data-mjolnir="mix-genres-go"]').click();
+  await page.locator('[data-pocket="mix-it"]').click();
+  await page.locator('[data-pocket="mix-genres-go"]').click();
   await expect.poll(async () => (await project(page)).master_effects?.[0]?.kind, { timeout: 120_000, intervals: [500] }).toBe("mix_chain");
   const mixed = await project(page);
   expect(typeof mixed.mix_compare_db, "the mix keeps compare's gain in the project").toBe("number");
@@ -56,7 +56,7 @@ test("held after a mix, the song is as it was: the key lit, the status says so, 
   await page.mouse.up();
   await expect(key(page)).toHaveAttribute("aria-pressed", "false");
   await expect(status(page)).not.toHaveText("as it was");
-  await expect(page.locator('[data-mjolnir="transport-play"]')).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator('[data-pocket="transport-play"]')).toHaveAttribute("aria-pressed", "true");
 
   const after = await project(page);
   expect(after).toEqual(mixed);
@@ -80,7 +80,7 @@ test("the keys hold it too: on while Space is down", async ({ page }, info) => {
 test("under a finger: a tap is heard while it lasts, a long press latches it, a touch lets it go", async ({ page }, info) => {
   test.skip(info.project.name !== "small", "the thumb's test is at 360 wide");
   await run(page, "add_effect", { track: null, kind: "mix_chain" });
-  await page.locator('[data-mjolnir="face"]', { hasText: /^mix$/ }).tap();
+  await page.locator('[data-pocket="face"]', { hasText: /^mix$/ }).tap();
   const before = await project(page);
   const box = (await key(page).boundingBox())!;
   expect(box.x + box.width, "the key is on the phone's screen").toBeLessThanOrEqual(360);

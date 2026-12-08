@@ -8,8 +8,8 @@ const zlib = require("node:zlib");
 const projects = require("./projects.cjs");
 
 function room() {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "mjolnir-store-"));
-  const store = projects.open({ configFile: path.join(dir, "data", "projects.json"), defaultFolder: path.join(dir, "Mjolnir"), dataFolder: path.join(dir, "data") });
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "pocket-store-"));
+  const store = projects.open({ configFile: path.join(dir, "data", "projects.json"), defaultFolder: path.join(dir, "Bifrost Pocket"), dataFolder: path.join(dir, "data") });
   return { dir, store };
 }
 
@@ -59,7 +59,7 @@ test("a zip's entries are read stored or deflated", () => {
 
 test("saving writes the file whole, and the library lists it with its tempo, tracks and preview", () => {
   const { dir, store } = room();
-  const file = path.join(dir, "Mjolnir", "Night.lf");
+  const file = path.join(dir, "Bifrost Pocket", "Night.lf");
   assert.deepEqual(store.save(file, song(92, 3, true)), { file });
   assert.equal(fs.existsSync(`${file}.saving`), false);
   const [one] = store.list();
@@ -71,7 +71,7 @@ test("saving writes the file whole, and the library lists it with its tempo, tra
 
 test("a file saved elsewhere is recent, listed after the library, and goes from the list when it is gone", () => {
   const { dir, store } = room();
-  store.save(path.join(dir, "Mjolnir", "Here.lf"), song(100, 1));
+  store.save(path.join(dir, "Bifrost Pocket", "Here.lf"), song(100, 1));
   const away = path.join(dir, "elsewhere", "Away.lf");
   store.save(away, song(120, 2));
   assert.deepEqual(store.list().map((p) => [p.name, !!p.recent]), [["Here", false], ["Away", true]]);
@@ -81,9 +81,9 @@ test("a file saved elsewhere is recent, listed after the library, and goes from 
 
 test("saving over a file keeps three dated copies of what was there", () => {
   const { dir, store } = room();
-  const file = path.join(dir, "Mjolnir", "Song.lf");
+  const file = path.join(dir, "Bifrost Pocket", "Song.lf");
   store.save(file, song(90, 1));
-  const backups = path.join(dir, "Mjolnir", "backups");
+  const backups = path.join(dir, "Bifrost Pocket", "backups");
   for (let i = 0; i < 5; i++) {
     store.save(file, song(91 + i, 1));
     // a backup at most once in ten minutes: make the last one look old
@@ -100,13 +100,13 @@ test("saving over a file keeps three dated copies of what was there", () => {
 
 test("the recovery copy sits beside its file, is found after a crash, and goes when let go of", () => {
   const { dir, store } = room();
-  const file = path.join(dir, "Mjolnir", "Song.lf");
+  const file = path.join(dir, "Bifrost Pocket", "Song.lf");
   store.save(file, song(90, 1));
   store.recover(file, song(140, 2));
-  const beside = path.join(dir, "Mjolnir", ".Song.lf.recovery");
+  const beside = path.join(dir, "Bifrost Pocket", ".Song.lf.recovery");
   assert.ok(fs.existsSync(path.join(beside, "project.lf")));
   // a start after a crash: another store over the same folders
-  const again = projects.open({ configFile: path.join(dir, "data", "projects.json"), defaultFolder: path.join(dir, "Mjolnir"), dataFolder: path.join(dir, "data") });
+  const again = projects.open({ configFile: path.join(dir, "data", "projects.json"), defaultFolder: path.join(dir, "Bifrost Pocket"), dataFolder: path.join(dir, "data") });
   const back = again.recovered();
   assert.equal(back.file, file);
   assert.equal(JSON.parse(projects.zipEntry(back.bytes, "project.json")).bpm, 140);
@@ -122,7 +122,7 @@ test("a project with no file keeps its recovery copy in the app's data, and move
   store.recover(null, song(100, 1));
   assert.ok(fs.existsSync(path.join(dir, "data", "recovery", "project.lf")));
   assert.equal(store.recovered().file, null);
-  const file = path.join(dir, "Mjolnir", "First.lf");
+  const file = path.join(dir, "Bifrost Pocket", "First.lf");
   store.save(file, song(100, 1));
   store.recover(file, song(101, 1));
   assert.equal(fs.existsSync(path.join(dir, "data", "recovery")), false);

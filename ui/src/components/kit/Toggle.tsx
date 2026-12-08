@@ -3,7 +3,7 @@
 import { Toggle as LofiToggle } from "../lofisounds/react/ui";
 
 export type ToggleProps = {
-  /** Its `data-mjolnir` name. */
+  /** Its `data-pocket` name. */
   name: string;
   pressed: boolean;
   onPressed: (pressed: boolean) => void;
@@ -17,7 +17,7 @@ export type ToggleProps = {
 
 export default function Toggle({ name, pressed, onPressed, children, ...rest }: ToggleProps) {
   return (
-    <LofiToggle data-mjolnir={name} pressed={pressed} onPressedChange={(p: boolean) => void onPressed(p)} {...rest}>
+    <LofiToggle data-pocket={name} pressed={pressed} onPressedChange={(p: boolean) => void onPressed(p)} {...rest}>
       {children}
     </LofiToggle>
   );

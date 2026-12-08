@@ -1,4 +1,4 @@
-// Mjolnir started as its own process by a test (recovery.cjs, instance.cjs):
+// Bifrost Pocket started as its own process by a test (recovery.cjs, instance.cjs):
 // it says READY when the page has started, TITLE on every change of the
 // window's title, and RESULT with what CHILD_DO (a script run in the page)
 // answered. CHILD_ANSWER answers the close question (0 save, 1 don't save,
@@ -6,7 +6,7 @@
 const { app, BrowserWindow, dialog } = require("electron");
 
 dialog.showMessageBox = async (_win, options) => ({ response: options?.buttons?.includes("Don't save") ? Number(process.env.CHILD_ANSWER ?? 2) : 0 });
-app.setName("Mjolnir");
+app.setName("Bifrost Pocket");
 require("../main.cjs");
 const wait = (ms) => new Promise((done) => setTimeout(done, ms));
 
@@ -15,7 +15,7 @@ app.whenReady().then(async () => {
   for (let i = 0; i < 200 && !(win = BrowserWindow.getAllWindows()[0]); i++) await wait(50);
   const page = (code) => win.webContents.executeJavaScript(`(async () => { ${code} })()`);
   for (let i = 0; i < 200; i++) {
-    if (await page(`return !!window.mjolnir && !!window.mjolnir.project()`).catch(() => false)) break;
+    if (await page(`return !!window.pocket && !!window.pocket.project()`).catch(() => false)) break;
     await wait(100);
   }
   let last = "";

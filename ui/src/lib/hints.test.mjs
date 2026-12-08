@@ -23,8 +23,8 @@ const named = () => {
   const out = new Set();
   for (const f of files) {
     const s = readFileSync(f, "utf8");
-    for (const m of s.matchAll(/data-mjolnir="([a-z0-9-]+)"/g)) out.add(m[1]);
-    for (const m of s.matchAll(/"data-mjolnir": "([a-z0-9-]+)"/g)) out.add(m[1]);
+    for (const m of s.matchAll(/data-pocket="([a-z0-9-]+)"/g)) out.add(m[1]);
+    for (const m of s.matchAll(/"data-pocket": "([a-z0-9-]+)"/g)) out.add(m[1]);
     for (const m of s.matchAll(/<(?:Knob|Fader|Toggle|Hold|List|Sheet|Menu)\b[^>]*?\bname="([a-z0-9-]+)"/gs)) out.add(m[1]);
     for (const m of s.matchAll(/<List\b[^>]*?\bname="([a-z0-9-]+)"/gs)) out.add(`${m[1]}-item`);
     for (const m of s.matchAll(/<Sheet\b[^>]*?\bname="([a-z0-9-]+)"/gs)) out.add(`${m[1]}-veil`);

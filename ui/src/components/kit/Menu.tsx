@@ -1,5 +1,5 @@
 // A short menu where the hand is: what can be done with the thing just
-// pressed. lofisounds' menu (Mjolnir's, in the library since 1.1), opened at
+// pressed. lofisounds' menu (Bifrost Pocket's, in the library since 1.1), opened at
 // the point of the press: it keeps focus, the arrows, typing to find an
 // item, Escape and a touch elsewhere.
 import { useEffect, useState } from "react";
@@ -19,7 +19,7 @@ export default function Menu({ x, y, title = "", items, name = "menu", onclose }
   }, []);
   return (
     <UiMenu controller={menu} onAction={(v: string) => items[Number(v)]?.pick()}>
-      <MenuContent side="bottom" align="start" collisionPadding={8} data-mjolnir={name} aria-label={title || "actions"}>
+      <MenuContent side="bottom" align="start" collisionPadding={8} data-pocket={name} aria-label={title || "actions"}>
         <MenuGroup>
           {title && <MenuGroupLabel>{title}</MenuGroupLabel>}
           {items.map((item, i) => (

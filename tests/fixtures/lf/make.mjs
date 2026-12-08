@@ -113,8 +113,8 @@ files["empty.lf"] = lfBytes({ project: base("e1", "Empty"), writer, audio: {}, w
 }
 
 {
-  // only what Mjolnir plays: Mjolnir's own sounds (Bifrost plays them through
-  // Mjolnir's plugin), a loop placed at half a bar and partway into itself, a
+  // only what Bifrost Pocket plays: Bifrost Pocket's own sounds (Bifrost plays them through
+  // Bifrost Pocket's plugin), a loop placed at half a bar and partway into itself, a
   // recording placed with an offset, a gain and fades, a muted one, and a
   // level that moves; nothing sent to the echo
   const p = base("pl1", "What both play");
@@ -152,7 +152,7 @@ files["empty.lf"] = lfBytes({ project: base("e1", "Empty"), writer, audio: {}, w
 }
 
 {
-  // four things Mjolnir keeps and does not play: a plugin, takes, a
+  // four things Bifrost Pocket keeps and does not play: a plugin, takes, a
   // stretched recording and an effect it has not got
   const p = base("np1", "Four things");
   const kit = kitTrack("t1", "Kit", 24);

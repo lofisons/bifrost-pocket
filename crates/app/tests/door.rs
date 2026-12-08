@@ -1,7 +1,7 @@
 //! The one door: actions in as JSON, the project out.
 
-use mjolnir_app::{Action, App};
-use mjolnir_engine::engine::Engine;
+use pocket_app::{Action, App};
+use pocket_engine::engine::Engine;
 use serde_json::{json, Value};
 
 fn app() -> (App, Engine) {

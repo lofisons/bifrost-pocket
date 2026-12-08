@@ -43,10 +43,10 @@ export default function Track({ wide = false }: { wide?: boolean }) {
 
   return (
     <>
-      <div className="track from-right" data-s="Track" data-mjolnir="track">
+      <div className="track from-right" data-s="Track" data-pocket="track">
         {/* one line: the way back, the tracks, the section, and the track's sound */}
         <div className="head">
-          <Button data-mjolnir="track-back" className="back" aria-label="back to the loops" onClick={() => (app.open = false)}>
+          <Button data-pocket="track-back" className="back" aria-label="back to the loops" onClick={() => (app.open = false)}>
             <Icon name="back" />
             <span className="word">loops</span>
           </Button>
@@ -68,7 +68,7 @@ export default function Track({ wide = false }: { wide?: boolean }) {
             }))}
             onChange={(v) => selectTrack(Number(v))}
           />
-          <Button data-mjolnir="track-section" className="sec" aria-haspopup="menu" aria-label={`section ${scenes[rowNow()]?.name ?? ""}`} onClick={sections}>
+          <Button data-pocket="track-section" className="sec" aria-haspopup="menu" aria-label={`section ${scenes[rowNow()]?.name ?? ""}`} onClick={sections}>
             <span className="label">{tx("section")}</span>
             {letter(rowNow())}
           </Button>
@@ -81,7 +81,7 @@ export default function Track({ wide = false }: { wide?: boolean }) {
         <div className="body">
           {track()?.kind === "audio" ? (
             // recordings from Bifrost: they are placed and heard on the timeline
-            <p className="kept" data-mjolnir="track-audio">
+            <p className="kept" data-pocket="track-audio">
               {tx("an audio track: its recordings play on the timeline")}
             </p>
           ) : app.pane === "sound" && !wide ? (

@@ -105,13 +105,13 @@
     }
     /* kept and not heard: hatched over, its reason as its hint */
     :is(:scope, :scope *):is(.hatch),
-    :is(:scope, :scope *):is(.rec:is([data-mjolnir^="song-audio-"]:not([data-mjolnir="song-audio-clip"]), [data-mjolnir^="song-silent-"], [data-mjolnir="song-clip-muted"])) {
+    :is(:scope, :scope *):is(.rec:is([data-pocket^="song-audio-"]:not([data-pocket="song-audio-clip"]), [data-pocket^="song-silent-"], [data-pocket="song-clip-muted"])) {
       position: absolute;
       inset: 0;
       background-image: repeating-linear-gradient(135deg, var(--ground) 0 1px, transparent 1px 6px);
     }
     /* a track kept and not heard, and one past the sixteen that play */
-    :is(:scope, :scope *):is([data-mjolnir^="song-silent-"].tname, .past) {
+    :is(:scope, :scope *):is([data-pocket^="song-silent-"].tname, .past) {
       color: var(--faint);
     }
     :is(:scope, :scope *):is(.past) {

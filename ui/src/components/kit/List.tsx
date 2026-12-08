@@ -5,7 +5,7 @@
 import { Toggle, ToggleGroup } from "../lofisounds/react/ui";
 
 export type ListProps = {
-  /** Its `data-mjolnir` name. */
+  /** Its `data-pocket` name. */
   name: string;
   label: string;
   items: { value: string; label: string }[];
@@ -19,13 +19,13 @@ export default function List({ name, label, items, value, onPick, className }: L
   return (
     <ToggleGroup
       className={className ? `list ${className}` : "list"}
-      data-mjolnir={name}
+      data-pocket={name}
       aria-label={label}
       value={value == null ? [] : [value]}
       onValueChange={(v: string[]) => v.length > 0 && onPick(v[v.length - 1])}
     >
       {items.map((it) => (
-        <Toggle key={it.value} value={it.value} data-mjolnir={`${name}-item`} data-value={it.value}>
+        <Toggle key={it.value} value={it.value} data-pocket={`${name}-item`} data-value={it.value}>
           {it.label}
         </Toggle>
       ))}

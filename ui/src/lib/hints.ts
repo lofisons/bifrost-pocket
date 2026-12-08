@@ -1,6 +1,6 @@
 // What every part says it does: one line on the status line at the foot,
 // under the pointer or, in hint mode, under a finger. Keyed by the part's
-// `data-mjolnir` name, in English and Spanish: plain words first, then the
+// `data-pocket` name, in English and Spanish: plain words first, then the
 // musician's term and the key, where there is one. At most twelve words in
 // English (a test counts them, and walks the app for a name with no hint).
 //
@@ -11,8 +11,8 @@ export type Hint = { en: string; es: string };
 
 export const HINTS: Record<string, Hint> = {
   // ---- the frame
-  app: { en: "mjolnir, a place to make songs from loops", es: "mjolnir, un lugar para hacer canciones con loops" },
-  shell: { en: "mjolnir: loops, the timeline, the mix and the set", es: "mjolnir: loops, la línea de tiempo, la mezcla y el set" },
+  app: { en: "bifrost pocket, a place to make songs from loops", es: "bifrost pocket, un lugar para hacer canciones con loops" },
+  shell: { en: "bifrost pocket: loops, the timeline, the mix and the set", es: "bifrost pocket: loops, la línea de tiempo, la mezcla y el set" },
   face: { en: "another face of the song · [ and ] step through them", es: "otra cara de la canción · [ y ] pasan de una a otra" },
   "app-undo": { en: "take back the last change · undo · ctrl z", es: "deshace el último cambio · ctrl z" },
   "app-redo": { en: "bring back what undo took · redo · ctrl shift z", es: "rehace lo que se deshizo · ctrl shift z" },
@@ -266,6 +266,7 @@ export const HINTS: Record<string, Hint> = {
   "set-save-file": { en: "save this project to a file (.lf, which Bifrost opens too)", es: "guarda este proyecto en un archivo (.lf, que también abre Bifrost)" },
   "set-hear": { en: "hear its preview: thirty seconds of its last export", es: "oye su adelanto: treinta segundos de su última exportación" },
   "set-save-as": { en: "save it to another file, and work on that · ctrl shift s", es: "guárdalo en otro archivo, y trabaja en ese · ctrl shift s" },
+  "set-send-bifrost": { en: "hand this sketch to bifrost, to finish it there", es: "pasa este boceto a bifrost, para terminarlo allí" },
   "set-folder": { en: "show the folder where the projects are", es: "muestra la carpeta donde están los proyectos" },
   "update": { en: "a newer version is out: its page, in the browser", es: "hay una versión nueva: su página, en el navegador" },
   "set-demo": { en: "open a demo project to hear and take apart", es: "abre un proyecto de demo para oír y desarmar" },
@@ -305,7 +306,7 @@ export const HINTS: Record<string, Hint> = {
   "help-word": { en: "a music word, said plainly", es: "una palabra de la música, dicha en simple" },
   "hint-mode": { en: "hints: a touch says what a part does, nothing more", es: "pistas: un toque dice qué hace una parte, nada más" },
   "help-close": { en: "close how to play · Escape", es: "cierra cómo tocar · Escape" },
-  notice: { en: "what this song has that mjolnir keeps and does not play", es: "lo que esta canción tiene y mjolnir guarda sin tocarlo" },
+  notice: { en: "what this song has that bifrost pocket keeps and does not play", es: "lo que esta canción tiene y bifrost pocket guarda sin tocarlo" },
   "notice-veil": { en: "touch outside to close · Escape", es: "toca fuera para cerrar · Escape" },
   "notice-thing": { en: "kept in the file, heard only in Bifrost", es: "se guarda en el archivo, solo suena en Bifrost" },
   "notice-close": { en: "close this list · Escape", es: "cierra esta lista · Escape" },

@@ -5,13 +5,13 @@ use std::collections::HashMap;
 
 use freya_engine::model::Genre;
 use freya_engine::presets;
-use mjolnir_app::mix::{apply, plan};
-use mjolnir_app::{Action, App};
-use mjolnir_engine::effects::EffectKind;
-use mjolnir_engine::engine::Engine;
-use mjolnir_engine::export;
-use mjolnir_engine::loudness::LiveLoudness;
-use mjolnir_engine::model::Project;
+use pocket_app::mix::{apply, plan};
+use pocket_app::{Action, App};
+use pocket_engine::effects::EffectKind;
+use pocket_engine::engine::Engine;
+use pocket_engine::export;
+use pocket_engine::loudness::LiveLoudness;
+use pocket_engine::model::Project;
 
 const SR: u32 = 44_100;
 

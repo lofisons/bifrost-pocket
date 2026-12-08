@@ -7,7 +7,7 @@ import type { CSSProperties, ReactNode } from "react";
 import { Tabs as LofiTabs, TabsList, TabsTab } from "../lofisounds/react/ui";
 
 export type TabsProps = {
-  /** The name every tab carries (`data-mjolnir`). */
+  /** The name every tab carries (`data-pocket`). */
   name: string;
   label: string;
   value: string;
@@ -22,7 +22,7 @@ export default function Tabs({ name, label, value, items, onChange, variant = "l
     <LofiTabs value={value} onValueChange={(v: string | null) => v != null && onChange(v)} activation="automatic">
       <TabsList variant={variant} className={className} aria-label={label}>
         {items.map((it) => (
-          <TabsTab key={it.value} value={it.value} data-mjolnir={name} data-value={it.at == null ? it.value : undefined} data-at={it.at} style={it.style}>
+          <TabsTab key={it.value} value={it.value} data-pocket={name} data-value={it.at == null ? it.value : undefined} data-at={it.at} style={it.style}>
             {it.label}
           </TabsTab>
         ))}

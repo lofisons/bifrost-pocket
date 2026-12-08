@@ -6,21 +6,21 @@ import { app } from "./app";
 import { hintFor } from "./hints";
 import { lang } from "./i18n";
 
-const named = (t: EventTarget | null) => (t instanceof Element ? t.closest<HTMLElement>("[data-mjolnir]") : null);
+const named = (t: EventTarget | null) => (t instanceof Element ? t.closest<HTMLElement>("[data-pocket]") : null);
 // the frame around the parts: under a resting mouse the line keeps saying
 // what is happening; a touch in hint mode still names them
 const FRAME = new Set(["app", "shell", "status", "status-sentence", "loops", "track", "melodic", "mix-strip", "mix-master", "set-row", "note-detail", "loop-sheet", "sound-group", "controllers", "controller", "export", "help", "screen"]);
 const say = (el: HTMLElement | null, frame = true) => {
   // the most precise name that has a hint: a pad before the pads around it
   for (let e = el; e; e = named(e.parentElement)) {
-    if (!frame && FRAME.has(e.dataset.mjolnir ?? "")) return "";
-    const h = hintFor(e.dataset.mjolnir, lang.code === "es" ? "es" : "en");
+    if (!frame && FRAME.has(e.dataset.pocket ?? "")) return "";
+    const h = hintFor(e.dataset.pocket, lang.code === "es" ? "es" : "en");
     if (h) return h;
   }
   return "";
 };
 // the switch itself still answers in hint mode, and so does what closes a sheet
-const exempt = (el: Element) => !!el.closest('[data-mjolnir="hint-mode"]');
+const exempt = (el: Element) => !!el.closest('[data-pocket="hint-mode"]');
 
 export function watchHints(): () => void {
   const over = (e: PointerEvent) => {

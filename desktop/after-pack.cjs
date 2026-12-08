@@ -1,4 +1,4 @@
-// On Windows, give Mjolnir.exe its own icon and name. Done here in plain
+// On Windows, give Bifrost Pocket.exe its own icon and name. Done here in plain
 // JavaScript so the Windows app can be built on any machine, with no Wine.
 const fs = require("node:fs");
 const path = require("node:path");

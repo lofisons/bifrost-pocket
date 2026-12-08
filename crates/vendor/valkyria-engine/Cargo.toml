@@ -8,7 +8,7 @@ description = "Valkyria's sound: a wavetable synth, a piano, an organ and Mjolni
 [features]
 default = ["mjolnir"]
 # The sounds of Mjolnir as the fourth section.
-mjolnir = ["dep:mjolnir-sounds"]
+mjolnir = ["dep:pocket-sounds"]
 
 [dependencies]
-mjolnir-sounds = { path = "../../sounds", optional = true }
+pocket-sounds = { path = "../../sounds", optional = true }

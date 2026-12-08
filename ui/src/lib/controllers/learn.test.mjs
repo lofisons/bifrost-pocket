@@ -40,8 +40,8 @@ test("a learned knob does not jump: it takes over once it passes the value on sc
 });
 
 test("a layout goes out as a file and comes back; anything else is refused", () => {
-  const l = bind({ controller: "FM-1", bindings: [] }, { kind: "note", ch: 9, num: 36 }, { part: "pad", index: 0 });
-  assert.deepEqual(importLayout(exportLayout(l)), { ...l, ready: undefined });
+  const l = bind({ controller: "Any keyboard", bindings: [] }, { kind: "note", ch: 9, num: 36 }, { part: "pad", index: 0 });
+  assert.deepEqual(importLayout(exportLayout(l)), l);
   assert.throws(() => importLayout("{}"), /not a controller layout/);
   assert.throws(() => importLayout("nope"), /not a controller layout/);
 });

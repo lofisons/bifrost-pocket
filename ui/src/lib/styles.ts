@@ -10,7 +10,7 @@ export type Style = {
   en: string;
   es: string;
   bpm: number;
-  /** Key: root 0–11 (C = 0) and Mjolnir's scale kind. */
+  /** Key: root 0–11 (C = 0) and Bifrost Pocket's scale kind. */
   root: number;
   scale: string;
   kit: string;

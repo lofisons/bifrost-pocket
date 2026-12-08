@@ -1,7 +1,7 @@
 //! The container against files written by Bifrost's own code
 //! (`tests/fixtures/lf/`, made by `make.mjs` there).
 
-use mjolnir_lf::{json, zip, Lf, Writer};
+use pocket_lf::{json, zip, Lf, Writer};
 use std::path::PathBuf;
 
 fn fixtures() -> PathBuf {
@@ -21,7 +21,7 @@ fn all() -> Vec<(String, Vec<u8>)> {
     out
 }
 
-const ME: Writer = Writer { app: "Mjolnir", version: "0.5.0", written: "2026-12-02T10:00:00.000Z" };
+const ME: Writer = Writer { app: "Bifrost Pocket", version: "0.5.0", written: "2026-12-02T10:00:00.000Z" };
 
 fn entries(bytes: &[u8]) -> Vec<(String, Vec<u8>)> {
     zip::entries(bytes).unwrap().into_iter().map(|e| (e.name.clone(), zip::read(bytes, &e).unwrap().to_vec())).collect()
@@ -46,7 +46,7 @@ fn every_fixture_is_read_and_written_back_entry_for_entry() {
                         assert_eq!(my.get(k), Some(v), "{name}: manifest {k}");
                     }
                 }
-                assert_eq!(my.get("app").and_then(json::Value::as_str), Some("Mjolnir"));
+                assert_eq!(my.get("app").and_then(json::Value::as_str), Some("Bifrost Pocket"));
             } else {
                 assert!(x == y, "{name}: {n} byte for byte");
             }
@@ -107,7 +107,7 @@ fn a_file_written_here_opens_with_a_standard_unzip() {
     lf.set_project("{\"tracks\": []}".into());
     lf.set_audio("a b", b"RIFF....".to_vec());
     let bytes = lf.write(&ME, 48, &["recordings"]);
-    let dir = std::env::temp_dir().join(format!("mjolnir-lf-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("pocket-lf-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let file = dir.join("t.lf");
     std::fs::write(&file, &bytes).unwrap();

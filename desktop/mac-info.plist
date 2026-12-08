@@ -6,18 +6,18 @@
   <array>
     <dict>
       <key>CFBundleTypeName</key>
-      <string>Mjolnir set</string>
+      <string>Bifrost Pocket set</string>
       <key>CFBundleTypeRole</key>
       <string>Editor</string>
       <key>CFBundleTypeExtensions</key>
       <array>
-        <string>mjolnir</string>
+        <string>pocket</string>
       </array>
       <key>LSHandlerRank</key>
       <string>Owner</string>
     </dict>
   </array>
   <key>NSMicrophoneUsageDescription</key>
-  <string>Mjolnir records the microphone when you sample a sound.</string>
+  <string>Bifrost Pocket records the microphone when you sample a sound.</string>
 </dict>
 </plist>

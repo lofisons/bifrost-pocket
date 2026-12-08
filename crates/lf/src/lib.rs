@@ -120,7 +120,7 @@ impl Lf {
             None => app.to_string(),
         };
         if major > MAJOR {
-            return Err(format!("it was saved by {by} in a newer format ({format}) than this version reads (lf/{MAJOR}) → update Mjolnir to open it"));
+            return Err(format!("it was saved by {by} in a newer format ({format}) than this version reads (lf/{MAJOR}) → update Bifrost Pocket to open it"));
         }
         let notice = (major == MAJOR && minor > MINOR)
             .then(|| format!("it was saved by {by} in a newer format ({format}): what this version does not know of it is kept, and saved back with it"));

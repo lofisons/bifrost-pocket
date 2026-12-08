@@ -41,7 +41,7 @@ export default function MixIt() {
   return (
     <div className="mixit" data-s="MixIt">
       <Button
-        data-mjolnir="mix-it"
+        data-pocket="mix-it"
         className="go"
         aria-busy={busy}
         disabled={busy}
@@ -51,7 +51,7 @@ export default function MixIt() {
         <span className="fill" aria-hidden="true"></span>
         <span className="words">{busy ? `${tx("mixing…")} ${Math.round((app.mixing ?? 0) * 100)} %` : tx("mix it")}</span>
       </Button>
-      <Button data-mjolnir="mix-genre" className="genre" disabled={busy} aria-haspopup="dialog" aria-label={`${tx("genre")}: ${kept ? name(kept) : tx("not chosen")}`} onClick={ask}>
+      <Button data-pocket="mix-genre" className="genre" disabled={busy} aria-haspopup="dialog" aria-label={`${tx("genre")}: ${kept ? name(kept) : tx("not chosen")}`} onClick={ask}>
         {kept ? name(kept) : tx("genre")}
       </Button>
       <Hold name="mix-compare" className="compare" on={app.comparing} onHeld={compare} disabled={busy || !mixed}>
@@ -61,7 +61,7 @@ export default function MixIt() {
         <Sheet name="mix-genres" label={tx("mix it for which genre?")} part="MixIt" onClose={() => setAsking(false)}>
           <DialogHeader className="top">
             <DialogTitle className="title">{tx("mix it for which genre?")}</DialogTitle>
-            <Button data-mjolnir="mix-genres-close" onClick={() => setAsking(false)}>
+            <Button data-pocket="mix-genres-close" onClick={() => setAsking(false)}>
               {tx("close")}
             </Button>
           </DialogHeader>
@@ -70,7 +70,7 @@ export default function MixIt() {
             <span className="note">
               {tx("aiming")} {genres.find((g) => g.id === pick)?.target_lufs} LUFS
             </span>
-            <Button data-mjolnir="mix-genres-go" onClick={() => go(pick)}>
+            <Button data-pocket="mix-genres-go" onClick={() => go(pick)}>
               {tx("mix it")}
             </Button>
           </div>

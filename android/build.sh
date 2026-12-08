@@ -1,11 +1,11 @@
 #!/bin/sh
-# Build Mjolnir's Android package by hand: no Android Studio, no Gradle, and
+# Build Bifrost Pocket's Android package by hand: no Android Studio, no Gradle, and
 # nothing from Google's download servers. The four tools it needs come from
 # Maven Central: aapt2 and the framework's resources (inside apktool-lib), the
 # platform's classes (android-all), the dex compiler (dalvik-dx) and the
 # signer (apksig).
 #
-#   sh android/build.sh            build release/android/Mjolnir-<version>.apk
+#   sh android/build.sh            build release/android/Bifrost-Pocket-<version>.apk
 #
 # Needs: a JDK (17 or newer), python3, curl, unzip, zip, and the web app built in dist/.
 # The signing key is made on the first build and kept in android/.keys: every
@@ -15,7 +15,7 @@ cd "$(dirname "$0")"
 ROOT=$(cd .. && pwd)
 VERSION=$(sed -n 's/^version = "\(.*\)"/\1/p' "$ROOT/Cargo.toml" | head -1)
 CODE=${VERSION_CODE:-1}
-TOOLS=${MJOLNIR_ANDROID_TOOLS:-$HOME/.cache/mjolnir-android}
+TOOLS=${POCKET_ANDROID_TOOLS:-$HOME/.cache/pocket-android}
 OUT="$ROOT/release/android"
 WORK="$ROOT/target/android"
 CENTRAL=https://repo1.maven.org/maven2
@@ -52,16 +52,16 @@ java -cp "$TOOLS/dx.jar" com.android.dx.command.Main --dex --min-sdk-version=26 
 (cd "$WORK" && zip -q -j base.apk classes.dex)
 python3 tools/zipalign.py "$WORK/base.apk" "$WORK/aligned.apk"
 
-# the key that says every build of Mjolnir comes from the same hands
+# the key that says every build of Bifrost Pocket comes from the same hands
 KEYS="$ROOT/android/.keys"
 if [ ! -f "$KEYS/mjolnir.p12" ]; then
   mkdir -p "$KEYS"
   keytool -genkeypair -keystore "$KEYS/mjolnir.p12" -storetype PKCS12 -storepass mjolnir -keypass mjolnir \
-    -alias mjolnir -keyalg RSA -keysize 2048 -validity 12000 -dname "CN=Mjolnir, O=lofisons" 2>/dev/null
+    -alias mjolnir -keyalg RSA -keysize 2048 -validity 12000 -dname "CN=Bifrost Pocket, O=lofisons" 2>/dev/null
 fi
 javac -nowarn -cp "$TOOLS/apksig.jar" -d "$WORK/sign" tools/Sign.java
 # this apksig reaches into the JDK's own certificate classes
 java --add-exports java.base/sun.security.x509=ALL-UNNAMED \
   -cp "$TOOLS/apksig.jar:$WORK/sign" Sign "$KEYS/mjolnir.p12" mjolnir mjolnir \
-  "$WORK/aligned.apk" "$OUT/Mjolnir-$VERSION.apk"
-ls -la "$OUT/Mjolnir-$VERSION.apk"
+  "$WORK/aligned.apk" "$OUT/Bifrost-Pocket-$VERSION.apk"
+ls -la "$OUT/Bifrost-Pocket-$VERSION.apk"

@@ -4,11 +4,11 @@
 
 mod common;
 use lazy_core::plug::Transport;
-use mjolnir_engine::effects::{Effect, EffectKind};
-use mjolnir_engine::export::render;
-use mjolnir_engine::loudness::LiveLoudness;
-use mjolnir_engine::model::Echo;
-use mjolnir_engine::space::Space;
+use pocket_engine::effects::{Effect, EffectKind};
+use pocket_engine::export::render;
+use pocket_engine::loudness::LiveLoudness;
+use pocket_engine::model::Echo;
+use pocket_engine::space::Space;
 
 fn lufs(samples: &[f32], sr: f32) -> f32 {
     let mut l = LiveLoudness::new(sr);

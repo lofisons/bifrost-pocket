@@ -5,7 +5,7 @@ import { useId } from "react";
 import { Checkbox, Choice, Switch } from "../lofisounds/react/ui";
 
 export type SettingProps = {
-  /** Its `data-mjolnir` name. */
+  /** Its `data-pocket` name. */
   name: string;
   on: boolean;
   onChange: (on: boolean) => void;
@@ -19,9 +19,9 @@ export default function Setting({ name, on, onChange, kind = "switch", disabled,
   const word = useId();
   const box =
     kind === "switch" ? (
-      <Switch data-mjolnir={name} aria-labelledby={word} checked={on} disabled={disabled} onCheckedChange={(v: boolean) => void onChange(v)} />
+      <Switch data-pocket={name} aria-labelledby={word} checked={on} disabled={disabled} onCheckedChange={(v: boolean) => void onChange(v)} />
     ) : (
-      <Checkbox data-mjolnir={name} aria-labelledby={word} checked={on} disabled={disabled} onCheckedChange={(v) => void onChange(v === true)} />
+      <Checkbox data-pocket={name} aria-labelledby={word} checked={on} disabled={disabled} onCheckedChange={(v) => void onChange(v === true)} />
     );
   return (
     <Choice className="setting">

@@ -216,7 +216,7 @@ export default function Sound() {
   if (!t) return null;
   return (
     <div className="sound" data-s="Sound">
-      <div className="name" data-mjolnir="sound-name">{name.toLowerCase()}</div>
+      <div className="name" data-pocket="sound-name">{name.toLowerCase()}</div>
 
       <Tabs
         name="sound-shelf"
@@ -231,27 +231,27 @@ export default function Sound() {
           <div className="tools">
             <span className="label">{tx("play it")}</span>
             {modes.includes("keys") && (
-              <Button data-mjolnir="sample-melodic" aria-pressed={mode === "keys"} onClick={() => void playAs("keys")}>
+              <Button data-pocket="sample-melodic" aria-pressed={mode === "keys"} onClick={() => void playAs("keys")}>
                 {tx("across the keys")}
               </Button>
             )}
-            <Button data-mjolnir="sample-shot" aria-pressed={mode === "one_shot"} onClick={() => void playAs("one_shot")}>
+            <Button data-pocket="sample-shot" aria-pressed={mode === "one_shot"} onClick={() => void playAs("one_shot")}>
               {tx("once, to its end")}
             </Button>
-            <Button data-mjolnir="sample-kit" aria-pressed={mode === "hits"} onClick={() => void playAs("hits")}>
+            <Button data-pocket="sample-kit" aria-pressed={mode === "hits"} onClick={() => void playAs("hits")}>
               {tx("a hit per pad")}
             </Button>
             {modes.includes("grains") && (
-              <Button data-mjolnir="sample-granular" aria-pressed={mode === "grains"} onClick={() => void playAs("grains")}>
+              <Button data-pocket="sample-granular" aria-pressed={mode === "grains"} onClick={() => void playAs("grains")}>
                 {tx("as grains")}
               </Button>
             )}
           </div>
           <div className="tools">
-            <Button data-mjolnir="sample-file" onClick={() => sampleFromFile(mode, app.track)}>{tx("from a file")}</Button>
+            <Button data-pocket="sample-file" onClick={() => sampleFromFile(mode, app.track)}>{tx("from a file")}</Button>
             {canRecord && (
               <>
-                <Button data-mjolnir="sample-record" className="lit" aria-pressed={!!taking} onClick={recordToggle}>
+                <Button data-pocket="sample-record" className="lit" aria-pressed={!!taking} onClick={recordToggle}>
                   <Led signal={taking ? "stop" : "off"} blink={!!taking} />
                   {taking ? `${tx("stop and keep")} · ${clock(seconds)}` : tx("record the microphone")}
                 </Button>
@@ -299,7 +299,7 @@ export default function Sound() {
 
       <div className="tools">
         <Input
-          data-mjolnir="track-name"
+          data-pocket="track-name"
           type="text"
           className="tname"
           aria-label="name of the track"
@@ -325,14 +325,14 @@ export default function Sound() {
           }}
         />
         <span className="grow"></span>
-        <Button data-mjolnir="track-remove" disabled={(app.project?.tracks.length ?? 0) < 2} onClick={removeTrack}>
+        <Button data-pocket="track-remove" disabled={(app.project?.tracks.length ?? 0) < 2} onClick={removeTrack}>
           {tx("remove track")}
         </Button>
       </div>
 
       {!designed && openable ? (
         <div className="tools">
-          <Button data-mjolnir="sound-design" onClick={() => act({ type: "design_sound", track: app.track })}>{tx("open the sound")}</Button>
+          <Button data-pocket="sound-design" onClick={() => act({ type: "design_sound", track: app.track })}>{tx("open the sound")}</Button>
         </div>
       ) : patch ? (
         <>
@@ -343,7 +343,7 @@ export default function Sound() {
           )}
           {groups.map((g, gi) => (
             <section key={gi}>
-              <div className="group" data-mjolnir="sound-group">{g.name.toLowerCase()}</div>
+              <div className="group" data-pocket="sound-group">{g.name.toLowerCase()}</div>
               <div className="knobs small">
                 {g.params.map((p, pi) => {
                   const v = patch[p.key] ?? p.min;

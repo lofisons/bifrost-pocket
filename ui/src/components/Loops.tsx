@@ -184,13 +184,13 @@ export default function Loops() {
   }
 
   return (
-    <div className="loops" data-s="Loops" data-mjolnir="loops">
+    <div className="loops" data-s="Loops" data-pocket="loops">
       <div className="grid" style={css(`grid-template-columns: 40px repeat(${tracks.length}, minmax(0, 1fr))${tracks.length < 8 ? " 40px" : ""}`)}>
         <span></span>
         {tracks.map((t, i) => (
           <HoldButton
             key={i}
-            data-mjolnir={t.silent ? `song-silent-${t.silent}` : t.kind === "audio" ? "song-audio-track" : "loops-track"}
+            data-pocket={t.silent ? `song-silent-${t.silent}` : t.kind === "audio" ? "song-audio-track" : "loops-track"}
             data-at={i}
             data-picked={app.track === i ? "" : undefined}
             data-muted={t.mute ? "" : undefined}
@@ -201,12 +201,12 @@ export default function Loops() {
             onClick={() => (t.kind === "audio" ? ((app.track = i), (app.face = "song")) : openCell(i, slotAt(i, row), row))}
             onhold={(at) => trackMenu(i, at)}
           >
-            <span className="tname" data-mjolnir="loops-track-name">{t.name.toLowerCase()}</span>
-            <span className="meter" data-mjolnir="loops-track-meter" style={{ transform: `scaleX(${Math.min(1, (app.status?.tracks[i]?.level ?? 0) * 2.5)})` }}></span>
+            <span className="tname" data-pocket="loops-track-name">{t.name.toLowerCase()}</span>
+            <span className="meter" data-pocket="loops-track-meter" style={{ transform: `scaleX(${Math.min(1, (app.status?.tracks[i]?.level ?? 0) * 2.5)})` }}></span>
           </HoldButton>
         ))}
         {tracks.length < 8 && (
-          <Button variant="ghost" data-mjolnir="loops-add-track" className="plain th add" aria-label="add a track" aria-haspopup="menu" onClick={addMenu}>
+          <Button variant="ghost" data-pocket="loops-add-track" className="plain th add" aria-label="add a track" aria-haspopup="menu" onClick={addMenu}>
             +
           </Button>
         )}
@@ -214,7 +214,7 @@ export default function Loops() {
         {scenes.slice(0, shown).flatMap((scene, s) => [
           renaming === s ? (
             <Input
-              data-mjolnir="section-name" data-at={s}
+              data-pocket="section-name" data-at={s}
               key={`h${s}`}
               className="rename"
               type="text"
@@ -231,7 +231,7 @@ export default function Loops() {
           ) : (
             <HoldButton
               key={`h${s}`}
-              data-mjolnir="loops-row" data-at={s}
+              data-pocket="loops-row" data-at={s}
               className="row"
               aria-pressed={row === s}
               aria-label={`section ${scene.name}: play the row`}
@@ -243,7 +243,7 @@ export default function Loops() {
           ),
           ...tracks.map((t, i) => {
             if (t.kind === "audio")
-              return <span key={`c${s}-${i}`} className="cell kept" data-mjolnir="loops-audio-cell" style={css(trackStyle(t))} />;
+              return <span key={`c${s}-${i}`} className="cell kept" data-pocket="loops-audio-cell" style={css(trackStyle(t))} />;
             const j = slotAt(i, s);
             const p = t.slots[j];
             const st = app.status?.tracks[i];
@@ -253,7 +253,7 @@ export default function Loops() {
             return (
               <HoldButton
                 key={`c${s}-${i}`}
-                data-mjolnir="loops-cell"
+                data-pocket="loops-cell"
                 data-section={s}
                 data-loop={j}
                 data-track={i}

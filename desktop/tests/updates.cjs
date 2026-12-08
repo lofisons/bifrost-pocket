@@ -14,10 +14,10 @@ const server = http.createServer((_req, res) => {
 });
 
 server.listen(0, "127.0.0.1", () => {
-  process.env.MJOLNIR_UPDATE_URL = `http://127.0.0.1:${server.address().port}/latest`;
-  process.env.MJOLNIR_UPDATE_DELAY = "0";
+  process.env.POCKET_UPDATE_URL = `http://127.0.0.1:${server.address().port}/latest`;
+  process.env.POCKET_UPDATE_DELAY = "0";
   const dir = room("updates");
-  app.setName("Mjolnir");
+  app.setName("Bifrost Pocket");
   require("../main.cjs");
   let downloads = 0;
   app.whenReady().then(async () => {
@@ -26,8 +26,8 @@ server.listen(0, "127.0.0.1", () => {
       const win = await window();
       const { ready, until, page } = driver(win);
       await ready();
-      const shown = await until(`return !!document.querySelector('[data-mjolnir="update"]')`, 10000);
-      const line = await page(`const a = document.querySelector('[data-mjolnir="update"]'); return a ? { text: a.textContent, href: a.href } : null`);
+      const shown = await until(`return !!document.querySelector('[data-pocket="update"]')`, 10000);
+      const line = await page(`const a = document.querySelector('[data-pocket="update"]'); return a ? { text: a.textContent, href: a.href } : null`);
       ok("a newer release shows one line with a link to its page", shown && /9\.9\.9/.test(line?.text ?? "") && line?.href === "https://github.com/lofisons/mjolnir/releases/tag/v9.9.9", JSON.stringify(line));
       ok("the releases page was asked once, at start", asked === 1, String(asked));
       await wait(500);

@@ -6,9 +6,9 @@
 use std::alloc::{GlobalAlloc, Layout, System};
 use std::cell::Cell;
 
-use mjolnir_engine::controller::Controller;
-use mjolnir_engine::engine::Engine;
-use mjolnir_engine::model::*;
+use pocket_engine::controller::Controller;
+use pocket_engine::engine::Engine;
+use pocket_engine::model::*;
 
 struct Counting;
 
@@ -175,7 +175,7 @@ fn the_counter_catches_allocations() {
 fn listening_with_the_tuner_and_its_tone_never_allocates() {
     let (mut engine, ep) = Engine::new(48000.0);
     let mut c = Controller::new(ep, 48000.0);
-    c.set_tuner(mjolnir_engine::tuner::TunerSettings { on: true, tone: true, ..Default::default() });
+    c.set_tuner(pocket_engine::tuner::TunerSettings { on: true, tone: true, ..Default::default() });
     let mut buf = vec![0.0f32; 256];
     let mic: Vec<f32> = (0..128).map(|i| (i as f32 * 0.05).sin() * 0.4).collect();
     // the first blocks take the command
@@ -192,7 +192,7 @@ fn listening_with_the_tuner_and_its_tone_never_allocates() {
 
 #[test]
 fn effects_added_moved_bypassed_and_removed_while_playing_never_allocate() {
-    use mjolnir_engine::effects::{EffectKind, FxTarget};
+    use pocket_engine::effects::{EffectKind, FxTarget};
     let (mut engine, ep) = Engine::new(48000.0);
     let mut c = Controller::new(ep, 48000.0);
     c.open_demo();
@@ -231,8 +231,8 @@ fn effects_added_moved_bypassed_and_removed_while_playing_never_allocate() {
 
 #[test]
 fn the_sampler_in_every_mode_never_allocates() {
-    use mjolnir_engine::controller::SampleMode;
-    use mjolnir_engine::sampler::{SamplerMode, SamplerSettings};
+    use pocket_engine::controller::SampleMode;
+    use pocket_engine::sampler::{SamplerMode, SamplerSettings};
     let (mut engine, ep) = Engine::new(48000.0);
     let mut c = Controller::new(ep, 48000.0);
     c.open_demo();

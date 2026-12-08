@@ -3,16 +3,16 @@
 //! engine through this one door.
 
 
-use mjolnir_engine::controller::Controller;
-use mjolnir_engine::engine::EngineEndpoints;
-use mjolnir_engine::effects::{EffectKind, FxTarget};
-use mjolnir_engine::grooves::GrooveId;
-use mjolnir_engine::model::{
+use pocket_engine::controller::Controller;
+use pocket_engine::engine::EngineEndpoints;
+use pocket_engine::effects::{EffectKind, FxTarget};
+use pocket_engine::grooves::GrooveId;
+use pocket_engine::model::{
     AutoPoint, Chords, DrumKitId, InstrumentSpec, MacroParam, Master, Note, SynthPreset, TextureKind,
     TrackKind,
 };
-use mjolnir_engine::session::Session;
-use mjolnir_engine::theory::{ChordKind, Scale, ScaleKind};
+use pocket_engine::session::Session;
+use pocket_engine::theory::{ChordKind, Scale, ScaleKind};
 pub mod measure;
 pub mod mix;
 
@@ -425,7 +425,7 @@ pub enum Action {
     /// `granular` still read).
     AddSample {
         wav: String,
-        mode: mjolnir_engine::controller::SampleMode,
+        mode: pocket_engine::controller::SampleMode,
         #[serde(default)]
         track: Option<usize>,
         #[serde(default)]
@@ -437,7 +437,7 @@ pub enum Action {
     /// step of undo of its own, answered with the project.
     SetSampler {
         track: usize,
-        settings: mjolnir_engine::sampler::SamplerSettings,
+        settings: pocket_engine::sampler::SamplerSettings,
         #[serde(default)]
         free: bool,
         #[serde(default)]
@@ -681,12 +681,12 @@ const B64: base64::engine::GeneralPurpose = base64::engine::general_purpose::STA
 
 /// A project file's bytes as an answer: `{lf (base64), name, bpm, tracks}`
 /// (what the library lists without opening it).
-fn file_info(p: &mjolnir_engine::model::Project, bytes: &[u8]) -> Value {
+fn file_info(p: &pocket_engine::model::Project, bytes: &[u8]) -> Value {
     json!({ "lf": B64.encode(bytes), "name": p.name, "bpm": p.bpm, "tracks": p.tracks.len() })
 }
 
 /// A song made of one section alone (the loops its row launches), as long as its longest loop.
-fn only_row(p: &mut mjolnir_engine::model::Project, row: usize) {
+fn only_row(p: &mut pocket_engine::model::Project, row: usize) {
     let bar = p.bar_ticks();
     let scene = p.scenes.get(row).cloned().unwrap_or_default();
     let loops: Vec<(u32, usize, u32)> = p
@@ -700,8 +700,8 @@ fn only_row(p: &mut mjolnir_engine::model::Project, row: usize) {
         })
         .collect();
     let bars = loops.iter().map(|(_, _, b)| *b).max().unwrap_or(1);
-    p.song = mjolnir_engine::model::Song {
-        clips: loops.iter().map(|(track, slot, _)| mjolnir_engine::model::SongClip { track: *track, slot: *slot, start: 0, bars, ..Default::default() }).collect(),
+    p.song = pocket_engine::model::Song {
+        clips: loops.iter().map(|(track, slot, _)| pocket_engine::model::SongClip { track: *track, slot: *slot, start: 0, bars, ..Default::default() }).collect(),
         ..Default::default()
     };
 }
@@ -718,16 +718,16 @@ fn catalog() -> Value {
         "textures": TextureKind::ALL.iter().map(|k| json!({ "id": k, "label": k.label(), "category": k.category(), "octave": 3 })).collect::<Vec<_>>(),
         "grooves": GrooveId::ALL.iter().map(|g| json!({ "id": g, "label": g.label(), "kind": g.kind() })).collect::<Vec<_>>(),
         "macros": MacroParam::ALL.iter().map(|k| json!({ "id": k, "label": k.label() })).collect::<Vec<_>>(),
-        "meters": mjolnir_engine::model::Meter::COMMON,
-        "macro_sounds": mjolnir_engine::macro_synth::PRESETS.iter().map(|p| json!({
+        "meters": pocket_engine::model::Meter::COMMON,
+        "macro_sounds": pocket_engine::macro_synth::PRESETS.iter().map(|p| json!({
             "id": p.id, "label": p.label, "category": p.category, "octave": p.octave, "patch": p.patch,
         })).collect::<Vec<_>>(),
-        "macro_params": mjolnir_engine::macro_synth::MACRO_PARAMS,
-        "punch": mjolnir_engine::space::PunchKind::ALL.iter().map(|k| k.id()).collect::<Vec<_>>(),
-        "synth_params": mjolnir_engine::sound::SYNTH_PARAMS,
-        "drum_params": mjolnir_engine::sound::DRUM_PARAMS,
+        "macro_params": pocket_engine::macro_synth::MACRO_PARAMS,
+        "punch": pocket_engine::space::PunchKind::ALL.iter().map(|k| k.id()).collect::<Vec<_>>(),
+        "synth_params": pocket_engine::sound::SYNTH_PARAMS,
+        "drum_params": pocket_engine::sound::DRUM_PARAMS,
         "effects": EffectKind::ALL.iter().map(|k| k.describe()).collect::<Vec<_>>(),
-        "max_effects": mjolnir_engine::effects::ADDED_EFFECTS,
+        "max_effects": pocket_engine::effects::ADDED_EFFECTS,
         "genres": freya_engine::model::Genre::ALL.iter().map(|g| json!({
             "id": g.id(), "name": mix::genre_words(*g), "target_lufs": freya_engine::presets::master(*g).target_lufs,
         })).collect::<Vec<_>>(),
@@ -826,7 +826,7 @@ impl App {
             }
             Action::Punch { effect, on } => {
                 let kind =
-                    mjolnir_engine::space::PunchKind::from_id(&effect).ok_or("no such effect")?;
+                    pocket_engine::space::PunchKind::from_id(&effect).ok_or("no such effect")?;
                 c.punch(kind, on);
                 return Ok(Value::Null);
             }
@@ -839,7 +839,7 @@ impl App {
                 return Ok(Value::Null);
             }
             Action::Tuner { on, instrument, string, a4, tone, level } => {
-                c.set_tuner(mjolnir_engine::tuner::TunerSettings { on, instrument, string, a4: a4.clamp(430.0, 450.0), tone, tone_level: level.clamp(0.0, 1.0) });
+                c.set_tuner(pocket_engine::tuner::TunerSettings { on, instrument, string, a4: a4.clamp(430.0, 450.0), tone, tone_level: level.clamp(0.0, 1.0) });
                 return Ok(Value::Null);
             }
             Action::Tunings => {
@@ -897,17 +897,17 @@ impl App {
                 return Ok(out);
             }
             Action::ConvertSet { json, written } => {
-                let mut opened = mjolnir_engine::lf::read_old(&json)?;
-                mjolnir_engine::lf::assign_ids(&mut opened.project, &opened.kept);
-                let bytes = mjolnir_engine::lf::write(&opened.project, &opened.samples, &mut opened.kept, written.as_deref().unwrap_or(EPOCH));
+                let mut opened = pocket_engine::lf::read_old(&json)?;
+                pocket_engine::lf::assign_ids(&mut opened.project, &opened.kept);
+                let bytes = pocket_engine::lf::write(&opened.project, &opened.samples, &mut opened.kept, written.as_deref().unwrap_or(EPOCH));
                 return Ok(file_info(&opened.project, &bytes));
             }
             Action::RenameFile { lf, name, written } => {
                 let bytes = B64.decode(lf).map_err(|e| e.to_string())?;
-                let mut opened = mjolnir_engine::lf::open(bytes)?;
+                let mut opened = pocket_engine::lf::open(bytes)?;
                 opened.project.name = name;
-                mjolnir_engine::lf::assign_ids(&mut opened.project, &opened.kept);
-                let bytes = mjolnir_engine::lf::write(&opened.project, &opened.samples, &mut opened.kept, written.as_deref().unwrap_or(EPOCH));
+                pocket_engine::lf::assign_ids(&mut opened.project, &opened.kept);
+                let bytes = pocket_engine::lf::write(&opened.project, &opened.samples, &mut opened.kept, written.as_deref().unwrap_or(EPOCH));
                 return Ok(file_info(&opened.project, &bytes));
             }
             Action::Capture { track, slot } => {
@@ -975,7 +975,7 @@ impl App {
             }
             Action::Stop => c.stop(),
             Action::SetMeter { beats, unit } => {
-                c.set_meter(mjolnir_engine::model::Meter { beats, unit });
+                c.set_meter(pocket_engine::model::Meter { beats, unit });
             }
             Action::SetBpm { bpm } => c.set_bpm(bpm),
             Action::SetSwing { swing } => c.set_swing(swing),
@@ -1033,7 +1033,7 @@ impl App {
                     TrackKind::Melodic => InstrumentSpec::Synth {
                         preset: SynthPreset::SoftPiano,
                     },
-                    TrackKind::Audio => return Err("mjolnir does not make audio tracks → they come from Bifrost".into()),
+                    TrackKind::Audio => return Err("bifrost pocket does not make audio tracks → they come from Bifrost".into()),
                 };
                 c.add_track(kind, spec)?;
             }
@@ -1158,7 +1158,7 @@ impl App {
                     (None, Some(json)) => json.into_bytes(),
                     (None, None) => return Err("there is no project to open".into()),
                 };
-                let limit = minutes.map_or(mjolnir_engine::lf::DESKTOP, |m| m.max(0.0) * 60.0);
+                let limit = minutes.map_or(pocket_engine::lf::DESKTOP, |m| m.max(0.0) * 60.0);
                 let notice = c.open_bytes_with(bytes, limit)?;
                 session.clean(&c.project, None);
                 let mut out = project(c, session)?;

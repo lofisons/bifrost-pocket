@@ -4,7 +4,7 @@
 import { Dialog, DialogContent } from "../lofisounds/react/ui";
 
 export type SheetProps = {
-  /** Its `data-mjolnir` name. */
+  /** Its `data-pocket` name. */
   name: string;
   /** What a screen reader calls it. */
   label: string;
@@ -18,8 +18,8 @@ export type SheetProps = {
 export default function Sheet({ name, label, part, onClose, children }: SheetProps) {
   return (
     <Dialog open onOpenChange={(open: boolean) => !open && onClose()}>
-      <div className="veil" data-slot="dialog-backdrop" data-s={part} data-mjolnir={`${name}-veil`} role="presentation">
-        <DialogContent inline className="sheet" data-mjolnir={name} aria-label={label}>
+      <div className="veil" data-slot="dialog-backdrop" data-s={part} data-pocket={`${name}-veil`} role="presentation">
+        <DialogContent inline className="sheet" data-pocket={name} aria-label={label}>
           {children}
         </DialogContent>
       </div>

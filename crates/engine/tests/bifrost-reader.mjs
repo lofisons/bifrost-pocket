@@ -1,4 +1,4 @@
-// Bifrost's own reader on project files Mjolnir saved: `readLf` from
+// Bifrost's own reader on project files Bifrost Pocket saved: `readLf` from
 // lib/bifrost/lf.ts, then the `migrate` Bifrost runs on every project it opens.
 // Run by tests/lf.rs: node bifrost-reader.mjs <bifrost>/lib/bifrost <dir of .lf files>
 //
@@ -26,7 +26,7 @@ try {
     try {
       const file = readLf(new Uint8Array(readFileSync(join(dir, name))))
       if (file.notice) throw new Error(`a notice: ${file.notice}`)
-      if (file.manifest.app !== "Mjolnir") throw new Error(`written by ${file.manifest.app}`)
+      if (file.manifest.app !== "Bifrost Pocket") throw new Error(`written by ${file.manifest.app}`)
       const project = migrate(structuredClone(file.project))
       if (!Array.isArray(project.tracks) || project.tracks.length !== file.project.tracks.length) throw new Error("its tracks were not kept")
       for (const t of project.tracks) {

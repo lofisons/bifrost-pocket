@@ -7,7 +7,7 @@ import { Toggle as LofiToggle } from "../lofisounds/react/ui";
 import { latch, type Press } from "../../lib/latch";
 
 export type HoldProps = {
-  /** Its `data-mjolnir` name. */
+  /** Its `data-pocket` name. */
   name: string;
   on: boolean;
   onHeld: (on: boolean) => void;
@@ -40,7 +40,7 @@ export default function Hold({ name, on, onHeld, disabled, children, ...rest }: 
   }
   return (
     <LofiToggle
-      data-mjolnir={name}
+      data-pocket={name}
       pressed={on}
       // the press is the pointer's and the keys' own: a click changes nothing
       onPressedChange={() => {}}

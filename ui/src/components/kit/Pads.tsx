@@ -1,4 +1,4 @@
-// Mjolnir's pads: lofisounds' pads over the track's sixteen (a kit's sounds,
+// Bifrost Pocket's pads: lofisounds' pads over the track's sixteen (a kit's sounds,
 // or the notes and chords of an instrument in its key), played into the
 // track in hand, each one learnable by a controller.
 import { learnable } from "../../lib/controllers/index";
@@ -24,13 +24,13 @@ export default function Pads({ used, lit, numbered = true }: { used?: ReadonlySe
   return (
     <LofiPads
       className="pads"
-      rootProps={{ "data-mjolnir": "pads" }}
+      rootProps={{ "data-pocket": "pads" }}
       pads={app.pads.map((pad) => ({ name: pad.label.toLowerCase(), used: used?.has(pad.pitches[0]), root: pad.root }))}
       picked={numbered ? app.pad : -1}
       lit={lit}
       computerKeys
       padRef={(_, el) => learn(el)}
-      padProps={() => ({ "data-mjolnir": "pad", "data-numbered": numbered ? "" : undefined })}
+      padProps={() => ({ "data-pocket": "pad", "data-numbered": numbered ? "" : undefined })}
       onPadOn={(i, velocity) => {
         app.pad = i;
         live({ type: "pad_on", track: app.track, pad: i, velocity });

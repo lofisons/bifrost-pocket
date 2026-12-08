@@ -108,7 +108,7 @@ export default function Play() {
           <NoteDetail named={false} inline />
         ) : (
           <>
-            <Button data-mjolnir="loop-bars" className="tool" aria-expanded={sheet === "bars"} aria-pressed={sheet === "bars"} aria-label={`bars: ${bars}`} onClick={() => toggle("bars")}>
+            <Button data-pocket="loop-bars" className="tool" aria-expanded={sheet === "bars"} aria-pressed={sheet === "bars"} aria-label={`bars: ${bars}`} onClick={() => toggle("bars")}>
               <span className="label">bars</span>
               {bars}
             </Button>
@@ -116,7 +116,7 @@ export default function Play() {
               <span className="pages" role="group" aria-label={tx("showing bar")}>
                 {Array.from({ length: bars }, (_, i) => i).map((b) => (
                   <Button
-                    data-mjolnir="loop-page" data-at={b}
+                    data-pocket="loop-page" data-at={b}
                     key={b}
                     className={cx("tool sq", { now: head >= 0 && Math.floor(head / 16) === b })}
                     aria-pressed={app.page === b}
@@ -132,10 +132,10 @@ export default function Play() {
               </span>
             )}
             <span className="grow"></span>
-            <Button data-mjolnir="capture" className="tool" title="keep what you just played as this loop" onClick={keep}>
+            <Button data-pocket="capture" className="tool" title="keep what you just played as this loop" onClick={keep}>
               {tx("capture")}
             </Button>
-            <Button data-mjolnir="loop-edit" className="tool" aria-expanded={sheet === "edit"} aria-pressed={sheet === "edit"} onClick={() => toggle("edit")}>
+            <Button data-pocket="loop-edit" className="tool" aria-expanded={sheet === "edit"} aria-pressed={sheet === "edit"} onClick={() => toggle("edit")}>
               {tx("edit")}
             </Button>
           </>
@@ -144,7 +144,7 @@ export default function Play() {
 
       <div className={cx("stage", { tall: !padsShown })}>
         <StepLanes
-          rootProps={{ "data-mjolnir": "step-lanes" }}
+          rootProps={{ "data-pocket": "step-lanes" }}
           className="lanes"
           lanes={lanes.map((lane) => ({ name: lane.name, steps: lit.get(lane.pitch) ?? new Set<number>(), picked: app.pad === lane.i }))}
           playhead={head >= 0 && Math.floor(head / 16) === app.page ? head % 16 : -1}
@@ -163,14 +163,14 @@ export default function Play() {
 
       {sheet && (
         <>
-          <Button data-mjolnir="sheet-close" className="veil" aria-label="close" onClick={() => setSheet(null)}></Button>
-          <div className="sheet" data-mjolnir="loop-sheet" role="group" aria-label={sheet}>
+          <Button data-pocket="sheet-close" className="veil" aria-label="close" onClick={() => setSheet(null)}></Button>
+          <div className="sheet" data-pocket="loop-sheet" role="group" aria-label={sheet}>
             {sheet === "bars" ? (
               <div className="line">
                 <span className="label">bars</span>
                 {[1, 2, 4, 8].map((b, i) => (
                   <Button
-                    data-mjolnir="loop-bars" data-at={b}
+                    data-pocket="loop-bars" data-at={b}
                     key={i}
                     className="opt"
                     aria-pressed={bars === b}
@@ -196,7 +196,7 @@ export default function Play() {
                 <div className="line" role="group" aria-label={tx("start from a loop")}>
                   <Button
                     className="opt"
-                    data-mjolnir="start-from-loop"
+                    data-pocket="start-from-loop"
                     onClick={() => {
                       app.shelf = { track: app.track, slot: app.section, row: rowNow() };
                       setSheet(null);
@@ -210,7 +210,7 @@ export default function Play() {
                   {grooves
                     .filter((g) => g.kind !== "hats")
                     .map((g, i) => (
-                      <Button data-mjolnir="groove" data-at={g.id} key={i} className="opt" onClick={() => groove(g.id)}>
+                      <Button data-pocket="groove" data-at={g.id} key={i} className="opt" onClick={() => groove(g.id)}>
                         {g.label.toLowerCase()}
                       </Button>
                     ))}
@@ -220,28 +220,28 @@ export default function Play() {
                   {grooves
                     .filter((g) => g.kind === "hats")
                     .map((g, i) => (
-                      <Button data-mjolnir="groove" data-at={g.id} key={i} className="opt" onClick={() => groove(g.id)}>
+                      <Button data-pocket="groove" data-at={g.id} key={i} className="opt" onClick={() => groove(g.id)}>
                         {g.label.toLowerCase().replace(/^hats: /, "")}
                       </Button>
                     ))}
                 </div>
                 <div className="line" role="group" aria-label="loop">
                   <span className="label">loop</span>
-                  <Button data-mjolnir="loop-copy" className="opt" disabled={!pat} aria-pressed={copied} onClick={() => (app.clip = { track: app.track, slot: app.section })}>
+                  <Button data-pocket="loop-copy" className="opt" disabled={!pat} aria-pressed={copied} onClick={() => (app.clip = { track: app.track, slot: app.section })}>
                     {copied ? tx("copied") : tx("copy")}
                   </Button>
-                  <Button data-mjolnir="loop-paste" className="opt" disabled={!app.clip || copied} onClick={pasteLoop}>
+                  <Button data-pocket="loop-paste" className="opt" disabled={!app.clip || copied} onClick={pasteLoop}>
                     {tx("paste")}
                   </Button>
-                  <Button data-mjolnir="loop-snap" className="opt" disabled={!pat} onClick={() => act({ type: "quantize", track: app.track, slot: app.section })}>
+                  <Button data-pocket="loop-snap" className="opt" disabled={!pat} onClick={() => act({ type: "quantize", track: app.track, slot: app.section })}>
                     {tx("snap")}
                   </Button>
                   {!!pat?.automation.length && (
-                    <Button data-mjolnir="loop-forget-moves" className="opt" onClick={() => act({ type: "clear_automation", track: app.track, slot: app.section, param: null })}>
+                    <Button data-pocket="loop-forget-moves" className="opt" onClick={() => act({ type: "clear_automation", track: app.track, slot: app.section, param: null })}>
                       {tx("forget knob moves")}
                     </Button>
                   )}
-                  <Button data-mjolnir="loop-clear" className="opt" disabled={!pat} onClick={() => act({ type: "delete_pattern", track: app.track, slot: app.section })}>
+                  <Button data-pocket="loop-clear" className="opt" disabled={!pat} onClick={() => act({ type: "delete_pattern", track: app.track, slot: app.section })}>
                     {tx("clear")}
                   </Button>
                 </div>
@@ -252,7 +252,7 @@ export default function Play() {
       )}
 
       <div className="playbar">
-        <Button data-mjolnir="surface-pads" className="tool" aria-expanded={padsShown} aria-pressed={padsShown} onClick={() => showPads(!padsShown)}>
+        <Button data-pocket="surface-pads" className="tool" aria-expanded={padsShown} aria-pressed={padsShown} onClick={() => showPads(!padsShown)}>
           pads
         </Button>
         <span className="grow"></span>

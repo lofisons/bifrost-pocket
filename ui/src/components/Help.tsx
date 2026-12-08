@@ -112,7 +112,7 @@ export default function Help() {
     <Sheet name="help" label={tx("how to play")} part="Help" onClose={() => (app.help = false)}>
         <DialogHeader className="top">
           <DialogTitle className="title">{tx("how to play")}</DialogTitle>
-          <Button data-mjolnir="help-close" onClick={() => (app.help = false)}>{tx("close")}</Button>
+          <Button data-pocket="help-close" onClick={() => (app.help = false)}>{tx("close")}</Button>
         </DialogHeader>
         {PARTS.map(([name, rows], i) => (
           <section key={i}>
@@ -125,10 +125,10 @@ export default function Help() {
             ))}
           </section>
         ))}
-        <section data-mjolnir="help-words">
+        <section data-pocket="help-words">
           <div className="group">{tx("words")}</div>
           {WORDS.map((w, i) => (
-            <div key={i} className="row" data-mjolnir="help-word" data-word={w.word.en}>
+            <div key={i} className="row" data-pocket="help-word" data-word={w.word.en}>
               <span className="what">{w.word[code]}</span>
               <span className="does">{w.says[code]}</span>
             </div>

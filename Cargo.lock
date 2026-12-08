@@ -503,72 +503,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "mjolnir-app"
-version = "1.0.0"
-dependencies = [
- "base64",
- "freya-engine",
- "heimdall",
- "lazy-core",
- "mjolnir-engine",
- "serde",
- "serde_json",
-]
-
-[[package]]
-name = "mjolnir-bench"
-version = "1.0.0"
-dependencies = [
- "mjolnir-sounds",
- "valkyria-engine",
-]
-
-[[package]]
-name = "mjolnir-engine"
-version = "1.0.0"
-dependencies = [
- "base64",
- "cpal",
- "draupnir",
- "freya-engine",
- "heimdall",
- "hound",
- "lazy-core",
- "loki",
- "midir",
- "mjolnir-lf",
- "mjolnir-sounds",
- "mp3lame-encoder",
- "rtrb",
- "serde",
- "serde_json",
- "sindri",
-]
-
-[[package]]
-name = "mjolnir-lf"
-version = "1.0.0"
-
-[[package]]
-name = "mjolnir-sounds"
-version = "1.0.0"
-dependencies = [
- "hound",
- "muninn",
- "serde",
- "serde_json",
-]
-
-[[package]]
-name = "mjolnir-web"
-version = "1.0.0"
-dependencies = [
- "mjolnir-app",
- "mjolnir-engine",
- "serde_json",
-]
-
-[[package]]
 name = "mp3lame-encoder"
 version = "0.2.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -790,6 +724,72 @@ name = "pkg-config"
 version = "0.3.34"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "f6b464fbc74e149a392436b17d523f769e057cb6877f6a5c4618bc6f11800548"
+
+[[package]]
+name = "pocket-app"
+version = "1.0.0"
+dependencies = [
+ "base64",
+ "freya-engine",
+ "heimdall",
+ "lazy-core",
+ "pocket-engine",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "pocket-bench"
+version = "1.0.0"
+dependencies = [
+ "pocket-sounds",
+ "valkyria-engine",
+]
+
+[[package]]
+name = "pocket-engine"
+version = "1.0.0"
+dependencies = [
+ "base64",
+ "cpal",
+ "draupnir",
+ "freya-engine",
+ "heimdall",
+ "hound",
+ "lazy-core",
+ "loki",
+ "midir",
+ "mp3lame-encoder",
+ "pocket-lf",
+ "pocket-sounds",
+ "rtrb",
+ "serde",
+ "serde_json",
+ "sindri",
+]
+
+[[package]]
+name = "pocket-lf"
+version = "1.0.0"
+
+[[package]]
+name = "pocket-sounds"
+version = "1.0.0"
+dependencies = [
+ "hound",
+ "muninn",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "pocket-web"
+version = "1.0.0"
+dependencies = [
+ "pocket-app",
+ "pocket-engine",
+ "serde_json",
+]
 
 [[package]]
 name = "proc-macro-crate"
@@ -1067,7 +1067,7 @@ checksum = "a2c754d6c33795a1c324727428e5a7dedb5b06195f9890bdbcba760d3e246563"
 name = "valkyria-engine"
 version = "0.1.0"
 dependencies = [
- "mjolnir-sounds",
+ "pocket-sounds",
 ]
 
 [[package]]

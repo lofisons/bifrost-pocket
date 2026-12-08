@@ -1,14 +1,14 @@
-//! Mjolnir plays what it can of a Bifrost project, and says what it can't
+//! Bifrost Pocket plays what it can of a Bifrost project, and says what it can't
 //! (ticket 20): recordings on audio tracks placed, offset, faded and muted;
 //! loops off the bar grid; the loop region; the song's automation; the grid
 //! built for a project that has none; a seventeenth track kept; the notice.
 
-use mjolnir_engine::controller::Controller;
-use mjolnir_engine::engine::Engine;
-use mjolnir_engine::export::render;
-use mjolnir_engine::lf;
-use mjolnir_engine::loudness::LiveLoudness;
-use mjolnir_engine::model::*;
+use pocket_engine::controller::Controller;
+use pocket_engine::engine::Engine;
+use pocket_engine::export::render;
+use pocket_engine::lf;
+use pocket_engine::loudness::LiveLoudness;
+use pocket_engine::model::*;
 use serde_json::{json, Value};
 
 const WHEN: &str = "2026-12-08T00:00:00.000Z";
@@ -19,15 +19,15 @@ fn fixture(name: &str) -> Vec<u8> {
 }
 
 fn tree_of(bytes: &[u8]) -> Value {
-    let file = mjolnir_lf::Lf::read(bytes.to_vec()).unwrap();
+    let file = pocket_lf::Lf::read(bytes.to_vec()).unwrap();
     serde_json::from_str(file.project().unwrap()).unwrap()
 }
 
 /// The same file with its project replaced by `tree`.
 fn with_tree(bytes: &[u8], tree: &Value) -> Vec<u8> {
-    let mut file = mjolnir_lf::Lf::read(bytes.to_vec()).unwrap();
+    let mut file = pocket_lf::Lf::read(bytes.to_vec()).unwrap();
     file.set_project(serde_json::to_string_pretty(tree).unwrap());
-    file.write(&mjolnir_lf::Writer { app: "Bifrost", version: "0.8.0", written: WHEN }, lf::TICKS, &[])
+    file.write(&pocket_lf::Writer { app: "Bifrost", version: "0.8.0", written: WHEN }, lf::TICKS, &[])
 }
 
 fn controller() -> (Controller, Engine) {
@@ -80,14 +80,14 @@ fn rms(stereo: &[f32], from: f32, to: f32) -> f32 {
 // ------------------------------------------------------------ the notice
 
 #[test]
-fn a_fixture_using_only_what_mjolnir_plays_bounces_within_one_and_a_half_lu_of_bifrosts_preview() {
+fn a_fixture_using_only_what_pocket_plays_bounces_within_one_and_a_half_lu_of_bifrosts_preview() {
     let bytes = fixture("plays.lf");
-    let file = mjolnir_lf::Lf::read(bytes.clone()).unwrap();
-    let preview = file.entry(mjolnir_lf::PREVIEW).expect("the fixture holds Bifrost's preview");
+    let file = pocket_lf::Lf::read(bytes.clone()).unwrap();
+    let preview = file.entry(pocket_lf::PREVIEW).expect("the fixture holds Bifrost's preview");
     let (theirs, channels, rate) = wav(preview);
     assert_eq!((channels, rate), (2, SR), "Bifrost's preview is 48 kHz stereo");
     let opened = lf::open(bytes).unwrap();
-    assert!(opened.kept.notice.is_none(), "it uses only what Mjolnir plays: {:?}", opened.kept.notice);
+    assert!(opened.kept.notice.is_none(), "it uses only what Bifrost Pocket plays: {:?}", opened.kept.notice);
     let mut ours = render(&opened.project, &opened.samples, SR, None, 1.0);
     // as long as the preview, its last half second faded as Bifrost's is
     ours.resize(theirs.len(), 0.0);
@@ -99,8 +99,8 @@ fn a_fixture_using_only_what_mjolnir_plays_bounces_within_one_and_a_half_lu_of_b
         ours[keep - 1 - i * 2] *= g;
     }
     let (a, b) = (lufs(&ours), lufs(&theirs));
-    println!("Mjolnir {a:.2} LUFS, Bifrost {b:.2} LUFS");
-    assert!((a - b).abs() <= 1.5, "Mjolnir {a:.2} LUFS against Bifrost's preview {b:.2} LUFS");
+    println!("Bifrost Pocket {a:.2} LUFS, Bifrost {b:.2} LUFS");
+    assert!((a - b).abs() <= 1.5, "Bifrost Pocket {a:.2} LUFS against Bifrost's preview {b:.2} LUFS");
 }
 
 #[test]
@@ -201,10 +201,10 @@ fn one_recording(clip: Value) -> Vec<u8> {
         "clips": [clip], "recordings": { "r1": { "name": "Voice", "seconds": 10, "peaks": [] } },
         "chats": [{ "id": "ch1", "name": "Chat 1", "made": 0, "messages": [] }]
     });
-    let mut file = mjolnir_lf::Lf::default();
+    let mut file = pocket_lf::Lf::default();
     file.set_project(serde_json::to_string_pretty(&project).unwrap());
     file.set_audio("r1", w);
-    file.write(&mjolnir_lf::Writer { app: "Bifrost", version: "0.8.0", written: WHEN }, lf::TICKS, &["recordings"])
+    file.write(&pocket_lf::Writer { app: "Bifrost", version: "0.8.0", written: WHEN }, lf::TICKS, &["recordings"])
 }
 
 /// Crossings of zero a second over a window of one channel.

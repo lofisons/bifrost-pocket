@@ -1,9 +1,9 @@
 [package]
-name = "mjolnir-sounds"
+name = "pocket-sounds"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
-description = "Mjolnir's sound makers: the kits, the sampled instruments, the granular player, the felt piano and the synths, with their data"
+description = "Bifrost Pocket's sound makers: the kits, the sampled instruments, the granular player, the felt piano and the synths, with their data"
 
 [dependencies]
 serde = { version = "1", features = ["derive"] }

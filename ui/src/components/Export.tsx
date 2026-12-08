@@ -33,7 +33,7 @@ export default function Export() {
     <Sheet name="export" label={tx("export")} part="Export" onClose={() => !busy && (app.exporting = false)}>
       <DialogHeader className="top">
         <DialogTitle className="title">{tx("export")}</DialogTitle>
-        <Button data-mjolnir="export-close" disabled={busy} onClick={() => (app.exporting = false)}>
+        <Button data-pocket="export-close" disabled={busy} onClick={() => (app.exporting = false)}>
           {tx("close")}
         </Button>
       </DialogHeader>
@@ -42,7 +42,7 @@ export default function Export() {
         <RadioGroup className="choices" aria-label={tx("what")} value={choice.what} onValueChange={(what) => what && change({ what: what as ExportWhat })}>
           {whats.map(([what, words]) => (
             <Choice key={what}>
-              <Radio data-mjolnir={`export-${what}`} value={what} disabled={busy || (needsSong(what) && !filled)} />
+              <Radio data-pocket={`export-${what}`} value={what} disabled={busy || (needsSong(what) && !filled)} />
               <span>{words}</span>
             </Choice>
           ))}
@@ -52,30 +52,30 @@ export default function Export() {
         <span className="label">{tx("how")}</span>
         <RadioGroup className="choices" aria-label={tx("how")} value={String(choice.bits)} onValueChange={(bits) => bits && change({ bits: bits === "16" ? 16 : 24 })}>
           <Choice>
-            <Radio data-mjolnir="export-16" value="16" disabled={busy || !wav} />
+            <Radio data-pocket="export-16" value="16" disabled={busy || !wav} />
             <span>{tx("16-bit wav")}</span>
           </Choice>
           <Choice>
-            <Radio data-mjolnir="export-24" value="24" disabled={busy || !wav} />
+            <Radio data-pocket="export-24" value="24" disabled={busy || !wav} />
             <span>{tx("24-bit wav")}</span>
           </Choice>
         </RadioGroup>
       </div>
       <div className="line end">
-        <span className="note" role="status" data-mjolnir="export-note">
+        <span className="note" role="status" data-pocket="export-note">
           {busy ? `${tx("rendering")} ${Math.round((progress ?? 0) * 100)} %` : tx(app.note) || (wav ? `${choice.bits}-bit wav, 44.1 kHz` : "")}
         </span>
         {busy ? (
-          <Button data-mjolnir="export-cancel" onClick={cancelExport}>
+          <Button data-pocket="export-cancel" onClick={cancelExport}>
             {tx("cancel")}
           </Button>
         ) : (
-          <Button data-mjolnir="export-go" onClick={() => exportAudio(choice)}>
+          <Button data-pocket="export-go" onClick={() => exportAudio(choice)}>
             {tx("export")}
           </Button>
         )}
       </div>
-      {busy && <div className="bar" data-mjolnir="export-progress" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round((progress ?? 0) * 100)} style={{ "--done": progress ?? 0 } as React.CSSProperties} />}
+      {busy && <div className="bar" data-pocket="export-progress" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round((progress ?? 0) * 100)} style={{ "--done": progress ?? 0 } as React.CSSProperties} />}
     </Sheet>
   );
 }

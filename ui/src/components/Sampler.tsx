@@ -185,7 +185,7 @@ export default function Sampler({ track }: { track: number }) {
   ];
 
   return (
-    <section className="sampler" data-s="Sampler" data-mjolnir="sampler" data-mode={mode} aria-label={tx("the recording")}>
+    <section className="sampler" data-s="Sampler" data-pocket="sampler" data-mode={mode} aria-label={tx("the recording")}>
       {view ? (
         <Waveform
           name="sampler-wave"
@@ -243,11 +243,11 @@ export default function Sampler({ track }: { track: number }) {
 
       {cuts(mode) && (
         <div className="keeps">
-          <Button data-mjolnir="sampler-keep" onClick={() => void keepPart(track)}>
+          <Button data-pocket="sampler-keep" onClick={() => void keepPart(track)}>
             {tx("keep part as file")}
           </Button>
           {mode === "hits" && (
-            <Button data-mjolnir="sampler-keep-hits" disabled={!spec.cuts.length} onClick={() => void keepHits(track)}>
+            <Button data-pocket="sampler-keep-hits" disabled={!spec.cuts.length} onClick={() => void keepHits(track)}>
               {tx("keep hits as files")}
             </Button>
           )}

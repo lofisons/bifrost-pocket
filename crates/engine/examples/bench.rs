@@ -1,10 +1,10 @@
 //! How fast the engine renders a set, and what each part of it costs.
-//! `cargo run --release -p mjolnir-engine --example bench -- ui/public/demos/fog.lf`
+//! `cargo run --release -p pocket-engine --example bench -- ui/public/demos/fog.lf`
 use std::time::Instant;
 
-use mjolnir_engine::controller::Controller;
-use mjolnir_engine::engine::Engine;
-use mjolnir_engine::export;
+use pocket_engine::controller::Controller;
+use pocket_engine::engine::Engine;
+use pocket_engine::export;
 
 fn main() {
     for path in std::env::args().skip(1) {

@@ -17,7 +17,7 @@ let listener: (s: Status, scope: Float32Array) => void = () => {};
 
 /** Load the engine. The sound itself waits for the first touch (`wake`). */
 export async function boot(): Promise<void> {
-  wasm = await (await fetch(asset("mjolnir.wasm"))).arrayBuffer();
+  wasm = await (await fetch(asset("pocket.wasm"))).arrayBuffer();
   // iOS: play even with the ring switch on silent
   const session = (navigator as { audioSession?: { type: string } }).audioSession;
   if (session) session.type = "playback";
@@ -212,8 +212,8 @@ async function hostSaver(): Promise<HostSaver | null> {
  */
 export async function deliver(files: OutFile[], bundle: string): Promise<string | void> {
   // inside the Android app the device saves the file, in pieces
-  const device = (window as { MjolnirHost?: { begin(n: string, t: string): void; append(b: string): void; finish(): string } })
-    .MjolnirHost;
+  const device = (window as { PocketHost?: { begin(n: string, t: string): void; append(b: string): void; finish(): string } })
+    .PocketHost;
   if (device) {
     let where = "";
     for (const f of files) {

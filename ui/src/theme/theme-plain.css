@@ -1,4 +1,4 @@
-/* The lofisons theme as plain tokens, for an app without Tailwind (Mjolnir).
+/* The lofisons theme as plain tokens, for an app without Tailwind (Bifrost Pocket).
    The same values as theme.css. Dark follows the system from the first paint:
    the media query paints it, and a small script may set .dark or .light on
    <html> for parts that select on the class. Import the fonts once:

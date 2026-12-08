@@ -1,6 +1,6 @@
 //! The model takes the `.lf` shape (ticket 19): a project is saved as a
 //! project file and opened from one, older sets open as they did and sound
-//! the same, and whatever Mjolnir does not understand in a file goes back
+//! the same, and whatever Bifrost Pocket does not understand in a file goes back
 //! untouched.
 
 mod common;
@@ -8,14 +8,14 @@ mod common;
 use std::collections::HashMap;
 use std::sync::Arc;
 
-use mjolnir_engine::controller::{Controller, SampleMode};
-use mjolnir_engine::effects::{EffectKind, FxTarget};
-use mjolnir_engine::engine::Engine;
-use mjolnir_engine::export::render;
-use mjolnir_engine::instruments::SampleData;
-use mjolnir_engine::lf;
-use mjolnir_engine::model::*;
-use mjolnir_engine::theory::{ChordKind, Scale, ScaleKind};
+use pocket_engine::controller::{Controller, SampleMode};
+use pocket_engine::effects::{EffectKind, FxTarget};
+use pocket_engine::engine::Engine;
+use pocket_engine::export::render;
+use pocket_engine::instruments::SampleData;
+use pocket_engine::lf;
+use pocket_engine::model::*;
+use pocket_engine::theory::{ChordKind, Scale, ScaleKind};
 use serde_json::{json, Value};
 
 const WHEN: &str = "2026-12-07T00:00:00.000Z";
@@ -50,15 +50,15 @@ fn save(project: &Project, samples: &Samples) -> Vec<u8> {
 }
 
 fn tree_of(bytes: &[u8]) -> Value {
-    let file = mjolnir_lf::Lf::read(bytes.to_vec()).unwrap();
+    let file = pocket_lf::Lf::read(bytes.to_vec()).unwrap();
     serde_json::from_str(file.project().unwrap()).unwrap()
 }
 
 /// The same file with its project replaced by `tree`.
 fn with_tree(bytes: &[u8], tree: &Value) -> Vec<u8> {
-    let mut file = mjolnir_lf::Lf::read(bytes.to_vec()).unwrap();
+    let mut file = pocket_lf::Lf::read(bytes.to_vec()).unwrap();
     file.set_project(serde_json::to_string_pretty(tree).unwrap());
-    file.write(&mjolnir_lf::Writer { app: "Test", version: "1", written: WHEN }, lf::TICKS, &[])
+    file.write(&pocket_lf::Writer { app: "Test", version: "1", written: WHEN }, lf::TICKS, &[])
 }
 
 /// The project with its file ids taken out (they are given on the first save).
@@ -122,7 +122,7 @@ fn each_demo_converted_renders_the_same_as_before() {
 fn the_shipped_demos_are_the_old_ones_converted() {
     for (name, before) in DEMOS {
         let path = format!("{}/../../ui/public/demos/{name}.lf", env!("CARGO_MANIFEST_DIR"));
-        let bytes = std::fs::read(&path).unwrap_or_else(|_| panic!("{path}: run `cargo run -p mjolnir-engine --example demos`"));
+        let bytes = std::fs::read(&path).unwrap_or_else(|_| panic!("{path}: run `cargo run -p pocket-engine --example demos`"));
         let shipped = lf::open(bytes).unwrap();
         assert_eq!(hash(&render(&shipped.project, &shipped.samples, 22050, None, 0.5)), before, "{name}");
         let (old, _) = common::demo(name);
@@ -254,7 +254,7 @@ fn a_project_with_every_feature_goes_round_unchanged() {
     c2.open_bytes(first.clone()).unwrap();
     let second = c2.save_lf(WHEN);
     assert_eq!(tree_of(&first), tree_of(&second));
-    let text = |b: Vec<u8>| mjolnir_lf::Lf::read(b).unwrap().project().unwrap().to_string();
+    let text = |b: Vec<u8>| pocket_lf::Lf::read(b).unwrap().project().unwrap().to_string();
     let (a, b) = (text(first), text(second));
     if a != b {
         let at = a.bytes().zip(b.bytes()).position(|(x, y)| x != y).unwrap_or(a.len().min(b.len()));
@@ -352,10 +352,10 @@ fn unknown_fields_at_every_level_survive_open_and_save() {
 
 // ------------------------------------------------------- Bifrost's own files
 
-/// The fields Mjolnir owns in a project file: those lf/1 has no place for,
+/// The fields Bifrost Pocket owns in a project file: those lf/1 has no place for,
 /// written as extra fields (`plans/mjolnir-0.5.0/lf-mapping.md`), each a path
 /// in `project.json` with `*` for any index. They are the only fields a
-/// Bifrost file may gain or lose by being opened and saved in Mjolnir with no
+/// Bifrost file may gain or lose by being opened and saved in Bifrost Pocket with no
 /// change; in practice none does (every fixture comes back the same).
 const OWNED: [&str; 26] = [
     "scenes",
@@ -431,7 +431,7 @@ fn owned(path: &str) -> bool {
 }
 
 #[test]
-fn every_bifrost_fixture_opens_and_saves_differing_only_in_fields_mjolnir_owns() {
+fn every_bifrost_fixture_opens_and_saves_differing_only_in_fields_pocket_owns() {
     let all = fixtures();
     assert!(all.len() >= 5);
     for (name, bytes) in all {
@@ -446,8 +446,8 @@ fn every_bifrost_fixture_opens_and_saves_differing_only_in_fields_mjolnir_owns()
         differences(&before, &after, "", &mut diff);
         println!("{name}: {diff:?}");
         let theirs: Vec<_> = diff.iter().filter(|p| !owned(p)).collect();
-        assert!(theirs.is_empty(), "{name}: Mjolnir changed {theirs:?}");
-        // edited in Mjolnir, only what was edited changes
+        assert!(theirs.is_empty(), "{name}: Bifrost Pocket changed {theirs:?}");
+        // edited in Bifrost Pocket, only what was edited changes
         if !c.project.tracks.is_empty() {
             c.project.bpm += 1.0;
             c.project.tracks[0].macros.set(MacroParam::Volume, 0.5);
@@ -460,8 +460,8 @@ fn every_bifrost_fixture_opens_and_saves_differing_only_in_fields_mjolnir_owns()
             assert!(diff.contains(&"bpm".to_string()) && diff.contains(&level), "{name}: {diff:?}");
         }
         // every other entry of the file is as it was
-        let (a, b) = (mjolnir_lf::Lf::read(bytes).unwrap(), mjolnir_lf::Lf::read(saved).unwrap());
-        for n in a.names().filter(|n| *n != mjolnir_lf::PROJECT && *n != mjolnir_lf::MANIFEST && *n != mjolnir_lf::SUMMARY) {
+        let (a, b) = (pocket_lf::Lf::read(bytes).unwrap(), pocket_lf::Lf::read(saved).unwrap());
+        for n in a.names().filter(|n| *n != pocket_lf::PROJECT && *n != pocket_lf::MANIFEST && *n != pocket_lf::SUMMARY) {
             assert!(a.entry(n) == b.entry(n), "{name}: {n}");
         }
     }
@@ -469,18 +469,18 @@ fn every_bifrost_fixture_opens_and_saves_differing_only_in_fields_mjolnir_owns()
 
 // ------------------------------------------------------ Bifrost's own reader
 
-/// A project saved by Mjolnir passes Bifrost's reader (`lib/bifrost/lf.ts`
+/// A project saved by Bifrost Pocket passes Bifrost's reader (`lib/bifrost/lf.ts`
 /// and its `migrate`), run with node from a checkout of Bifrost named by
 /// `BIFROST` (or `../bifrost` beside this repository). Skipped when there is none.
 #[test]
-fn a_project_saved_by_mjolnir_passes_bifrosts_reader() {
+fn a_project_saved_by_pocket_passes_bifrosts_reader() {
     let root = std::env::var("BIFROST").unwrap_or_else(|_| format!("{}/../../../bifrost", env!("CARGO_MANIFEST_DIR")));
     let lib = std::path::Path::new(&root).join("lib/bifrost");
     if !lib.join("lf.ts").exists() {
         println!("skipped: no Bifrost checkout with lib/bifrost/lf.ts at {root}");
         return;
     }
-    let dir = std::env::temp_dir().join(format!("mjolnir-bifrost-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("pocket-bifrost-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
     let (mut c, _e) = everything();
@@ -490,7 +490,7 @@ fn a_project_saved_by_mjolnir_passes_bifrosts_reader() {
         d.open_bytes(std::fs::read(format!("{}/../../ui/public/demos/{name}.mjolnir", env!("CARGO_MANIFEST_DIR"))).unwrap()).unwrap();
         files.push((format!("{name}.lf"), d.save_lf(WHEN)));
     }
-    // Bifrost's own projects (audio tracks, loops off the grid, takes), through Mjolnir and edited
+    // Bifrost's own projects (audio tracks, loops off the grid, takes), through Bifrost Pocket and edited
     for name in ["plays.lf", "unplayed.lf", "recordings.lf"] {
         let (mut d, _e) = controller();
         d.open_bytes(std::fs::read(format!("{}/../../tests/fixtures/lf/{name}", env!("CARGO_MANIFEST_DIR"))).unwrap()).unwrap();
@@ -517,12 +517,12 @@ fn a_project_saved_by_mjolnir_passes_bifrosts_reader() {
 
 #[test]
 fn levels_tones_and_the_master_mean_the_same_loudness_on_both_sides() {
-    // a track's level: Mjolnir's volume² · 1.4 is Bifrost's (level/100)² · 1.4
+    // a track's level: Bifrost Pocket's volume² · 1.4 is Bifrost's (level/100)² · 1.4
     for (v, l) in [(0.0, 0.0), (0.65, 65.0), (0.8, 80.0), (1.0, 100.0)] {
         assert!((lf::level_of(v) - l).abs() < 1e-4, "{v}");
         assert!((lf::volume_of(l) - v).abs() < 1e-6, "{l}");
     }
-    // the master: Mjolnir's volume² · 1.5 is Bifrost's (master/100)²
+    // the master: Bifrost Pocket's volume² · 1.5 is Bifrost's (master/100)²
     for (v, m) in [(0.8f32, 97.98), (0.0, 0.0), (0.653, 79.97)] {
         assert!((lf::master_of(v) - m).abs() < 0.01, "{v}: {}", lf::master_of(v));
         assert!((lf::master_volume_of(m) - v).abs() < 1e-3, "{m}");
@@ -532,11 +532,11 @@ fn levels_tones_and_the_master_mean_the_same_loudness_on_both_sides() {
     for v in [0.2f32, 0.5, 0.8, 1.0] {
         assert!((gain_mj(v) as f64 - gain_bf(lf::master_of(v))).abs() < 1e-5);
     }
-    // the tone: Bifrost's 200 · 2^(tone/100 · 6.6) Hz, Mjolnir's cutoff the same frequency
+    // the tone: Bifrost's 200 · 2^(tone/100 · 6.6) Hz, Bifrost Pocket's cutoff the same frequency
     for tone in [0.0, 25.0, 50.0, 100.0] {
         let hz = 200.0 * 2f64.powf(tone / 100.0 * 6.6);
         let cutoff = lf::cutoff_of(tone);
-        let back = mjolnir_engine::fx::cutoff_hz(cutoff) as f64;
+        let back = pocket_engine::fx::cutoff_hz(cutoff) as f64;
         assert!(((back / hz).log2()).abs() < 0.02 || tone == 100.0 && cutoff == 1.0, "tone {tone}: {back} Hz, want {hz}");
         assert!((lf::tone_of(cutoff) - tone).abs() < 0.05, "tone {tone}");
     }
@@ -548,8 +548,8 @@ fn levels_tones_and_the_master_mean_the_same_loudness_on_both_sides() {
 fn old_text(format: &str, project: &Project, samples: &Samples) -> String {
     use base64::Engine as _;
     let b64 = base64::engine::general_purpose::STANDARD;
-    let samples = samples.iter().map(|(id, s)| (*id, b64.encode(mjolnir_engine::sampling::to_wav_bytes(s)))).collect();
-    serde_json::to_string(&mjolnir_engine::controller::ProjectFile { format: format.into(), project: project.clone(), samples }).unwrap()
+    let samples = samples.iter().map(|(id, s)| (*id, b64.encode(pocket_engine::sampling::to_wav_bytes(s)))).collect();
+    serde_json::to_string(&pocket_engine::controller::ProjectFile { format: format.into(), project: project.clone(), samples }).unwrap()
 }
 
 #[test]
@@ -589,7 +589,7 @@ fn each_older_shape_opens_and_becomes_a_project_file() {
 }
 
 #[test]
-fn a_project_file_newer_than_mjolnir_says_so_once_and_opens() {
+fn a_project_file_newer_than_pocket_says_so_once_and_opens() {
     let (mut c, _e) = everything();
     let bytes = c.save_lf(WHEN);
     let mut tree = tree_of(&bytes);

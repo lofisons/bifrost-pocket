@@ -1,13 +1,13 @@
 //! How long *mix it* takes on a set, and where it lands: on the pieces it
 //! measured, and on the whole song (as mixed, and as compare plays it).
-//! `cargo run --release -p mjolnir-app --example mix -- ui/public/demos/fog.lf`
+//! `cargo run --release -p pocket-app --example mix -- ui/public/demos/fog.lf`
 use std::time::Instant;
 
-use mjolnir_app::mix::Mixing;
-use mjolnir_engine::controller::Controller;
-use mjolnir_engine::engine::Engine;
-use mjolnir_engine::export::Bounce;
-use mjolnir_engine::loudness::LiveLoudness;
+use pocket_app::mix::Mixing;
+use pocket_engine::controller::Controller;
+use pocket_engine::engine::Engine;
+use pocket_engine::export::Bounce;
+use pocket_engine::loudness::LiveLoudness;
 
 fn main() {
     let sr = 44_100;
@@ -16,7 +16,7 @@ fn main() {
         let (_engine, endpoints) = Engine::new(sr as f32);
         let mut c = Controller::new(endpoints, sr as f32);
         c.open_bytes(bytes).expect("a valid project");
-        let genre = mjolnir_app::measure::genre_of(&c.project);
+        let genre = pocket_app::measure::genre_of(&c.project);
         let t = Instant::now();
         let mut m = Mixing::new(&c.project, c.samples(), sr, genre).expect("something to mix");
         let mut marks = Vec::new();
@@ -40,7 +40,7 @@ fn main() {
         let plan = m.plan().unwrap();
         // what it measured on its pieces, against the whole song as it is heard
         let mut mixed = c.project.clone();
-        mjolnir_app::mix::apply(&mut mixed, plan);
+        pocket_app::mix::apply(&mut mixed, plan);
         let whole = |compare: bool| {
             let mut b = Bounce::new(&mixed, c.samples(), sr, None, 0.5, None);
             b.compare(compare, plan.bypass_gain_db);

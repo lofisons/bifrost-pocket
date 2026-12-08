@@ -1,14 +1,14 @@
 [package]
-name = "mjolnir-web"
+name = "pocket-web"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
-description = "Mjolnir as a WebAssembly module for an AudioWorklet"
+description = "Bifrost Pocket as a WebAssembly module for an AudioWorklet"
 
 [lib]
 crate-type = ["cdylib"]
 
 [dependencies]
-mjolnir-engine = { path = "../engine" }
-mjolnir-app = { path = "../app" }
+pocket-engine = { path = "../engine" }
+pocket-app = { path = "../app" }
 serde_json = "1"

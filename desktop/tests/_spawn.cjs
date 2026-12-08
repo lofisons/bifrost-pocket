@@ -1,4 +1,4 @@
-// A copy of Mjolnir started by a test as its own process (_child.cjs), and
+// A copy of Bifrost Pocket started by a test as its own process (_child.cjs), and
 // what it says, line by line.
 const { spawn } = require("node:child_process");
 const path = require("node:path");

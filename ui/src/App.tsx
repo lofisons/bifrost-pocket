@@ -16,7 +16,7 @@ import Notice from "./components/Notice";
 import Tuner from "./components/Tuner";
 import { Icon } from "./components/lofisounds/react/Icon";
 import LoopShelf from "./components/LoopShelf";
-import { app, act, start, togglePlay, toggleRecord, playing, engine, openText, openBytes, undo, openFile, saveFile, newSet, addSample, run, rowNow, openPicked, saveAndLeave, type Face } from "./lib/app";
+import { app, act, start, togglePlay, toggleRecord, playing, engine, openText, openBytes, undo, openFile, saveFile, newSet, addSample, run, rowNow, openPicked, saveAndLeave, sendToBifrost, type Face } from "./lib/app";
 import { desktop } from "./lib/desktop";
 import { toBytes } from "./lib/library";
 import { ACTIONS } from "./lib/api";
@@ -76,7 +76,7 @@ export default function App() {
     // a set handed over by the system: a desktop app's "open with", an
     // installed web app's file handler, or a file dropped on the window
     // (the detail: an older set's text, or a project file's bytes as `{ base64 }`)
-    addEventListener("mjolnir-open", (e) => {
+    addEventListener("pocket-open", (e) => {
       const d = (e as CustomEvent<string | { base64: string }>).detail;
       void (typeof d === "string" ? openText(d) : openBytes(toBytes(d.base64)));
     });
@@ -100,17 +100,17 @@ export default function App() {
       }
     });
     // the Android app: its back button, and leaving it
-    const host = window as { mjolnirBack?: () => boolean; mjolnirPause?: () => void; mjolnir?: unknown };
+    const host = window as { pocketBack?: () => boolean; pocketPause?: () => void; pocket?: unknown };
     // the one door, for a script or a test: every action by name, and what the screen holds
-    host.mjolnir = { actions: ACTIONS, run, project: () => snapshot(app.project), status: () => snapshot(app.status), hint: (name: string) => HINTS[name] ?? null };
-    host.mjolnirBack = () => {
+    host.pocket = { actions: ACTIONS, run, project: () => snapshot(app.project), status: () => snapshot(app.status), hint: (name: string) => HINTS[name] ?? null };
+    host.pocketBack = () => {
       if (app.help) app.help = false;
       else if (app.open) app.open = false;
       else if (app.face !== "loops") app.face = "loops";
       else return false;
       return true;
     };
-    host.mjolnirPause = () => {
+    host.pocketPause = () => {
       if (playing()) void act({ type: "stop" });
     };
     // the menu of the desktop app, and the files the system hands it
@@ -122,6 +122,7 @@ export default function App() {
       else if (what === "save-copy") void saveFile("copy");
       else if (what === "save-and-close") void saveAndLeave();
       else if (what === "export") app.exporting = true;
+      else if (what === "send-to-bifrost") void sendToBifrost();
       else if (what === "undo" || what === "redo") void undo(what === "redo");
       else if (what === "help") app.help = true;
     });
@@ -155,7 +156,7 @@ export default function App() {
     <>
       {app.failed ? (
         <main className="failed" data-s="App">
-          <p>mjolnir could not start: {app.failed}</p>
+          <p>bifrost pocket could not start: {app.failed}</p>
           <p>→ reload the page; a recent browser is needed (Chrome, Firefox or Safari).</p>
           <p>nothing was lost.</p>
         </main>
@@ -164,9 +165,9 @@ export default function App() {
           <p>{tx("loading the engine")}</p>
         </main>
       ) : (
-        <div className={cx("shell", { wide })} data-s="App" data-mjolnir="shell">
+        <div className={cx("shell", { wide })} data-s="App" data-pocket="shell">
           <header className="bar">
-            <span className="app">mjolnir</span>
+            <span className="app">bifrost pocket</span>
             <Tabs
               name="face"
               className="nav"
@@ -175,16 +176,16 @@ export default function App() {
               items={FACES.map((f) => ({ value: f, label: f === "song" ? "timeline" : f }))}
               onChange={(f) => go(f as typeof app.face)}
             />
-            <Button variant="ghost" className="plain slim tools" data-mjolnir="tools-tuner" aria-label={tx("tuner")} aria-pressed={app.tuning} onClick={() => (app.tuning = !app.tuning)}>
+            <Button variant="ghost" className="plain slim tools" data-pocket="tools-tuner" aria-label={tx("tuner")} aria-pressed={app.tuning} onClick={() => (app.tuning = !app.tuning)}>
               {/* a tuning fork */}
               <Icon name="tuner" />
             </Button>
             <div className="history">
-              <Button variant="ghost" data-mjolnir="app-undo" className="plain slim" aria-label={tx("undo")} title={`${tx("undo")} · ctrl z`} disabled={!app.project?.history.undo} onClick={() => void undo()}>
+              <Button variant="ghost" data-pocket="app-undo" className="plain slim" aria-label={tx("undo")} title={`${tx("undo")} · ctrl z`} disabled={!app.project?.history.undo} onClick={() => void undo()}>
                 <Icon name="undo" />
                 <span className="word">{tx("undo")}</span>
               </Button>
-              <Button variant="ghost" data-mjolnir="app-redo" className="plain slim" aria-label={tx("redo")} title={`${tx("redo")} · ctrl shift z`} disabled={!app.project?.history.redo} onClick={() => void undo(true)}>
+              <Button variant="ghost" data-pocket="app-redo" className="plain slim" aria-label={tx("redo")} title={`${tx("redo")} · ctrl shift z`} disabled={!app.project?.history.redo} onClick={() => void undo(true)}>
                 <Icon name="redo" />
                 <span className="word">{tx("redo")}</span>
               </Button>
@@ -230,12 +231,12 @@ export default function App() {
             </div>
           )}
 
-          <footer className="status" data-mjolnir="status">
-            <span className={cx("sentence", { warn: !!app.note })} data-mjolnir="status-sentence" data-warn={app.note ? "" : undefined} data-hint={!app.note && (app.hinting || (!!app.hint && sentence === app.hint)) ? "" : undefined} data-hinting={app.hinting ? "" : undefined} role="status">
+          <footer className="status" data-pocket="status">
+            <span className={cx("sentence", { warn: !!app.note })} data-pocket="status-sentence" data-warn={app.note ? "" : undefined} data-hint={!app.note && (app.hinting || (!!app.hint && sentence === app.hint)) ? "" : undefined} data-hinting={app.hinting ? "" : undefined} role="status">
               {sentence}
             </span>
             {app.update && (
-              <a className="update" data-mjolnir="update" href={app.update.url} target="_blank" rel="noreferrer">
+              <a className="update" data-pocket="update" href={app.update.url} target="_blank" rel="noreferrer">
                 {tx("a newer version is out")}: {app.update.version}
               </a>
             )}
@@ -246,7 +247,7 @@ export default function App() {
               countingIn={!!app.status?.count_in}
               onPlay={() => void togglePlay()}
               onRecord={() => void toggleRecord()}
-              keyProps={{ play: { "data-mjolnir": "transport-play" }, rec: { "data-mjolnir": "record-notes" } }}
+              keyProps={{ play: { "data-pocket": "transport-play" }, rec: { "data-pocket": "record-notes" } }}
               keyRef={(k, el) => k === "play" && el && !learnt.has(el) && (learnt.add(el), learn(el))}
             >
               <Toggle name="hint-mode" pressed={app.hinting} onPressed={(on) => ((app.hinting = on), (app.hint = ""))} aria-label={tx("hints")}>

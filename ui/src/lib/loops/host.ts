@@ -1,11 +1,11 @@
 // What the loop library needs from Bifrost's model, its meter and its music
-// theory, given in Mjolnir: the few constants, types and pattern makers its
+// theory, given in Bifrost Pocket: the few constants, types and pattern makers its
 // files import. The library's own files (midi.ts, drums.ts, harmony.ts,
 // index.ts, theory.ts) are Bifrost's, copied as they are but for their import
 // lines: a later copy from Bifrost replaces them and leaves this shim.
 //
 // Bifrost counts 48 ticks to a quarter note and keeps a pattern as lanes; a
-// placed loop is turned into Mjolnir's notes by `toMjolnir` in place.ts.
+// placed loop is turned into Bifrost Pocket's notes by `toPocket` in place.ts.
 
 export const STEP = 12; // a sixteenth, in ticks
 export const BEAT = 48; // a quarter note, in ticks

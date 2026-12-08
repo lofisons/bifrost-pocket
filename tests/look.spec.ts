@@ -16,26 +16,26 @@ for (const scheme of ["light", "dark"] as const) {
     if (width) await page.setViewportSize({ width, height: 800 });
     const at = (what: string) => `tests/shots/${info.project.name}${width && width !== 1280 ? `-${width}` : ""}-${scheme}-${what}.png`;
     await page.goto("/");
-    await expect(page.locator('[data-mjolnir="loops-track-name"]').first()).toBeVisible();
+    await expect(page.locator('[data-pocket="loops-track-name"]').first()).toBeVisible();
     for (const face of FACES) {
-      if (face === "track") await page.locator('[data-mjolnir="loops-cell"][data-filled]').nth(1).dblclick();
+      if (face === "track") await page.locator('[data-pocket="loops-cell"][data-filled]').nth(1).dblclick();
       else if (face === "sound") {
-        if (isMobile) await page.locator('[data-mjolnir="pane-sound"]').click();
+        if (isMobile) await page.locator('[data-pocket="pane-sound"]').click();
       } else {
-        if (face === "timeline") await page.locator('[data-mjolnir="track-back"]').click().catch(() => {});
-        await page.locator('[data-mjolnir="face"]', { hasText: new RegExp(`^${face}$`) }).click();
+        if (face === "timeline") await page.locator('[data-pocket="track-back"]').click().catch(() => {});
+        await page.locator('[data-pocket="face"]', { hasText: new RegExp(`^${face}$`) }).click();
       }
       await page.waitForTimeout(400);
       await page.screenshot({ path: at(face) });
     }
-    await page.locator('[data-mjolnir="face"]', { hasText: /^timeline$/ }).click();
-    await page.locator('[data-mjolnir="song-export"]').click();
-    await expect(page.locator('[data-mjolnir="export-go"]')).toBeVisible();
+    await page.locator('[data-pocket="face"]', { hasText: /^timeline$/ }).click();
+    await page.locator('[data-pocket="song-export"]').click();
+    await expect(page.locator('[data-pocket="export-go"]')).toBeVisible();
     await page.waitForTimeout(300);
     await page.screenshot({ path: at("export") });
-    await page.locator('[data-mjolnir="export-close"]').click();
+    await page.locator('[data-pocket="export-close"]').click();
     await page.keyboard.press("?");
-    await expect(page.locator('[data-mjolnir="help-words"]')).toBeVisible();
+    await expect(page.locator('[data-pocket="help-words"]')).toBeVisible();
     await page.waitForTimeout(300);
     await page.screenshot({ path: at("help") });
     }

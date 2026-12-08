@@ -49,14 +49,14 @@ export default function Effects({ track }: { track: number | null }) {
   }
 
   return (
-    <section className="effects" data-s="Effects" data-mjolnir="fx" aria-label={track === null ? tx("master fx") : tx("fx")}>
+    <section className="effects" data-s="Effects" data-pocket="fx" aria-label={track === null ? tx("master fx") : tx("fx")}>
       <Chain
         items={list.map((e) => ({ name: name(e.kind), on: e.on, state: state(e) }))}
         selected={shown}
         head={`${track === null ? tx("master fx") : tx("fx")} · ${added} / ${max} · ${track === null ? tx("before the lo-fi") : tx("before the fader")}`}
         words={{ on: tx("on"), remove: tx("remove"), move: tx("alt and an arrow move it") }}
-        rootProps={{ "data-mjolnir": "fx-chain" }}
-        rowProps={(i) => ({ row: { "data-mjolnir": "fx-row", "data-at": String(i) }, name: { "data-mjolnir": "fx-name" }, on: { "data-mjolnir": "fx-on" }, remove: { "data-mjolnir": "fx-remove" } })}
+        rootProps={{ "data-pocket": "fx-chain" }}
+        rowProps={(i) => ({ row: { "data-pocket": "fx-row", "data-at": String(i) }, name: { "data-pocket": "fx-name" }, on: { "data-pocket": "fx-on" }, remove: { "data-pocket": "fx-remove" } })}
         onSelect={(i) => setOpen(shown === i ? null : i)}
         onToggle={(i, on) => void act({ type: "set_effect", track, index: i, on })}
         onMove={(from, to) => {
@@ -69,7 +69,7 @@ export default function Effects({ track }: { track: number | null }) {
         }}
         tail={
           <Button
-            data-mjolnir="fx-add"
+            data-pocket="fx-add"
             disabled={full}
             aria-haspopup="menu"
             onClick={(ev) => {
@@ -89,10 +89,10 @@ export default function Effects({ track }: { track: number | null }) {
           onOn={(on) => void act({ type: "set_effect", track, index: shown, on })}
           state={state(e)}
           words={{ on: tx("on"), bypassed: tx("bypassed") }}
-          rootProps={{ "data-mjolnir": "fx-device", "data-kind": e.kind }}
-          onKeyProps={{ "data-mjolnir": "fx-device-on" }}
+          rootProps={{ "data-pocket": "fx-device", "data-kind": e.kind }}
+          onKeyProps={{ "data-pocket": "fx-device-on" }}
           tail={
-            <Button variant="ghost" size="icon" data-mjolnir="fx-device-close" aria-label={tx("close")} onClick={() => setOpen(null)}>
+            <Button variant="ghost" size="icon" data-pocket="fx-device-close" aria-label={tx("close")} onClick={() => setOpen(null)}>
               <Icon name="close" />
             </Button>
           }

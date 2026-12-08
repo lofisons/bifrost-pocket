@@ -18,7 +18,7 @@ async function audit(page: Page, where: string) {
     const keys = [...document.querySelectorAll('[data-slot="button"][data-size="default"], [data-slot="toggle"][data-size="default"]')]
       .filter((e) => (e as HTMLElement).offsetParent !== null)
       // a surface's cells and lane heads are as tall as their grid: not keys
-      .filter((e) => !e.matches('[data-mjolnir="loops-cell"], [data-mjolnir="loops-row"], [data-mjolnir="punch-key"], [data-mjolnir="song-track"]'))
+      .filter((e) => !e.matches('[data-pocket="loops-cell"], [data-pocket="loops-row"], [data-pocket="punch-key"], [data-pocket="song-track"]'))
       .filter((e) => Math.round(e.getBoundingClientRect().height) !== row)
       .map((e) => `${Math.round(e.getBoundingClientRect().height)} ${e.outerHTML.slice(0, 80)}`);
     return { round, small, keys, row };
@@ -30,23 +30,23 @@ async function audit(page: Page, where: string) {
 
 test("lofisounds: square, legible, a row tall, on every face", async ({ page, isMobile }) => {
   await page.goto("/");
-  await expect(page.locator('[data-mjolnir="welcome"]')).toBeVisible();
+  await expect(page.locator('[data-pocket="welcome"]')).toBeVisible();
   await audit(page, "welcome");
   await page.evaluate(() => localStorage.setItem("mjolnir.welcomed", "1"));
   await page.goto("/");
-  await expect(page.locator('[data-mjolnir="loops-track-name"]').first()).toBeVisible();
+  await expect(page.locator('[data-pocket="loops-track-name"]').first()).toBeVisible();
   for (const face of FACES) {
-    if (face === "track") await page.locator('[data-mjolnir="loops-cell"][data-filled]').nth(1).dblclick();
+    if (face === "track") await page.locator('[data-pocket="loops-cell"][data-filled]').nth(1).dblclick();
     else if (face === "sound") {
-      if (isMobile) await page.locator('[data-mjolnir="pane-sound"]').click();
+      if (isMobile) await page.locator('[data-pocket="pane-sound"]').click();
     } else {
-      if (face === "timeline") await page.locator('[data-mjolnir="track-back"]').click().catch(() => {});
-      await page.locator('[data-mjolnir="face"]', { hasText: new RegExp(`^${face}$`) }).click();
+      if (face === "timeline") await page.locator('[data-pocket="track-back"]').click().catch(() => {});
+      await page.locator('[data-pocket="face"]', { hasText: new RegExp(`^${face}$`) }).click();
     }
     await page.waitForTimeout(250);
     await audit(page, face);
   }
-  await page.locator('[data-mjolnir="face"]', { hasText: /^set$/ }).click();
+  await page.locator('[data-pocket="face"]', { hasText: /^set$/ }).click();
   const sw = page.locator('[data-slot="switch"]').first();
   const box = await sw.boundingBox();
   const thumb = sw.locator('[data-slot="switch-thumb"]');
@@ -61,13 +61,13 @@ test("lofisounds: square, legible, a row tall, on every face", async ({ page, is
   const right = after!.x + after!.width / 2 > box!.x + box!.width / 2;
   expect(right, "the thumb is on the right exactly when on").toBe(on);
   await sw.click();
-  await page.locator('[data-mjolnir="face"]', { hasText: /^timeline$/ }).click();
-  await page.locator('[data-mjolnir="song-export"]').click();
-  await expect(page.locator('[data-mjolnir="export-go"]')).toBeVisible();
+  await page.locator('[data-pocket="face"]', { hasText: /^timeline$/ }).click();
+  await page.locator('[data-pocket="song-export"]').click();
+  await expect(page.locator('[data-pocket="export-go"]')).toBeVisible();
   await audit(page, "export");
-  await page.locator('[data-mjolnir="export-close"]').click();
+  await page.locator('[data-pocket="export-close"]').click();
   await page.keyboard.press("?");
-  await expect(page.locator('[data-mjolnir="help-words"]')).toBeVisible();
+  await expect(page.locator('[data-pocket="help-words"]')).toBeVisible();
   await audit(page, "help");
 });
 
@@ -75,8 +75,8 @@ test("lofisounds: a knob with its value shown reads it in the same place while t
   test.skip(isMobile, "turned with a pointer here; a finger turns it the same way");
   await page.addInitScript(() => localStorage.setItem("mjolnir.welcomed", "1"));
   await page.goto("/");
-  await page.locator('[data-mjolnir="face"]', { hasText: /^mix$/ }).click();
-  const knob = page.locator('.lofi-knob:has(.lofi-knob-at-rest)', { has: page.locator('[data-mjolnir="strip-room"]') }).first();
+  await page.locator('[data-pocket="face"]', { hasText: /^mix$/ }).click();
+  const knob = page.locator('.lofi-knob:has(.lofi-knob-at-rest)', { has: page.locator('[data-pocket="strip-room"]') }).first();
   const fallback = page.locator(".lofi-knob:has(.lofi-knob-at-rest)").first();
   const k = (await knob.count()) ? knob : fallback;
   const rest = k.locator(".lofi-knob-at-rest");

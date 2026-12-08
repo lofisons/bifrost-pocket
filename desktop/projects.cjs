@@ -1,6 +1,6 @@
 // Where projects live on a desktop (ADR 0002): `.lf` files, each one whole
 // project. The library is the `.lf` files directly inside one folder
-// (Documents/Mjolnir); a file opened from anywhere else is edited where it is
+// (Documents/Bifrost Pocket); a file opened from anywhere else is edited where it is
 // and listed as recent for as long as it is there.
 //
 //   <library>/Night drive.lf
@@ -20,7 +20,7 @@ const zlib = require("node:zlib");
 
 const EXT = ".lf";
 // A dated copy is put aside at most this often, in milliseconds, and this many are kept.
-const EVERY = Number(process.env.MJOLNIR_BACKUP_EVERY ?? 10 * 60 * 1000);
+const EVERY = Number(process.env.POCKET_BACKUP_EVERY ?? 10 * 60 * 1000);
 const KEEP = 3;
 const RECENT = 8;
 

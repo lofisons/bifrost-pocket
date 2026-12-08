@@ -8,10 +8,13 @@ const os = require("node:os");
 const path = require("node:path");
 
 function room(name) {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), `mjolnir-${name}-`));
-  process.env.MJOLNIR_USER_DATA = path.join(dir, "data");
-  process.env.MJOLNIR_PROJECTS = path.join(dir, "projects");
-  process.env.MJOLNIR_UPDATE_URL ??= "http://127.0.0.1:9/none";
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), `pocket-${name}-`));
+  process.env.POCKET_USER_DATA = path.join(dir, "data");
+  process.env.POCKET_PROJECTS = path.join(dir, "projects");
+  process.env.POCKET_UPDATE_URL ??= "http://127.0.0.1:9/none";
+  // never the real Bifrost: its projects folder in the room, and none installed unless a test says so
+  process.env.POCKET_BIFROST_PROJECTS = path.join(dir, "bifrost");
+  process.env.POCKET_BIFROST_APP ??= "";
   return dir;
 }
 
@@ -55,7 +58,7 @@ function driver(win) {
     }
     return false;
   };
-  const ready = () => until(`return !!window.mjolnir && !!document.querySelector('[data-mjolnir="status"]') && !!window.mjolnir.project()`, 20000);
+  const ready = () => until(`return !!window.pocket && !!document.querySelector('[data-pocket="status"]') && !!window.pocket.project()`, 20000);
   const titled = async (test, ms = 6000) => {
     for (let waited = 0; waited < ms; waited += 100) {
       if (!win.isDestroyed() && test(win.getTitle())) return true;

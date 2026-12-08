@@ -75,7 +75,7 @@ export default function Tuner() {
   }, []);
 
   return (
-    <Card className="tuner" data-s="Tuner" data-mjolnir="tuner" role="region" aria-label="tuner">
+    <Card className="tuner" data-s="Tuner" data-pocket="tuner" role="region" aria-label="tuner">
       <CardHeader>
         <Choose
           name="tuner-instrument"
@@ -89,14 +89,14 @@ export default function Tuner() {
             send({ instrument: v, string: null });
           }}
         />
-        <Button variant="ghost" className="plain" data-mjolnir="tuner-close" aria-label={tx("close")} onClick={() => (app.tuning = false)}>
+        <Button variant="ghost" className="plain" data-pocket="tuner-close" aria-label={tx("close")} onClick={() => (app.tuning = false)}>
           ×
         </Button>
       </CardHeader>
 
       {refused && <p className="refused">{refused}</p>}
 
-      <div className="reading" data-mjolnir="tuner-reading" data-in-tune={inTune ? "" : undefined} data-heard={heard ? "" : undefined}>
+      <div className="reading" data-pocket="tuner-reading" data-in-tune={inTune ? "" : undefined} data-heard={heard ? "" : undefined}>
         <LofiTuner
           reading={heard ? { note: reading!.note, cents: reading!.cents } : null}
           a4={a4 || 440}
@@ -107,7 +107,7 @@ export default function Tuner() {
 
       <div className="strings" role="group" aria-label={tx("string")}>
         <Button
-          data-mjolnir="tuner-string-auto"
+          data-pocket="tuner-string-auto"
           aria-pressed={string === null}
           onClick={() => {
             setString(null);
@@ -119,7 +119,7 @@ export default function Tuner() {
         {strings.map((n, i) => (
           <Button
             key={i}
-            data-mjolnir="tuner-string"
+            data-pocket="tuner-string"
             aria-pressed={string === i || (string === null && heard && reading!.string === i)}
             onClick={() => {
               setString(i);
@@ -133,7 +133,7 @@ export default function Tuner() {
 
       <div className="more">
         <NumberBox
-          data-mjolnir="tuner-a4"
+          data-pocket="tuner-a4"
           className="a4"
           label="A4"
           unit="Hz"
@@ -149,7 +149,7 @@ export default function Tuner() {
           onValueCommit={() => send()}
         />
         <Button
-          data-mjolnir="tuner-tone"
+          data-pocket="tuner-tone"
           aria-pressed={tone}
           onClick={() => {
             setTone(!tone);

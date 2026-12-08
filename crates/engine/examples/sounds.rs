@@ -1,6 +1,6 @@
 //! Measure every macro sound: level, peak and the pitch it really plays.
-//! `cargo run --release -p mjolnir-engine --example sounds`
-use mjolnir_engine::macro_synth::{MacroSynth, ENGINES, PRESETS};
+//! `cargo run --release -p pocket-engine --example sounds`
+use pocket_engine::macro_synth::{MacroSynth, ENGINES, PRESETS};
 
 fn main() {
     let sr = 48000.0;

@@ -31,6 +31,9 @@ export interface Desktop {
     discard(): Promise<void>;
     recovered(): Promise<{ file: string | null; bytes: Uint8Array } | null>;
   };
+  bifrost: {
+    send(bytes: Uint8Array, name: string): Promise<{ file: string; opened: boolean; error?: undefined } | { error: string; file?: undefined; opened?: undefined }>;
+  };
   dirty(on: boolean, name: string, file: string | null): void;
   ask(name: string): Promise<Answer>;
   leave(): Promise<void>;
@@ -43,4 +46,4 @@ export interface Desktop {
   onOpen(handler: (f: { file: string; bytes: Uint8Array }) => void): () => void;
 }
 
-export const desktop: Desktop | undefined = (globalThis as { mjolnirDesktop?: Desktop }).mjolnirDesktop;
+export const desktop: Desktop | undefined = (globalThis as { pocketDesktop?: Desktop }).pocketDesktop;

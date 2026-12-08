@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build Mjolnir's own sounds from the author's stems (lofisons tracks).
+"""Build Bifrost Pocket's own sounds from the author's stems (lofisons tracks).
 
 Drum kits (Shadow, Session): every hit in the drums-only mixes is found,
 sorted into kick / snare / thud / hat / perc by where its energy sits, and

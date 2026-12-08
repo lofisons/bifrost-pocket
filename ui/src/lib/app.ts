@@ -35,7 +35,7 @@ export const app = reactive({
   open: false,
   pane: "notes" as Pane,
   track: 0,
-  /** The slot of the open loop (its section, in Mjolnir's own grid, where row N is slot N). */
+  /** The slot of the open loop (its section, in Bifrost Pocket's own grid, where row N is slot N). */
   section: 0,
   /** The row of the loops face last touched: it differs from `section` only in a grid built from a file's markers, where two rows can share one loop (`rowNow`). */
   row: 0,
@@ -738,7 +738,7 @@ export const pattern = (t = app.track, s = app.section): Pattern | null =>
 /**
  * The slot of track `t` that row `s` of the loops face holds: the row's own
  * (a grid built from a file's markers gives two rows one loop when it runs
- * through both sections), else slot `s`, Mjolnir's rule.
+ * through both sections), else slot `s`, Bifrost Pocket's rule.
  */
 export const slotAt = (t: number, s: number): number => app.project?.scenes[s]?.slots[t] ?? s;
 
@@ -1010,10 +1010,33 @@ export async function saveFile(how?: "as" | "copy"): Promise<boolean> {
     .deliver([{ name: `${name}.lf`, data: library.toBytes(r.lf), type: "application/zip" }], name)
     .then((where) => {
       if (where) app.note = where;
-      // on Android the copy in Downloads/Mjolnir is offered to another app too
-      (window as { MjolnirHost?: { share?: () => boolean } }).MjolnirHost?.share?.();
+      // on Android the copy in Downloads/Bifrost Pocket is offered to another app too
+      (window as { PocketHost?: { share?: () => boolean } }).PocketHost?.share?.();
     })
     .catch((e) => (app.note = String(e)));
+  return true;
+}
+
+/**
+ * The sketch handed to Bifrost, the workstation it feeds (plans/adr/0009).
+ * On a desktop it goes into Bifrost's projects folder and opens there; on a
+ * phone or in a browser it is saved as a `.lf` (offered to another app on
+ * Android), to be opened in Bifrost. The project stays as it is here.
+ */
+export async function sendToBifrost(): Promise<boolean> {
+  if (!desktop) {
+    const done = await saveFile();
+    if (done && !app.note) say(tx("saved as a .lf: open it in bifrost to go on"));
+    return done;
+  }
+  const r = await snapshot().catch(() => null);
+  if (!r) return false;
+  const done = await desktop.bifrost.send(library.toBytes(r.lf), label());
+  if (!done.file) {
+    app.note = done.error ?? "it could not be written";
+    return false;
+  }
+  say(done.opened ? `${tx("sent to bifrost")}: ${done.file}` : `${tx("in bifrost's projects folder")}: ${done.file}`);
   return true;
 }
 

@@ -1,4 +1,4 @@
-//! Mjolnir's sound makers and their data, on their own so that an instrument
+//! Bifrost Pocket's sound makers and their data, on their own so that an instrument
 //! can play them without depending on the sequencer, and the sequencer can
 //! play that instrument.
 

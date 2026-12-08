@@ -1,8 +1,8 @@
-// Whether a newer Mjolnir has been released: the latest release on GitHub,
+// Whether a newer Bifrost Pocket has been released: the latest release on GitHub,
 // read as the app starts and when the person asks from the menu. Nothing is
 // downloaded or installed; the page shows a quiet notice with a link to the
 // release. Offline, or with GitHub not answering, nothing is said.
-const LATEST = "https://api.github.com/repos/lofisons/mjolnir/releases/latest";
+const LATEST = "https://api.github.com/repos/lofisons/pocket/releases/latest";
 
 // A version as its numbers: "v0.4.1" is [0, 4, 1]. What follows a dash (a pre-release) is left out.
 const numbers = (version) =>
@@ -23,9 +23,9 @@ function newer(a, b) {
 }
 
 // The latest release, as { version, url, newer }, or null when it could not be read.
-async function latest(current, url = process.env.MJOLNIR_UPDATE_URL || LATEST) {
+async function latest(current, url = process.env.POCKET_UPDATE_URL || LATEST) {
   try {
-    const response = await fetch(url, { headers: { accept: "application/vnd.github+json", "user-agent": "Mjolnir" }, signal: AbortSignal.timeout(8000) });
+    const response = await fetch(url, { headers: { accept: "application/vnd.github+json", "user-agent": "Bifrost Pocket" }, signal: AbortSignal.timeout(8000) });
     if (!response.ok) return null;
     const release = await response.json();
     if (!release || typeof release.tag_name !== "string" || release.draft || release.prerelease) return null;

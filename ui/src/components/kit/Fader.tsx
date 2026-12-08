@@ -1,5 +1,5 @@
-// Mjolnir's fader: lofisounds' fader in dB on the engine's own law (gain =
-// k × v², v the 0..1 level Mjolnir keeps: 1.4 on a track, 1.5 on the
+// Bifrost Pocket's fader: lofisounds' fader in dB on the engine's own law (gain =
+// k × v², v the 0..1 level Bifrost Pocket keeps: 1.4 on a track, 1.5 on the
 // master), with unity marked and the meter of what it sets. Named for
 // hints, tests and controllers. One gesture is one step of undo.
 import { learnable } from "../../lib/controllers/index";
@@ -30,7 +30,7 @@ function Fader({ value, label, name, k = 1.4, showValue = false, meter, onchange
   const db = taper.scale.from(value);
   const learn = useAction(learnable, undefined);
   return (
-    <div className="fader" data-s="kit-Fader" ref={learn} data-mjolnir={name ?? `fader-${label.replace(/\s+/g, "-")}`} data-value={value.toFixed(3)} data-db={db.toFixed(1)} data-label={label}>
+    <div className="fader" data-s="kit-Fader" ref={learn} data-pocket={name ?? `fader-${label.replace(/\s+/g, "-")}`} data-value={value.toFixed(3)} data-db={db.toFixed(1)} data-label={label}>
       <LofiFader
         value={db}
         taper={taper}

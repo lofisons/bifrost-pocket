@@ -1,16 +1,16 @@
-# Mjolnir
+# Bifrost Pocket
 
-Mjolnir is lofisons' portable instrument: a person makes a beat and a song from loops, on a phone, in a browser or on a desktop. Bifrost is its sibling, the workstation. This page fixes the words; where Bifrost's `GLOSSARY.md` has the same thing under another name, both are given, because the two apps share one file.
+Bifrost Pocket is Bifrost's sketchbook: a person makes a beat and a song from loops, on a phone, in a browser or on a desktop. Bifrost is its sibling, the workstation. This page fixes the words; where Bifrost's `GLOSSARY.md` has the same thing under another name, both are given, because the two apps share one file.
 
 ## Language
 
 ### The products
 
-**Mjolnir**:
-The app. `mjolnir` in its own corner, 🔨 in writing.
+**Bifrost Pocket**:
+The app, Bifrost's sketchbook (Mjolnir until 1.0.0). `bifrost pocket` in its own corner, 🌈 with its name in writing.
 
 **Bifrost**:
-lofisons' desktop workstation, with an assistant. It defines the **Project file**; Mjolnir reads and writes it.
+lofisons' desktop workstation, with an assistant. It defines the **Project file**; Bifrost Pocket reads and writes it.
 _Avoid_: Odín (its name before 0.7.0)
 
 ### The song
@@ -27,7 +27,7 @@ What a cell of the loops grid holds: a short piece of notes for one track, one t
 _Avoid_: Clip (that is a place on the timeline), slot (the cell's position, in old code)
 
 **Ready-made loop**:
-A piece from the app's library (a beat, a bass line, chords, an arp, a lead), outside any project, that is placed into a **Loop** in the song's key. Bifrost calls these *loops* and the thing in a track a *pattern*; in Mjolnir's interface the library's are always "ready-made" or reached through *start from a loop*.
+A piece from the app's library (a beat, a bass line, chords, an arp, a lead), outside any project, that is placed into a **Loop** in the song's key. Bifrost calls these *loops* and the thing in a track a *pattern*; in Bifrost Pocket's interface the library's are always "ready-made" or reached through *start from a loop*.
 
 **Section**:
 A row of the loops grid, lettered a to h: the loop each track plays in one part of the song. In the code, a **Scene**. A section can have **chords** (the section's chords), set by a ready-made loop of harmony kept in it: the bass lines, chords and arps kept after it are played over them.
@@ -113,13 +113,17 @@ The line at the bottom: the hint line, `?`, `fx`, `rec`, `play`.
 A panel that opens over a face and closes with a touch outside it.
 
 **Part of the interface**:
-Any element carrying a `data-mjolnir` name.
+Any element carrying a `data-pocket` name.
 
 ### Files and hosts
 
 **Project file**:
-One file ending in `.lf` that holds a whole project, its recordings included. The only thing Mjolnir saves.
+One file ending in `.lf` that holds a whole project, its recordings included. The only thing Bifrost Pocket saves.
 _Avoid_: Set file, `.mjolnir` (read only, from before 0.5.0)
+
+**Send to bifrost**:
+Handing a sketch to Bifrost: on a desktop, its **Project file** written into Bifrost's projects folder and opened in Bifrost when it is installed; on a phone or in a browser, the project saved as a `.lf` to open there. The project in Bifrost Pocket stays as it was (plans/adr/0009).
+_Avoid_: export to Bifrost, sync
 
 **Library**:
 The projects kept by the app: in the browser's or phone's storage, or the folder of `.lf` files on a desktop.

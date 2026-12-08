@@ -1,5 +1,5 @@
 [package]
-name = "mjolnir-bench"
+name = "pocket-bench"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -10,5 +10,5 @@ publish = false
 crate-type = ["rlib", "cdylib"]
 
 [dependencies]
-mjolnir-sounds = { path = "../sounds" }
+pocket-sounds = { path = "../sounds" }
 valkyria-engine = { path = "../vendor/valkyria-engine" }

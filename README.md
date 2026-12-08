@@ -1,6 +1,8 @@
-# 🔨 Mjolnir
+# 🌈 Bifrost Pocket
 
-An open instrument for sketching beats and finishing them: pads, steps, a piano roll, loops and a timeline, the same on a phone, in a browser and on a desktop. Made for slow, dark, dusty music.
+Bifrost's sketchbook: an open instrument for catching a beat the moment it comes, on a phone, in a browser or on a desktop, then carrying it to [Bifrost](https://github.com/lofisons/bifrost) to finish it. Pads, steps, a piano roll, loops and a small timeline. Made for slow, dark, dusty music.
+
+Bifrost Pocket was called Mjolnir until 1.0.0. It is a sketching app and nothing else: no assistant, no AI, no plugin. The project file is Bifrost's own (`.lf`), so a sketch opens in Bifrost as it is, and **send to bifrost** hands it over in one key.
 
 ![The loops grid, a drum track, a piano roll and the sound browser on a phone](guide/img/phones.jpg)
 
@@ -29,6 +31,7 @@ Every package is built by one script, on one Linux machine: see [INSTALL.md](INS
 - **Punch effects**, held with a finger: loop, stutter, tape stop, filters, crush, dub echo, frozen reverb.
 - **A song**: one lane per track; click to place a loop, drag to move it. Export the mix, one file per track, MIDI, or a single row as a loop.
 - **Sets** kept on the device, saved to files you own, and three demos to listen to.
+- **Send to Bifrost**: on a desktop, the sketch goes into Bifrost's projects folder and opens in Bifrost; on a phone or in a browser it is saved as a `.lf` to open there.
 - English and Spanish. Light or dark as your system is. MIDI controllers. Keyboard for everything.
 
 The manual is in [guide/GUIDE.md](guide/GUIDE.md).
@@ -57,7 +60,7 @@ Needs Rust with the `wasm32-unknown-unknown` target, Node 22 and pnpm.
 ```sh
 rustup target add wasm32-unknown-unknown
 pnpm install
-pnpm wasm      # the engine, into ui/public/mjolnir.wasm
+pnpm wasm      # the engine, into ui/public/pocket.wasm
 pnpm dev       # http://localhost:5173
 ```
 

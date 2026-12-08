@@ -259,7 +259,7 @@ pub enum Moved {
     Pan,
 }
 
-/// A value that moves over the song: points (tick, value in Mjolnir's
+/// A value that moves over the song: points (tick, value in Bifrost Pocket's
 /// units), straight lines between them, held before the first and after the last.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Moves {
@@ -290,7 +290,7 @@ pub struct SongRuntime {
     pub audio: Vec<Vec<AudioSpan>>,
     /// Each track's values that move over the song.
     pub moves: Vec<Vec<Moves>>,
-    /// The master's level as it moves (Mjolnir's volume, 0..1).
+    /// The master's level as it moves (Bifrost Pocket's volume, 0..1).
     pub master: Vec<(f64, f32)>,
     pub length: f64,
     pub looping: bool,

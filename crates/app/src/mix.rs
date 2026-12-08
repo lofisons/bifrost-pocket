@@ -7,12 +7,12 @@
 //!    (`measure::role_of`); the mixing engine's `auto_mix` gives each track a
 //!    chain, a level and a place, and the room, the echo and the master the
 //!    genre likes.
-//! 3. That is translated onto Mjolnir's own values (`Plan`): a track's volume,
+//! 3. That is translated onto Bifrost Pocket's own values (`Plan`): a track's volume,
 //!    pan, room and echo sends and its **mix chain** effect; the room's size,
 //!    the shared echo, the pump and the lo-fi on the master; a mix chain on
 //!    the master before the lo-fi and the limiter.
 //! 4. The song is bounced again with those values and the master's mix chain
-//!    is fitted on Mjolnir's own master (lo-fi, volume, limiter) until the
+//!    is fitted on Bifrost Pocket's own master (lo-fi, volume, limiter) until the
 //!    song lands on the genre's loudness, under the ceiling. Beside it, the
 //!    song with every mix chain held off is bounced too, and the gain that
 //!    makes it as loud as the mix through the same master is kept for
@@ -36,13 +36,13 @@ use freya_engine::auto::auto_mix_tracks;
 use freya_engine::model::{Audio, Genre, Role, Session, Track as FreyaTrack};
 use freya_engine::presets;
 use lazy_core::plug::Transport;
-use mjolnir_engine::effects::{Effect, EffectChain, EffectKind, MAX_EFFECTS};
-use mjolnir_engine::export::{sample_ranges, Bounce, Keep};
-use mjolnir_engine::fx::MasterBus;
-use mjolnir_engine::instruments::SampleData;
-use mjolnir_engine::loudness::LiveLoudness;
-use mjolnir_engine::mix_chain as mc;
-use mjolnir_engine::model::{MacroParam, Marks, Project, SampleId};
+use pocket_engine::effects::{Effect, EffectChain, EffectKind, MAX_EFFECTS};
+use pocket_engine::export::{sample_ranges, Bounce, Keep};
+use pocket_engine::fx::MasterBus;
+use pocket_engine::instruments::SampleData;
+use pocket_engine::loudness::LiveLoudness;
+use pocket_engine::mix_chain as mc;
+use pocket_engine::model::{MacroParam, Marks, Project, SampleId};
 use serde::{Deserialize, Serialize};
 
 use crate::measure::{role_of, CEILING_DB};
@@ -96,7 +96,7 @@ pub struct Plan {
     pub target_lufs: f32,
     /// The gain that makes the song without its mix chains as loud as the
     /// mix, before the master's lo-fi and limiter (for *compare*), measured
-    /// through Mjolnir's own master.
+    /// through Bifrost Pocket's own master.
     pub bypass_gain_db: f32,
 }
 
@@ -129,12 +129,12 @@ pub fn room_size(decay: f32) -> f32 {
 }
 
 /// A track's room send: the mixing engine sends a share of the track (0 to
-/// 0.35); Mjolnir's room knob sends its square, times 1.6.
+/// 0.35); Bifrost Pocket's room knob sends its square, times 1.6.
 pub fn room_send(reverb: f32) -> f32 {
     (reverb.max(0.0) / 1.6).sqrt().clamp(0.0, 1.0)
 }
 
-/// A track's echo send: Mjolnir's echo knob sends 0.9 of the track at full.
+/// A track's echo send: Bifrost Pocket's echo knob sends 0.9 of the track at full.
 pub fn echo_send(echo: f32) -> f32 {
     (echo.max(0.0) / 0.9).clamp(0.0, 1.0)
 }
@@ -153,7 +153,7 @@ pub fn echo_time(ms: f32, bpm: f32) -> (f32, u8) {
 }
 
 /// The pump: how far the tracks that make room for the kick step back
-/// (the mixing engine's `duck`, at most 0.85 of the level in Mjolnir's pump).
+/// (the mixing engine's `duck`, at most 0.85 of the level in Bifrost Pocket's pump).
 pub fn pump(ducks: &[f32]) -> f32 {
     if ducks.is_empty() {
         return 0.0;
@@ -323,7 +323,7 @@ fn plan_from(project: &Project, genre: Genre, stems: &[Vec<f32>], sr: f32) -> Pl
             FreyaTrack { name: t.name.to_lowercase(), role: roles[i], mute: t.mute, locked: t.mix_lock, ..FreyaTrack::default() }
         })
         .collect();
-    // the master is fitted on Mjolnir's own (`fit`), not on the mixing engine's
+    // the master is fitted on Bifrost Pocket's own (`fit`), not on the mixing engine's
     auto_mix_tracks(&mut session, &audio, &stats, sr);
     let mut tracks = Vec::new();
     let mut ducks = Vec::new();
@@ -389,7 +389,7 @@ fn through_master(project: &Project, pre: &[f32], sr: f32, input_db: f32, chain_
         effects[i].values[mc::TRIM as usize] = gain.clamp(-40.0, 40.0);
         effects[i].values[mc::THRESHOLD as usize] = thresh;
     }
-    let chunk = mjolnir_engine::engine::CHUNK;
+    let chunk = pocket_engine::engine::CHUNK;
     let mut fx = EffectChain::new(&effects, sr, chunk, project.bpm);
     let mut bus = MasterBus::new(sr);
     bus.set(project.master);
@@ -452,7 +452,7 @@ fn aim(target: f32, guess: f32, lo: f32, hi: f32, mut measure: impl FnMut(f32) -
 }
 
 /// Fit the master's mix chain so that the song reaches the genre's loudness
-/// through Mjolnir's own master; `pre` is the mix before the master's
+/// through Bifrost Pocket's own master; `pre` is the mix before the master's
 /// effects. Then compare's gain: what makes `bare` (the song with every mix
 /// chain held off, before the master's effects) as loud as the mix through
 /// the same master without its mix chain.
@@ -527,7 +527,7 @@ impl Mixing {
         if project.tracks.is_empty() || project.song_ticks() <= 0.0 {
             return Err("nothing to mix → put loops on the song first".into());
         }
-        let ranges = sample_ranges(mjolnir_engine::export::song_frames(project, sr, 0.5), sr as f32);
+        let ranges = sample_ranges(pocket_engine::export::song_frames(project, sr, 0.5), sr as f32);
         let first = Bounce::new(&dry(project), samples, sr, None, 0.5, Some(Keep { tracks: true, ranges: ranges.clone(), only: true }));
         Ok(Mixing { project: project.clone(), samples: samples.clone(), sr, genre, ranges, stage: Stage::Tracks(Box::new(first)) })
     }
@@ -593,7 +593,7 @@ pub const CEILING: f32 = CEILING_DB;
 #[cfg(test)]
 mod tests {
     use super::*;
-    use mjolnir_engine::model::{InstrumentSpec, SynthPreset, TrackKind};
+    use pocket_engine::model::{InstrumentSpec, SynthPreset, TrackKind};
 
     fn project() -> Project {
         let mut p = Project::blank();

@@ -4,8 +4,8 @@
 import { execSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 
-execSync("cargo build -q --release -p mjolnir-bench --target wasm32-unknown-unknown", { stdio: "inherit" });
-const bytes = readFileSync("target/wasm32-unknown-unknown/release/mjolnir_bench.wasm");
+execSync("cargo build -q --release -p pocket-bench --target wasm32-unknown-unknown", { stdio: "inherit" });
+const bytes = readFileSync("target/wasm32-unknown-unknown/release/pocket_bench.wasm");
 const { instance } = await WebAssembly.instantiate(bytes, {});
 const { bench_setup, bench_block } = instance.exports;
 const budget = 128 / 48000;

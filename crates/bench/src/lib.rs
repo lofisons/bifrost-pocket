@@ -3,14 +3,14 @@
 //! (an AudioWorklet's). Each program's own reverb is off, as it is while a
 //! track sends to the shared room.
 //!
-//! Natively: `cargo run --release -p mjolnir-bench --example bench`.
+//! Natively: `cargo run --release -p pocket-bench --example bench`.
 //! As WebAssembly: `node scripts/bench-wasm.mjs` (builds it, then times
 //! `bench_block` from Node; a page can do the same in a worklet).
 
 use std::sync::Arc;
 
-use mjolnir_sounds::instruments::Instrument;
-use mjolnir_sounds::model::{DrumKitId, InstrumentSpec};
+use pocket_sounds::instruments::Instrument;
+use pocket_sounds::model::{DrumKitId, InstrumentSpec};
 use valkyria_engine::{params, preset, Engine, Event, EventKind, Service, Shared};
 
 pub const SR: f32 = 48_000.0;

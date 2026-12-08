@@ -1,9 +1,16 @@
-// Keeps Mjolnir working with no network: everything the app is made of is
+// Keeps Bifrost Pocket working with no network: everything the app is made of is
 // kept on the device the first time it is opened, and refreshed in the
-// background whenever the network is there.
-const CACHE = "mjolnir-v1";
+// background whenever the network is there. What a first visit may not have
+// fetched yet (the instrument's module with the piano, the workers, the
+// demos) is fetched as the worker is installed. The loop shelf is in the
+// page's own script, so it is kept with it.
+const CACHE = "pocket-v3";
+const FIRST = ["./", "index.html", "manifest.webmanifest", "pocket.wasm", "worklet.js", "render-worker.js", "theme.js", "demos/shadow-walk.lf", "demos/fog.lf", "demos/signal.lf"];
 
-self.addEventListener("install", () => self.skipWaiting());
+self.addEventListener("install", (e) => {
+  // each one on its own: one that is missing does not keep the others out
+  e.waitUntil(caches.open(CACHE).then((cache) => Promise.all(FIRST.map((u) => cache.add(u).catch(() => {})))).then(() => self.skipWaiting()));
+});
 self.addEventListener("activate", (e) => {
   e.waitUntil(
     caches

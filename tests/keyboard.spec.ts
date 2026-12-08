@@ -1,5 +1,5 @@
 // Every part a hand can reach, a keyboard reaches too: on each face, every
-// element that takes the focus has a name (`data-mjolnir`, on it or on the
+// element that takes the focus has a name (`data-pocket`, on it or on the
 // part it belongs to) and a label, and the ring around it shows for the
 // keyboard only.
 import { expect, test, type Page } from "@playwright/test";
@@ -7,7 +7,7 @@ import { expect, test, type Page } from "@playwright/test";
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem("mjolnir.welcomed", "1"));
   await page.goto("/");
-  await expect(page.locator('[data-mjolnir="loops-track-name"]').first()).toBeVisible();
+  await expect(page.locator('[data-pocket="loops-track-name"]').first()).toBeVisible();
 });
 
 /** What takes the focus on screen, and what is missing a name or a label. */
@@ -20,7 +20,7 @@ const audit = (page: Page) =>
     });
     const what = (e: HTMLElement) => `${e.tagName.toLowerCase()}${e.className ? "." + String(e.className).split(" ")[0] : ""} "${(e.getAttribute("aria-label") ?? e.textContent ?? "").trim().slice(0, 24)}"`;
     // a part drawn by a library (a knob's range input) is named on its root
-    const named = (e: HTMLElement) => e.hasAttribute("data-mjolnir") || !!e.closest("[data-slot]")?.closest("[data-mjolnir]");
+    const named = (e: HTMLElement) => e.hasAttribute("data-pocket") || !!e.closest("[data-slot]")?.closest("[data-pocket]");
     const labelled = (e: HTMLElement) => {
       const id = e.getAttribute("aria-labelledby");
       return !!(e.getAttribute("aria-label")?.trim() || (id && document.getElementById(id)?.textContent?.trim()) || e.textContent?.trim() || e.getAttribute("title"));
@@ -36,8 +36,8 @@ const ring = (page: Page) => page.evaluate(() => getComputedStyle(document.activ
 
 for (const face of ["loops", "timeline", "mix", "set", "track"]) {
   test(`the ${face} face: every part is named, labelled and reached by keyboard`, async ({ page }) => {
-    if (face === "track") await page.locator('[data-mjolnir="loops-cell"][data-filled]').first().dblclick();
-    else await page.locator('[data-mjolnir="face"]', { hasText: new RegExp(`^${face}$`) }).click();
+    if (face === "track") await page.locator('[data-pocket="loops-cell"][data-filled]').first().dblclick();
+    else await page.locator('[data-pocket="face"]', { hasText: new RegExp(`^${face}$`) }).click();
     await page.waitForTimeout(300);
     const a = await audit(page);
     expect(a.count).toBeGreaterThan(3);
@@ -50,7 +50,7 @@ for (const face of ["loops", "timeline", "mix", "set", "track"]) {
       await page.keyboard.press("Tab");
       const at = await page.evaluate(() => {
         const e = document.activeElement as HTMLElement;
-        return e === document.body ? "" : `${e.getAttribute("data-mjolnir") ?? e.closest("[data-mjolnir]")?.getAttribute("data-mjolnir")}:${e.getBoundingClientRect().x}:${e.getBoundingClientRect().y}`;
+        return e === document.body ? "" : `${e.getAttribute("data-pocket") ?? e.closest("[data-pocket]")?.getAttribute("data-pocket")}:${e.getBoundingClientRect().x}:${e.getBoundingClientRect().y}`;
       });
       expect(at).not.toBe("");
       seen.add(at);
@@ -61,8 +61,8 @@ for (const face of ["loops", "timeline", "mix", "set", "track"]) {
 }
 
 test("a press by the pointer leaves no ring", async ({ page }) => {
-  await page.locator('[data-mjolnir="face"]', { hasText: /^mix$/ }).click();
-  const mute = page.locator('[data-mjolnir="mix-mute"]').first();
+  await page.locator('[data-pocket="face"]', { hasText: /^mix$/ }).click();
+  const mute = page.locator('[data-pocket="mix-mute"]').first();
   await mute.click();
   await expect(mute).toBeFocused();
   expect(await ring(page)).toBe("none");

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build Mjolnir's real instruments from VS Chamber Orchestra: Community
+"""Build Bifrost Pocket's real instruments from VS Chamber Orchestra: Community
 Edition (VSCO-2 CE, CC0 1.0, https://github.com/sgossner/VSCO-2-CE).
 
 Each instrument is a handful of recorded notes ("zones") a few semitones

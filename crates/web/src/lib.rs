@@ -1,4 +1,4 @@
-//! Mjolnir for the browser: the engine and the app behind a plain C interface,
+//! Bifrost Pocket for the browser: the engine and the app behind a plain C interface,
 //! so an AudioWorklet can run it with no generated glue.
 //!
 //! Text crosses as UTF-8 bytes. The caller writes its request into memory from
@@ -7,10 +7,10 @@
 
 use std::cell::UnsafeCell;
 
-use mjolnir_app::App;
-use mjolnir_engine::controller::Controller;
-use mjolnir_engine::engine::Engine;
-use mjolnir_engine::export;
+use pocket_app::App;
+use pocket_engine::controller::Controller;
+use pocket_engine::engine::Engine;
+use pocket_engine::export;
 use serde_json::{json, Value};
 
 /// The most frames one `mj_process` call renders (a worklet block is 128).
@@ -24,7 +24,7 @@ struct State {
     mic: Vec<f32>,
     result: Vec<u8>,
     /// A mix in progress (a worker's instance): `mj_mix_begin`, `mj_mix_step`.
-    mixing: Option<mjolnir_app::mix::Mixing>,
+    mixing: Option<pocket_app::mix::Mixing>,
     /// A bounce for the export sheet in progress (a worker's instance):
     /// `mj_export_begin`, `mj_export_step`, `mj_export_result`.
     exporting: Option<export::Bounce>,
@@ -160,7 +160,7 @@ pub unsafe extern "C" fn mj_render(
     let bytes = match what {
         // what to fix: the song and each track bounced and measured, as JSON
         -2 => {
-            let m = mjolnir_app::measure::measure(&ctrl.project, ctrl.samples(), sample_rate);
+            let m = pocket_app::measure::measure(&ctrl.project, ctrl.samples(), sample_rate);
             serde_json::to_vec(&m).unwrap_or_default()
         }
         -1 => export::to_midi(&ctrl.project),
@@ -269,8 +269,8 @@ pub unsafe extern "C" fn mj_mix_begin(ptr: *const u8, len: usize, sample_rate: u
     if let Err(e) = ctrl.open_bytes(bytes) {
         return -(answer(e.into_bytes()).max(1) as i32);
     }
-    let genre = mjolnir_app::measure::genre_of(&ctrl.project);
-    match mjolnir_app::mix::Mixing::new(&ctrl.project, ctrl.samples(), sample_rate, genre) {
+    let genre = pocket_app::measure::genre_of(&ctrl.project);
+    match pocket_app::mix::Mixing::new(&ctrl.project, ctrl.samples(), sample_rate, genre) {
         Ok(m) => {
             state().mixing = Some(m);
             1

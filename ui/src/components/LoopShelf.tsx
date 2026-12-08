@@ -2,7 +2,7 @@
 // an instrument: bass, chords, arps or leads), then by genre and by part,
 // or found by typing. A touch hears one with the track's own sound in the
 // song's key and tempo; keep writes it into the cell as ordinary notes;
-// next tries another like it. Mjolnir's own grooves are first, under
+// next tries another like it. Bifrost Pocket's own grooves are first, under
 // essentials. A section that already has chords (a loop of harmony kept in
 // it) has the bass lines, chords and arpeggios played over them; switched
 // off, a loop plays as written and keeping it gives the section its chords.
@@ -33,7 +33,7 @@ export default function LoopShelf() {
   const [picked, setPicked] = useState<MidiLoop | null>(null);
   // over the section's chords, or as written
   const [over, setOver] = useState(true);
-  // Mjolnir's own grooves, kept on the same shelf
+  // Bifrost Pocket's own grooves, kept on the same shelf
   const grooves = drums ? (app.info?.catalog.grooves ?? []) : [];
 
   const beats = app.project?.meter?.beats ?? 4;
@@ -99,22 +99,22 @@ export default function LoopShelf() {
   useEffect(() => stopAudition, []);
 
   return (
-    <Card className="shelf" data-mjolnir="loop-shelf" data-over={here ? "" : undefined} role="region" aria-label={tx("start from a loop")} data-s="LoopShelf">
+    <Card className="shelf" data-pocket="loop-shelf" data-over={here ? "" : undefined} role="region" aria-label={tx("start from a loop")} data-s="LoopShelf">
       <CardHeader>
         <CardTitle className="title">
           {tx("start from a loop")} · {track?.name.toLowerCase()}
         </CardTitle>
-        <Button variant="ghost" className="plain" data-mjolnir="loop-shelf-close" aria-label={tx("close")} onClick={() => (app.shelf = null)}>
+        <Button variant="ghost" className="plain" data-pocket="loop-shelf-close" aria-label={tx("close")} onClick={() => (app.shelf = null)}>
           ×
         </Button>
       </CardHeader>
-      <Input data-mjolnir="loop-search" type="text" placeholder={tx("find: lo-fi, four on the floor, blues…")} value={query} onChange={(e) => setQuery(e.currentTarget.value)} />
+      <Input data-pocket="loop-search" type="text" placeholder={tx("find: lo-fi, four on the floor, blues…")} value={query} onChange={(e) => setQuery(e.currentTarget.value)} />
       <div className="chips" role="group" aria-label="genre">
-        <Button data-mjolnir="loop-genre-all" className="chip" aria-pressed={genre === null} onClick={() => setGenre(null)}>
+        <Button data-pocket="loop-genre-all" className="chip" aria-pressed={genre === null} onClick={() => setGenre(null)}>
           {tx("all")}
         </Button>
         {GENRES.map((g, k) => (
-          <Button key={k} className="chip" data-mjolnir="loop-genre" aria-pressed={genre === g} onClick={() => setGenre(genre === g ? null : g)}>
+          <Button key={k} className="chip" data-pocket="loop-genre" aria-pressed={genre === g} onClick={() => setGenre(genre === g ? null : g)}>
             {g}
           </Button>
         ))}
@@ -122,12 +122,12 @@ export default function LoopShelf() {
       <div className="chips" role="group" aria-label={drums ? "part" : "role"}>
         {drums
           ? PARTS.map((p, k) => (
-              <Button data-mjolnir="loop-part" data-at={p} key={k} className="chip" aria-pressed={part === p} onClick={() => setPart(part === p ? null : p)}>
+              <Button data-pocket="loop-part" data-at={p} key={k} className="chip" aria-pressed={part === p} onClick={() => setPart(part === p ? null : p)}>
                 {tx(p)}
               </Button>
             ))
           : ROLES.map((r, k) => (
-              <Button key={k} className="chip" data-mjolnir="loop-role" aria-pressed={role === r} onClick={() => setRole(r)}>
+              <Button key={k} className="chip" data-pocket="loop-role" aria-pressed={role === r} onClick={() => setRole(r)}>
                 {tx(r)}
               </Button>
             ))}
@@ -148,15 +148,15 @@ export default function LoopShelf() {
             .filter((g) => g.kind !== "hats")
             .map((g, k) => (
               <li key={`g${k}`}>
-                <Button className="item" data-mjolnir="loop-item" onClick={() => groove(g.id)}>
+                <Button className="item" data-pocket="loop-item" onClick={() => groove(g.id)}>
                   <span>{g.label.toLowerCase()}</span>
-                  <span className="label">essentials · mjolnir</span>
+                  <span className="label">essentials · pocket</span>
                 </Button>
               </li>
             ))}
         {rows.map(({ loop, p }) => (
           <li key={loop.id}>
-            <Button className="item" data-mjolnir="loop-item" data-loop={loop.id} aria-pressed={picked === loop} disabled={!p.fits} title={p.why} onClick={() => hear(loop)}>
+            <Button className="item" data-pocket="loop-item" data-loop={loop.id} aria-pressed={picked === loop} disabled={!p.fits} title={p.why} onClick={() => hear(loop)}>
               <span>{loop.name.toLowerCase()}</span>
               <span className="label">{p.fits ? `${loop.tags.genre} · ${loop.tags.part} · ${p.bars} ${p.bars === 1 ? "bar" : "bars"}` : p.why}</span>
             </Button>
@@ -164,11 +164,11 @@ export default function LoopShelf() {
         ))}
       </ul>
       <footer>
-        <span className="label said" data-mjolnir="loop-said">{placed ? (placed.chords.length ? placed.chords.join(" ") : placed.said) : tx("touch one to hear it")}</span>
-        <Button data-mjolnir="loop-next" onClick={next}>
+        <span className="label said" data-pocket="loop-said">{placed ? (placed.chords.length ? placed.chords.join(" ") : placed.said) : tx("touch one to hear it")}</span>
+        <Button data-pocket="loop-next" onClick={next}>
           {tx("next")}
         </Button>
-        <Button variant="primary" className="primary" data-mjolnir="loop-keep" disabled={!placed?.fits} onClick={keep}>
+        <Button variant="primary" className="primary" data-pocket="loop-keep" disabled={!placed?.fits} onClick={keep}>
           {tx("keep")}
         </Button>
       </footer>

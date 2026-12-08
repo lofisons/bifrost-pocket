@@ -1,11 +1,11 @@
 //! A project as a project file (`.lf`, format `lf/1`, Bifrost's): what
 //! `plans/mjolnir-0.5.0/lf-mapping.md` says, in code.
 //!
-//! Reading takes the file's `project.json` into Mjolnir's model and keeps the
-//! JSON it read. Writing lays what Mjolnir knows over that JSON, matching
+//! Reading takes the file's `project.json` into Bifrost Pocket's model and keeps the
+//! JSON it read. Writing lays what Bifrost Pocket knows over that JSON, matching
 //! tracks and patterns by id and clips, lanes, notes and effects by what they
-//! are, so that any field of any object Mjolnir does not understand goes back
-//! untouched, in place. A value Mjolnir did not change keeps the exact form it
+//! are, so that any field of any object Bifrost Pocket does not understand goes back
+//! untouched, in place. A value Bifrost Pocket did not change keeps the exact form it
 //! had in the file (`set`): a project opened and saved without a change keeps
 //! Bifrost's own numbers.
 //!
@@ -28,23 +28,23 @@ use crate::fx::cutoff_hz;
 use crate::instruments::SampleData;
 use crate::model::*;
 use crate::theory::{ChordKind, Scale, ScaleKind, NOTE_NAMES};
-use mjolnir_lf::Lf;
+use pocket_lf::Lf;
 
 type Obj = Map<String, Value>;
 
 /// Ticks to a quarter note in an `lf/1` project.
-pub const TICKS: u32 = mjolnir_lf::TICKS;
+pub const TICKS: u32 = pocket_lf::TICKS;
 /// The app and version a file is written by.
-pub const APP: &str = "Mjolnir";
+pub const APP: &str = "Bifrost Pocket";
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 
-/// Bifrost's eight drums and the pad of Mjolnir's kits each one is (Bifrost's
+/// Bifrost's eight drums and the pad of Bifrost Pocket's kits each one is (Bifrost's
 /// `engine/src/sounds.rs`, `pad()`).
 pub const DRUMS: [(&str, u8); 8] =
     [("kick", 0), ("snare", 1), ("clap", 2), ("hat", 3), ("open", 4), ("tom", 5), ("rim", 8), ("perc", 9)];
 
 /// A track's level in lf (0–100) is squared to gain and × 1.4 in Bifrost
-/// (`graph.rs`, `Strip::aim`), as Mjolnir's volume knob is (`fx.rs`): the
+/// (`graph.rs`, `Strip::aim`), as Bifrost Pocket's volume knob is (`fx.rs`): the
 /// same number, the same gain.
 pub fn level_of(volume: f32) -> f64 {
     volume as f64 * 100.0
@@ -53,9 +53,9 @@ pub fn volume_of(level: f64) -> f32 {
     (level / 100.0) as f32
 }
 
-/// The master: Bifrost squares it to gain (`graph.rs`), Mjolnir squares its
+/// The master: Bifrost squares it to gain (`graph.rs`), Bifrost Pocket squares its
 /// volume and × 1.5 (`fx.rs`, `MasterFx::end`). Equal gain at
-/// `master = 100 · volume · √1.5`: Mjolnir's 0.8 is 98.0, Bifrost's 80 is 0.653.
+/// `master = 100 · volume · √1.5`: Bifrost Pocket's 0.8 is 98.0, Bifrost's 80 is 0.653.
 pub fn master_of(volume: f32) -> f64 {
     volume as f64 * 100.0 * 1.5f64.sqrt()
 }
@@ -64,8 +64,8 @@ pub fn master_volume_of(master: f64) -> f32 {
 }
 
 /// lf's `tone` is a low-pass from 200 Hz at 0 to open at 100 (Bifrost's
-/// `200 · 2^(6.6 · tone/100)`); Mjolnir's filter goes from 30 Hz to 20 kHz.
-/// The same corner frequency where both have it; Mjolnir's below 200 Hz is
+/// `200 · 2^(6.6 · tone/100)`); Bifrost Pocket's filter goes from 30 Hz to 20 kHz.
+/// The same corner frequency where both have it; Bifrost Pocket's below 200 Hz is
 /// kept as `mix.filter`, and both fully open are each other's 100 and 1.
 pub fn tone_of(cutoff: f32) -> f64 {
     if cutoff >= 1.0 {
@@ -127,7 +127,7 @@ fn list(v: Option<&Value>) -> &[Value] {
 }
 
 /// Write `k` only when what is there does not already read as `mine`, so that
-/// a value Mjolnir did not change keeps its form; `None` from `write` removes it.
+/// a value Bifrost Pocket did not change keeps its form; `None` from `write` removes it.
 fn set<T: PartialEq>(o: &mut Obj, k: &str, mine: &T, read: impl Fn(Option<&Value>) -> T, write: impl Fn(&T) -> Option<Value>) {
     if read(o.get(k)) == *mine {
         return;
@@ -355,7 +355,7 @@ impl Ids {
 
 // ------------------------------------------------------------------ sounds
 
-/// The recordings a project file holds and the samples Mjolnir plays them as.
+/// The recordings a project file holds and the samples Bifrost Pocket plays them as.
 #[derive(Debug, Clone, Default)]
 pub struct Recordings {
     /// Sample → recording id.
@@ -381,7 +381,7 @@ fn with_sample(spec: InstrumentSpec, id: SampleId) -> InstrumentSpec {
 const SOUND_FIELDS: [&str; 18] =
     ["name", "wave", "tune", "decay", "engine", "id", "plugin", "state", "preset", "from", "to", "root", "slices", "cuts", "sampler", "patch", "pads", "mode"];
 
-/// What a track plays with, from its lf `sound`; None when Mjolnir has no
+/// What a track plays with, from its lf `sound`; None when Bifrost Pocket has no
 /// such sound (a plugin, Valkyria's programs until ticket 10, the stand-in synth).
 fn sound_read(v: Option<&Value>, recs: &Recordings) -> Option<InstrumentSpec> {
     let o = v?.as_object()?;
@@ -417,7 +417,7 @@ fn sound_read(v: Option<&Value>, recs: &Recordings) -> Option<InstrumentSpec> {
         }
         "sampler" => {
             let sample = recs.sample_of(id)?;
-            // Mjolnir's own: the sound whole
+            // Bifrost Pocket's own: the sound whole
             let state = str_at(o.get("state"))
                 .and_then(|s| b64.decode(s).ok())
                 .and_then(|b| serde_json::from_slice::<Value>(&b).ok());
@@ -435,7 +435,7 @@ fn sound_read(v: Option<&Value>, recs: &Recordings) -> Option<InstrumentSpec> {
     }
 }
 
-/// What Mjolnir plays a sound it has not got with: the first kit, or the first sound.
+/// What Bifrost Pocket plays a sound it has not got with: the first kit, or the first sound.
 fn stand_in(kind: TrackKind) -> InstrumentSpec {
     match kind {
         TrackKind::Drums => InstrumentSpec::Drums { kit: DrumKitId::ALL[0] },
@@ -512,7 +512,7 @@ fn sound_write(o: &mut Obj, spec: &InstrumentSpec, kind: TrackKind, recs: &Recor
 /// How a pattern's time is counted in the file read.
 #[derive(Clone, Copy)]
 struct Time {
-    /// Mjolnir's ticks to one of the file's.
+    /// Bifrost Pocket's ticks to one of the file's.
     per_tick: f64,
     /// Quarter notes in a bar.
     quarters: f64,
@@ -531,7 +531,7 @@ fn soloed(lanes: &[Value]) -> bool {
     lanes.iter().any(|l| bool_at(l.get("solo")))
 }
 
-/// The pitch Mjolnir plays a lane's notes at; None for a lane it keeps and
+/// The pitch Bifrost Pocket plays a lane's notes at; None for a lane it keeps and
 /// does not play (muted, or not soloed where another is).
 fn lane_pitch(o: &Obj, kind: TrackKind, soloed: bool) -> Option<u8> {
     if bool_at(o.get("mute")) || (soloed && !bool_at(o.get("solo"))) {
@@ -628,7 +628,7 @@ fn automation_write(lanes: &[AutomationLane]) -> Option<Value> {
     })
 }
 
-/// A pattern of the file as Mjolnir's loop (its notes in the lanes it plays).
+/// A pattern of the file as Bifrost Pocket's loop (its notes in the lanes it plays).
 fn pattern_read(o: &Obj, kind: TrackKind, time: Time) -> Pattern {
     let beats = f64_at(o.get("beats")).or_else(|| f64_at(o.get("bars")).map(|b| b * 4.0)).unwrap_or(time.quarters);
     let mut p = Pattern::new(str_at(o.get("name")).unwrap_or(""), (beats / time.quarters).round().max(1.0) as u32);
@@ -688,13 +688,13 @@ fn pattern_write(o: &mut Obj, p: &Pattern, kind: TrackKind, time: Time, parts: &
         let mine = by_pitch.remove(&pitch).unwrap_or_default();
         lane_notes(lane, pitch, &mine, time, ids);
     }
-    // lanes Mjolnir adds, in pitch (or pad) order
+    // lanes Bifrost Pocket adds, in pitch (or pad) order
     for (pitch, mine) in by_pitch {
         let mut lane = lane_new(pitch, kind);
         lane_notes(&mut lane, pitch, &mine, time, ids);
         lanes.push(Value::Object(lane));
     }
-    // a kit lane's level is its pad's (lf squares it, as Mjolnir's parts are)
+    // a kit lane's level is its pad's (lf squares it, as Bifrost Pocket's parts are)
     if kind == TrackKind::Drums {
         for lane in lanes.iter_mut().filter_map(Value::as_object_mut) {
             let Some(pitch) = lane_pitch(lane, kind, solo) else { continue };
@@ -736,7 +736,7 @@ fn lane_notes(lane: &mut Obj, pitch: u8, mine: &[Note], time: Time, ids: &mut Id
     }
     for (k, v) in kept.iter().enumerate() {
         if read[k].is_none() {
-            // a muted note (or one Mjolnir cannot read): kept as it is
+            // a muted note (or one Bifrost Pocket cannot read): kept as it is
             out.push(v.clone());
         } else if let Some(&i) = at_kept.get(&k) {
             let mut o = v.as_object().cloned().unwrap_or_default();
@@ -764,9 +764,9 @@ pub struct Kept {
     pub file: Option<Lf>,
     /// `project.json` as read (or as last written).
     pub tree: Option<Value>,
-    /// The recordings Mjolnir plays, by sample.
+    /// The recordings Bifrost Pocket plays, by sample.
     pub recordings: Recordings,
-    /// Tracks (`t:<id>`) and patterns (`p:<id>`) of the file that Mjolnir
+    /// Tracks (`t:<id>`) and patterns (`p:<id>`) of the file that Bifrost Pocket
     /// keeps and does not play: written back where they were.
     pub foreign: HashSet<String>,
     /// A recording's WAV as it came in an older set, written as it was.
@@ -782,7 +782,7 @@ pub struct Opened {
     pub kept: Kept,
 }
 
-/// What a bus of the file is to Mjolnir.
+/// What a bus of the file is to Bifrost Pocket.
 fn bus_is(o: &Obj, id: &str, class: &str) -> bool {
     if str_at(o.get("id")) == Some(id) {
         return true;
@@ -825,7 +825,7 @@ fn echo_read(p: &Obj, echo: &Option<String>) -> Echo {
     }
 }
 
-/// The master's lo-fi: the `sindri` Mjolnir keeps last on the song, by its id.
+/// The master's lo-fi: the `sindri` Bifrost Pocket keeps last on the song, by its id.
 const LOFI_ID: &str = "lofi";
 
 fn is_lofi(v: &Value) -> bool {
@@ -844,7 +844,7 @@ fn lofi_read(p: &Obj, m: &mut Master) {
     m.width = v(sindri::WIDTH, d.width);
 }
 
-/// Mjolnir's track knobs from a track's `mix` and `sends`.
+/// Bifrost Pocket's track knobs from a track's `mix` and `sends`.
 struct Buses {
     room: Option<String>,
     echo: Option<String>,
@@ -881,7 +881,7 @@ fn marks_write(m: &Marks) -> Option<Value> {
     (!m.is_empty()).then(|| Value::Object(m.iter().map(|(k, v)| (k.clone(), scaled(*v, 1.0))).collect()))
 }
 
-/// A track of the file as Mjolnir's, with the slot each pattern sits in;
+/// A track of the file as Bifrost Pocket's, with the slot each pattern sits in;
 /// None for one it keeps and does not play (a kind it does not know).
 fn track_read(o: &Obj, id: u32, buses: &Buses, recs: &Recordings, time: Time, foreign: &mut HashSet<String>) -> Option<Track> {
     let kind = match str_at(o.get("kind"))? {
@@ -892,7 +892,7 @@ fn track_read(o: &Obj, id: u32, buses: &Buses, recs: &Recordings, time: Time, fo
     };
     let instrument = sound_read(o.get("sound"), recs).unwrap_or_else(|| stand_in(kind));
     let mut t = Track::new(id, str_at(o.get("name")).unwrap_or(""), kind, instrument);
-    // what it plays Mjolnir has not got: kept, shown, and not heard
+    // what it plays Bifrost Pocket has not got: kept, shown, and not heard
     if o.get("comp").is_some_and(|c| !c.is_null()) {
         t.silent = Some("takes".into());
     } else if kind != TrackKind::Audio && plays_plugin(o) {
@@ -934,7 +934,7 @@ fn track_read(o: &Obj, id: u32, buses: &Buses, recs: &Recordings, time: Time, fo
     Some(t)
 }
 
-/// Whether a track's sound is a plugin (or anything but a sound Mjolnir has).
+/// Whether a track's sound is a plugin (or anything but a sound Bifrost Pocket has).
 fn plays_plugin(o: &Obj) -> bool {
     let engine = o.get("sound").and_then(|s| s.get("engine")).and_then(Value::as_str);
     matches!(engine, Some(e) if e != "mjolnir" && e != "sampler" && e != "valkyria")
@@ -1103,7 +1103,7 @@ fn scenes_read(p: &Obj, tracks: &[Track]) -> Vec<Scene> {
         .collect()
 }
 
-/// A clip of the file as Mjolnir's song clip; None for one it keeps and does
+/// A clip of the file as Bifrost Pocket's song clip; None for one it keeps and does
 /// not play here (a recording, or on a track or pattern it keeps). One off the
 /// bar grid, or starting partway into its loop, keeps its place in ticks.
 fn clip_read(c: &Obj, tracks: &[Track], time: Time) -> Option<SongClip> {
@@ -1136,7 +1136,7 @@ fn shaped(c: &Obj) -> bool {
     not("speed", 1.0) || not("stretch", 1.0) || not("semitones", 0.0) || bool_at(c.get("reverse"))
 }
 
-/// A recording's clip of the file (on an audio track Mjolnir reads).
+/// A recording's clip of the file (on an audio track Bifrost Pocket reads).
 fn audio_read(c: &Obj, tracks: &[Track], recordings: Option<&Obj>) -> Option<AudioClip> {
     let audio = str_at(c.get("audio"))?.to_string();
     let t = tracks.iter().find(|t| Some(t.uid.as_str()) == str_at(c.get("trackId")))?;
@@ -1159,7 +1159,7 @@ fn audio_read(c: &Obj, tracks: &[Track], recordings: Option<&Obj>) -> Option<Aud
     })
 }
 
-/// The song's automation of what Mjolnir plays: a track's level, pan, tone,
+/// The song's automation of what Bifrost Pocket plays: a track's level, pan, tone,
 /// drive and echo, and the master's level (`trackId` "master").
 fn moving_read(p: &Obj, tracks: &[Track]) -> Vec<Moving> {
     list(p.get("automation"))
@@ -1185,7 +1185,7 @@ fn moving_read(p: &Obj, tracks: &[Track]) -> Vec<Moving> {
         .collect()
 }
 
-/// The song automation Mjolnir plays on a track.
+/// The song automation Bifrost Pocket plays on a track.
 pub const MOVED: [&str; 5] = ["level", "pan", "tone", "drive", "echo"];
 
 /// The project in a `project.json` (its JSON tree), the recordings it plays
@@ -1259,7 +1259,7 @@ pub fn project_read(tree: &mut Value, recs: &Recordings) -> Result<(Project, Has
         moving: moving_read(p, &tracks),
     };
     song.sort();
-    // a loop over the whole song is the song looping, as Mjolnir writes it
+    // a loop over the whole song is the song looping, as Bifrost Pocket writes it
     let bar = time.quarters * PPQ as f64;
     let ends = song.clips.iter().map(|c| c.ticks(bar.round() as u32).1 as f64).chain(song.audio.iter().map(|c| (c.start + c.length) * PPQ as f64)).fold(0.0, f64::max);
     if song.region.is_some_and(|(a, b)| a == 0.0 && b == (ends / bar - 1e-9).ceil().max(1.0)) {
@@ -1305,9 +1305,9 @@ fn track_skeleton() -> Obj {
     json!({ "mix": { "level": 65, "pan": 50, "tone": 100, "drive": 0, "space": 0 } }).as_object().cloned().unwrap_or_default()
 }
 
-/// Put Mjolnir's items into a list of the file in Mjolnir's order: an item
-/// of the file Mjolnir keeps and does not play stays after the one it came
-/// after; one Mjolnir removed goes.
+/// Put Bifrost Pocket's items into a list of the file in Bifrost Pocket's order: an item
+/// of the file Bifrost Pocket keeps and does not play stays after the one it came
+/// after; one Bifrost Pocket removed goes.
 fn ordered(kept: &[Value], mine: Vec<(Option<usize>, Value)>, foreign: impl Fn(&Value) -> bool) -> Vec<Value> {
     let mut after: HashMap<Option<usize>, Vec<Value>> = HashMap::new();
     let mut last: Option<usize> = None;
@@ -1333,7 +1333,7 @@ fn ordered(kept: &[Value], mine: Vec<(Option<usize>, Value)>, foreign: impl Fn(&
 }
 
 /// Effects laid over a list of inserts: Bifrost's others (and plugins) stay
-/// where they were, Mjolnir's take the places of the ones it read, in order.
+/// where they were, Bifrost Pocket's take the places of the ones it read, in order.
 fn effects_write(kept: &[Value], mine: &[Effect], tail: Option<Effect>, ids: &mut Ids) -> Vec<Value> {
     let known: Vec<usize> = (0..kept.len()).filter(|&k| !is_lofi(&kept[k]) && effect_read(&kept[k]).is_some()).take(MAX_EFFECTS).collect();
     let foreign = |k: usize| !known.contains(&k) && !is_lofi(&kept[k]);
@@ -1420,7 +1420,7 @@ fn track_write(o: &mut Obj, t: &Track, buses: &Buses, recs: &Recordings, samples
     set(o, "humanize", &t.humanize, |v| unscale(v, 100.0, 0.0), |x| (*x != 0.0).then(|| scaled(*x, 100.0)));
     set(o, "mixLock", &t.mix_lock, bool_at, |b| b.then(|| Value::Bool(true)));
     set(o, "mixed", &t.mix_marks, marks_read, marks_write);
-    // patterns: in slot order, those Mjolnir keeps and does not play where they were
+    // patterns: in slot order, those Bifrost Pocket keeps and does not play where they were
     let kept_p: Vec<Value> = list(o.get("patterns")).to_vec();
     let mut mine: Vec<(Option<usize>, Value)> = Vec::new();
     for (slot, p) in t.slots.iter().enumerate() {
@@ -1465,7 +1465,7 @@ fn mix_write(o: &mut Obj, t: &Track, buses: &Buses) {
     let m = &t.macros;
     let mix = obj_mut(o, "mix");
     let get = |p: MacroParam| m.get(p);
-    // tone, and Mjolnir's filter where tone cannot say it
+    // tone, and Bifrost Pocket's filter where tone cannot say it
     let cutoff = get(MacroParam::Cutoff);
     if had.get(MacroParam::Cutoff) != cutoff {
         match exact(tone_of(cutoff), cutoff_of, cutoff) {
@@ -1551,8 +1551,8 @@ fn bus_write(p: &mut Obj, want: &Option<String>, id: &str, name: &str, class: &s
     }
 }
 
-/// The room bus's reverb for Mjolnir's room size: `size` is the knob, and
-/// when it moves, how long and how dark the tail is follow it as Mjolnir's
+/// The room bus's reverb for Bifrost Pocket's room size: `size` is the knob, and
+/// when it moves, how long and how dark the tail is follow it as Bifrost Pocket's
 /// plate does (longer and brighter as it grows).
 fn room_params(e: &mut Obj, space: f32, fresh: bool) {
     let params = obj_mut(e, "params");
@@ -1589,7 +1589,7 @@ pub fn project_write(project: &Project, kept: &Kept, samples: &HashMap<SampleId,
         p.insert("key".into(), Value::Object(key));
     }
     set(p, "swing", &project.swing, |v| unscale(v, 100.0, 0.0), |s| Some(scaled(*s, 100.0)));
-    // the master: calibrated; Mjolnir's above Bifrost's 100 is said exactly beside it
+    // the master: calibrated; Bifrost Pocket's above Bifrost's 100 is said exactly beside it
     let had = match p.get("volume") {
         Some(v) => unscale(Some(v), 100.0, 0.8),
         None => master_volume_of(f64_at(p.get("master")).unwrap_or(80.0)),
@@ -1668,7 +1668,7 @@ pub fn project_write(project: &Project, kept: &Kept, samples: &HashMap<SampleId,
         p.insert("effects".into(), Value::Array(fx));
     }
 
-    // tracks, by id; those Mjolnir keeps and does not play where they were
+    // tracks, by id; those Bifrost Pocket keeps and does not play where they were
     let mut mine: Vec<(Option<usize>, Value)> = Vec::new();
     for t in &project.tracks {
         let k = kept_tracks.iter().position(|v| str_at(v.get("id")) == Some(t.uid.as_str()));
@@ -1680,7 +1680,7 @@ pub fn project_write(project: &Project, kept: &Kept, samples: &HashMap<SampleId,
     let tracks = ordered(&kept_tracks, mine, foreign_track);
     p.insert("tracks".into(), Value::Array(tracks));
 
-    // clips: the file's where they are still Mjolnir's, then new ones
+    // clips: the file's where they are still Bifrost Pocket's, then new ones
     let kept_clips: Vec<Value> = list(p.get("clips")).to_vec();
     let read: Vec<Option<SongClip>> = kept_clips.iter().map(|c| c.as_object().and_then(|c| clip_read(c, &project.tracks, time))).collect();
     let mut used = vec![false; kept_clips.len()];
@@ -1695,7 +1695,7 @@ pub fn project_write(project: &Project, kept: &Kept, samples: &HashMap<SampleId,
         let tid = str_at(c.get("trackId")).unwrap_or("");
         kept.foreign.contains(&format!("t:{tid}")) || kept.foreign.contains(&format!("p:{}", str_at(c.get("pattern")).unwrap_or("")))
     };
-    // a recording's clip stays while its track does (Mjolnir does not edit them)
+    // a recording's clip stays while its track does (Bifrost Pocket does not edit them)
     let on_audio = |c: &Value| c.get("audio").is_some() && project.tracks.iter().any(|t| Some(t.uid.as_str()) == str_at(c.get("trackId")));
     let mut clips: Vec<Value> = kept_clips
         .iter()
@@ -1770,7 +1770,7 @@ pub fn project_write(project: &Project, kept: &Kept, samples: &HashMap<SampleId,
         }
     }
 
-    // recordings Mjolnir plays that the file does not list yet
+    // recordings Bifrost Pocket plays that the file does not list yet
     let recs = p.entry("recordings").or_insert_with(|| Value::Object(Obj::new()));
     if let Some(recs) = recs.as_object_mut() {
         for (sample, id) in &kept.recordings.ids {
@@ -1899,7 +1899,7 @@ fn pretty(v: &Value) -> Vec<u8> {
 /// since (or copied) gets `p<n>`, a track without one `t<id>`.
 pub fn assign_ids(project: &mut Project, kept: &Kept) {
     let mut ids = kept.tree.as_ref().map_or_else(|| Ids { taken: HashSet::new() }, Ids::of);
-    // the file's own ids that Mjolnir's model holds are theirs, not taken by another
+    // the file's own ids that Bifrost Pocket's model holds are theirs, not taken by another
     let mut seen: HashSet<String> = HashSet::new();
     for t in &mut project.tracks {
         if t.uid.is_empty() || !seen.insert(format!("t:{}", t.uid)) || kept.foreign.contains(&format!("t:{}", t.uid)) {
@@ -1930,7 +1930,7 @@ pub fn assign_ids(project: &mut Project, kept: &Kept) {
     }
 }
 
-/// Recordings Mjolnir plays get an id in the file: the one they came with, or `r<n>`.
+/// Recordings Bifrost Pocket plays get an id in the file: the one they came with, or `r<n>`.
 fn name_recordings(project: &Project, kept: &mut Kept) {
     let taken: HashSet<String> = kept.tree.as_ref().and_then(|t| t.get("recordings")).and_then(Value::as_object).map_or_else(HashSet::new, |r| r.keys().cloned().collect());
     for sample in project.tracks.iter().filter_map(|t| t.instrument.sample()) {
@@ -1950,7 +1950,7 @@ fn name_recordings(project: &Project, kept: &mut Kept) {
 }
 
 /// The project file's bytes: the project laid over what was read, each
-/// recording Mjolnir plays as `audio/<id>.wav` (copied as it was when it
+/// recording Bifrost Pocket plays as `audio/<id>.wav` (copied as it was when it
 /// came from the file), every other entry as it was. `kept` becomes what
 /// was written.
 pub fn write(project: &Project, samples: &HashMap<SampleId, Arc<SampleData>>, kept: &mut Kept, written: &str) -> Vec<u8> {
@@ -1958,7 +1958,7 @@ pub fn write(project: &Project, samples: &HashMap<SampleId, Arc<SampleData>>, ke
     let tree = project_write(project, kept, samples);
     let mut file = kept.file.clone().unwrap_or_default();
     file.set_project(String::from_utf8(pretty(&tree)).unwrap_or_default());
-    file.set_entry(mjolnir_lf::SUMMARY, pretty(&summary(&tree, written, project.bpm)));
+    file.set_entry(pocket_lf::SUMMARY, pretty(&summary(&tree, written, project.bpm)));
     for (sample, id) in &kept.recordings.ids {
         let used = project.tracks.iter().any(|t| t.instrument.sample() == Some(*sample));
         if !used || file.audio(id).is_some() {
@@ -1974,7 +1974,7 @@ pub fn write(project: &Project, samples: &HashMap<SampleId, Arc<SampleData>>, ke
         file.set_audio(id, wav);
     }
     let feats = features(&tree);
-    let by = mjolnir_lf::Writer { app: APP, version: VERSION, written };
+    let by = pocket_lf::Writer { app: APP, version: VERSION, written };
     let bytes = file.write(&by, TICKS, &feats);
     kept.tree = Some(tree);
     kept.file = Lf::read(bytes.clone()).ok();
@@ -2052,7 +2052,7 @@ pub fn read_with(bytes: Vec<u8>, limit: f64) -> Result<Opened, String> {
     let file = Lf::read(bytes)?;
     let text = file.project().ok_or("it is damaged: its project is not text")?;
     let mut tree: Value = serde_json::from_str(text).map_err(|_| "it is damaged: its project is not JSON".to_string())?;
-    // the recordings Mjolnir plays: those a sampler sound names, read now
+    // the recordings Bifrost Pocket plays: those a sampler sound names, read now
     let mut recs = Recordings::default();
     let mut samples = HashMap::new();
     let mut n: SampleId = 1;
@@ -2094,7 +2094,7 @@ pub fn read_with(bytes: Vec<u8>, limit: f64) -> Result<Opened, String> {
     Ok(Opened { project, samples, kept: Kept { file: Some(file), tree: Some(tree), recordings: recs, foreign, wavs: HashMap::new(), notice } })
 }
 
-/// One thing a song has that Mjolnir keeps and does not play: what it is
+/// One thing a song has that Bifrost Pocket keeps and does not play: what it is
 /// (`plugin`, `effect`, `takes`, `stretched`, `bus`, `sidechain`,
 /// `automation`, `tracks`, `long`, `missing`) and what it is on (a track's
 /// name, a bus's, a recording's; empty for the song).
@@ -2119,7 +2119,7 @@ impl Notice {
         let mut lines: Vec<String> = self.newer.iter().cloned().collect();
         let n = self.things.len();
         if n > 0 {
-            lines.push(format!("this song has {n} {} mjolnir can't play:", if n == 1 { "thing" } else { "things" }));
+            lines.push(format!("this song has {n} {} bifrost pocket can't play:", if n == 1 { "thing" } else { "things" }));
             for t in &self.things {
                 let on = |what: &str| if t.on.is_empty() { format!("{what} on the song") } else { format!("{what} on {}", t.on) };
                 lines.push(match t.what.as_str() {
@@ -2142,7 +2142,7 @@ impl Notice {
     }
 }
 
-/// What the song has that Mjolnir keeps and does not play, read from the
+/// What the song has that Bifrost Pocket keeps and does not play, read from the
 /// file and from what reading it made (`project`: silent tracks and clips,
 /// tracks past the sixteen).
 fn notice_of(tree: &Value, project: &Project, newer: Option<String>) -> Option<Notice> {
@@ -2245,7 +2245,7 @@ pub fn open(bytes: Vec<u8>) -> Result<Opened, String> {
 
 /// The same, playing up to `limit` seconds of recordings on audio tracks.
 pub fn open_with(bytes: Vec<u8>, limit: f64) -> Result<Opened, String> {
-    if mjolnir_lf::is_lf(&bytes) {
+    if pocket_lf::is_lf(&bytes) {
         read_with(bytes, limit)
     } else {
         let text = String::from_utf8(bytes).map_err(|_| "it is neither a project file nor a set".to_string())?;

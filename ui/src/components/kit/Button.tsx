@@ -1,4 +1,4 @@
-// lofisounds' key, as Mjolnir presses it: an action that answers later (the
+// lofisounds' key, as Bifrost Pocket presses it: an action that answers later (the
 // engine's) never holds the key down. The UI SDK makes a key pending while
 // its action's promise runs, and refuses presses meanwhile; here a press is
 // always taken (a double click on a loop is two), and the action says what

@@ -10,7 +10,7 @@
     <application
         android:label="@string/app_name"
         android:icon="@mipmap/ic_launcher"
-        android:theme="@style/Mjolnir"
+        android:theme="@style/Pocket"
         android:hardwareAccelerated="true"
         android:allowBackup="true"
         android:usesCleartextTraffic="false">

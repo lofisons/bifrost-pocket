@@ -9,9 +9,9 @@ import { expect, test, type Page } from "@playwright/test";
 type Fx = { kind: string; on: boolean; values: number[] };
 type T = { id: number; name: string; macros: number[]; pan: number; mix_lock?: boolean; effects?: Fx[] };
 type P = { tracks: T[]; master_effects?: Fx[]; mix_genre?: string | null; master: Record<string, unknown> };
-const project = (page: Page) => page.evaluate(() => (window as unknown as { mjolnir: { project: () => P } }).mjolnir.project());
+const project = (page: Page) => page.evaluate(() => (window as unknown as { pocket: { project: () => P } }).pocket.project());
 const run = (page: Page, name: string, args: Record<string, unknown>) =>
-  page.evaluate(([n, a]) => (window as unknown as { mjolnir: { run: (n: string, a: object) => Promise<unknown> } }).mjolnir.run(n as string, a as object), [name, args] as const);
+  page.evaluate(([n, a]) => (window as unknown as { pocket: { run: (n: string, a: object) => Promise<unknown> } }).pocket.run(n as string, a as object), [name, args] as const);
 const mixed = (page: Page) => expect.poll(async () => (await project(page)).master_effects?.[0]?.kind, { timeout: 240_000, intervals: [1000] }).toBe("mix_chain");
 
 test.beforeEach(async ({ page }) => {
@@ -20,7 +20,7 @@ test.beforeEach(async ({ page }) => {
   page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
   await page.addInitScript(() => localStorage.setItem("mjolnir.welcomed", "1"));
   await page.goto("/");
-  await expect(page.locator('[data-mjolnir="loops-track-name"]').first()).toBeVisible();
+  await expect(page.locator('[data-pocket="loops-track-name"]').first()).toBeVisible();
   (page as Page & { errors: string[] }).errors = errors;
 });
 
@@ -30,35 +30,35 @@ test.afterEach(async ({ page }) => {
   expect(wide).toBeLessThanOrEqual(inner);
 });
 
-const face = (page: Page, name: string) => page.locator('[data-mjolnir="face"]', { hasText: new RegExp(`^${name}$`) }).click();
+const face = (page: Page, name: string) => page.locator('[data-pocket="face"]', { hasText: new RegExp(`^${name}$`) }).click();
 
 test("a locked strip is left as it is, and one undo takes the whole mix back, saying its genre", async ({ page }, info) => {
   test.skip(info.project.name !== "desk", "one browser is enough: the mix is the engine's");
   test.slow();
   // the song plays while it mixes
-  await page.locator('[data-mjolnir="loops-row"]').nth(2).click();
+  await page.locator('[data-pocket="loops-row"]').nth(2).click();
   await face(page, "mix");
-  const lock = page.locator('[data-mjolnir="mix-lock"]').nth(1);
+  const lock = page.locator('[data-pocket="mix-lock"]').nth(1);
   await lock.click();
   await expect(lock).toHaveAttribute("aria-pressed", "true");
   const before = await project(page);
   expect(before.mix_genre ?? null).toBeNull();
 
   // the first time it asks the genre, lo-fi chosen
-  await page.locator('[data-mjolnir="mix-it"]').click();
-  await expect(page.locator('[data-mjolnir="mix-genres"]')).toBeVisible();
-  await expect(page.locator('[data-mjolnir="mix-genre-list-item"][data-value="lofi"]')).toHaveAttribute("aria-pressed", "true");
-  await page.locator('[data-mjolnir="mix-genre-list-item"][data-value="trap"]').click();
+  await page.locator('[data-pocket="mix-it"]').click();
+  await expect(page.locator('[data-pocket="mix-genres"]')).toBeVisible();
+  await expect(page.locator('[data-pocket="mix-genre-list-item"][data-value="lofi"]')).toHaveAttribute("aria-pressed", "true");
+  await page.locator('[data-pocket="mix-genre-list-item"][data-value="trap"]').click();
   const started = Date.now();
-  await page.locator('[data-mjolnir="mix-genres-go"]').click();
+  await page.locator('[data-pocket="mix-genres-go"]').click();
   // it says how far it is, and the song plays on
-  await expect(page.locator('[data-mjolnir="mix-it"]')).toHaveAttribute("aria-busy", "true");
-  await expect(page.locator('[data-mjolnir="mix-it"]')).toContainText("%");
-  await expect(page.locator('[data-mjolnir="transport-play"]')).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator('[data-pocket="mix-it"]')).toHaveAttribute("aria-busy", "true");
+  await expect(page.locator('[data-pocket="mix-it"]')).toContainText("%");
+  await expect(page.locator('[data-pocket="transport-play"]')).toHaveAttribute("aria-pressed", "true");
   await mixed(page);
   console.log(`mix it (trap) on the first demo: ${((Date.now() - started) / 1000).toFixed(1)} s`);
-  await expect(page.locator('[data-mjolnir="mix-it"]')).not.toHaveAttribute("aria-busy", "true");
-  await expect(page.locator('[data-mjolnir="mix-genre"]')).toHaveText("trap");
+  await expect(page.locator('[data-pocket="mix-it"]')).not.toHaveAttribute("aria-busy", "true");
+  await expect(page.locator('[data-pocket="mix-genre"]')).toHaveText("trap");
 
   const after = await project(page);
   expect(after.mix_genre).toBe("trap");
@@ -66,14 +66,14 @@ test("a locked strip is left as it is, and one undo takes the whole mix back, sa
   expect(after.tracks[0]).not.toEqual(before.tracks[0]);
   expect(after.tracks[0].effects?.[0]?.kind).toBe("mix_chain");
 
-  await page.locator('[data-mjolnir="app-undo"]').click();
-  await expect(page.locator('[data-mjolnir="status-sentence"]')).toContainText("undid · mix (trap)");
+  await page.locator('[data-pocket="app-undo"]').click();
+  await expect(page.locator('[data-pocket="status-sentence"]')).toContainText("undid · mix (trap)");
   const back = await project(page);
   expect(back.tracks).toEqual(before.tracks);
   expect(back.master).toEqual(before.master);
   expect(back.master_effects ?? []).toEqual(before.master_effects ?? []);
   expect(back.mix_genre ?? null).toBeNull();
-  await expect(page.locator('[data-mjolnir="transport-play"]')).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator('[data-pocket="transport-play"]')).toHaveAttribute("aria-pressed", "true");
 });
 
 test("a kit is mixed as drums and a bass-shelf sound as bass, without asking, whatever their names", async ({ page }, info) => {
@@ -82,43 +82,43 @@ test("a kit is mixed as drums and a bass-shelf sound as bass, without asking, wh
   const p = await project(page);
   for (let i = 0; i < p.tracks.length; i++) await run(page, "rename_track", { track: i, name: `track ${i + 1}` });
   await face(page, "mix");
-  await page.locator('[data-mjolnir="mix-it"]').click();
+  await page.locator('[data-pocket="mix-it"]').click();
   // the one question is the genre
-  await page.locator('[data-mjolnir="mix-genres-go"]').click();
+  await page.locator('[data-pocket="mix-genres-go"]').click();
   await mixed(page);
-  const role = (i: number) => page.locator('[data-mjolnir="mix-strip"]').nth(i).locator('[data-mjolnir="mix-role"]');
+  const role = (i: number) => page.locator('[data-pocket="mix-strip"]').nth(i).locator('[data-pocket="mix-role"]');
   await expect(role(0)).toHaveAttribute("data-role", "drums");
   await expect(role(1)).toHaveAttribute("data-role", "bass");
   await expect(role(0)).toHaveText("drums");
   // the second time it does not ask: the genre is kept
-  await page.locator('[data-mjolnir="mix-it"]').click();
-  await expect(page.locator('[data-mjolnir="mix-genres"]')).toHaveCount(0);
-  await expect(page.locator('[data-mjolnir="mix-it"]')).toHaveAttribute("aria-busy", "true");
+  await page.locator('[data-pocket="mix-it"]').click();
+  await expect(page.locator('[data-pocket="mix-genres"]')).toHaveCount(0);
+  await expect(page.locator('[data-pocket="mix-it"]')).toHaveAttribute("aria-busy", "true");
 });
 
 test("on a phone, with a thumb: mix it, open the master's mix chain, move a band, undo it", async ({ page }, info) => {
   test.skip(info.project.name !== "small", "the thumb's test is at 360 wide");
   test.slow();
-  await page.locator('[data-mjolnir="loops-cell"][data-filled]').first().tap();
-  await page.locator('[data-mjolnir="face"]', { hasText: /^mix$/ }).tap();
-  await page.locator('[data-mjolnir="mix-it"]').tap();
-  await page.locator('[data-mjolnir="mix-genre-list-item"][data-value="pop"]').tap();
-  await page.locator('[data-mjolnir="mix-genres-go"]').tap();
-  await expect(page.locator('[data-mjolnir="mix-it"]')).toHaveAttribute("aria-busy", "true");
+  await page.locator('[data-pocket="loops-cell"][data-filled]').first().tap();
+  await page.locator('[data-pocket="face"]', { hasText: /^mix$/ }).tap();
+  await page.locator('[data-pocket="mix-it"]').tap();
+  await page.locator('[data-pocket="mix-genre-list-item"][data-value="pop"]').tap();
+  await page.locator('[data-pocket="mix-genres-go"]').tap();
+  await expect(page.locator('[data-pocket="mix-it"]')).toHaveAttribute("aria-busy", "true");
   await mixed(page);
-  await expect(page.locator('[data-mjolnir="status-sentence"]')).toContainText("mixed");
-  await expect(page.locator('[data-mjolnir="mix-role"]').first()).toBeVisible();
+  await expect(page.locator('[data-pocket="status-sentence"]')).toContainText("mixed");
+  await expect(page.locator('[data-pocket="mix-role"]').first()).toBeVisible();
 
   // the master's mix chain opens like any effect
-  const row = page.locator('[data-mjolnir="mix-master"] ~ .masterfx [data-mjolnir="fx-name"]', { hasText: "mix chain" });
+  const row = page.locator('[data-pocket="mix-master"] ~ .masterfx [data-pocket="fx-name"]', { hasText: "mix chain" });
   await row.scrollIntoViewIfNeeded();
   await row.tap();
-  const device = page.locator('[data-mjolnir="fx-device"][data-kind="mix_chain"]');
+  const device = page.locator('[data-pocket="fx-device"][data-kind="mix_chain"]');
   await expect(device).toBeVisible();
-  const curve = device.locator('[data-mjolnir="mixchain-curve"]');
+  const curve = device.locator('[data-pocket="mixchain-curve"]');
   await curve.scrollIntoViewIfNeeded();
-  await expect(device.locator('[data-mjolnir="mixchain-curve-band"]')).toHaveCount(4);
-  await expect(device.locator('[data-mjolnir="mixchain-reduction"]')).toBeVisible();
+  await expect(device.locator('[data-pocket="mixchain-curve-band"]')).toHaveCount(4);
+  await expect(device.locator('[data-pocket="mixchain-reduction"]')).toBeVisible();
   // everything on it fits the phone's width
   const box = (await device.boundingBox())!;
   expect(box.x).toBeGreaterThanOrEqual(0);
@@ -138,7 +138,7 @@ test("on a phone, with a thumb: mix it, open the master's mix chain, move a band
   await expect(device.locator('[data-slot="plot-read"]')).toContainText("low mid");
 
   // one undo takes the drag back, and the mix stays
-  await page.locator('[data-mjolnir="app-undo"]').tap();
+  await page.locator('[data-pocket="app-undo"]').tap();
   await expect.poll(async () => (await values())[6]).toBeCloseTo(was, 1);
   expect((await project(page)).master_effects?.[0]?.kind).toBe("mix_chain");
 });
@@ -147,8 +147,8 @@ test("a band moves with the keys, one step of undo each", async ({ page }, info)
   test.skip(info.project.name !== "desk", "keys at a desk");
   await run(page, "add_effect", { track: null, kind: "mix_chain" });
   await face(page, "mix");
-  await page.locator('[data-mjolnir="mix-master"] ~ .masterfx [data-mjolnir="fx-name"]', { hasText: "mix chain" }).click();
-  const device = page.locator('[data-mjolnir="fx-device"][data-kind="mix_chain"]');
+  await page.locator('[data-pocket="mix-master"] ~ .masterfx [data-pocket="fx-name"]', { hasText: "mix chain" }).click();
+  const device = page.locator('[data-pocket="fx-device"][data-kind="mix_chain"]');
   const band = device.locator('[data-slot="plot-band"]').nth(2);
   await band.focus();
   const values = async () => (await project(page)).master_effects![0].values;
@@ -159,8 +159,8 @@ test("a band moves with the keys, one step of undo each", async ({ page }, info)
   await page.keyboard.press("+");
   await expect.poll(async () => (await values())[10]).toBeGreaterThan(1);
   await expect(device.locator('[data-slot="plot-read"]')).toContainText("high mid");
-  await page.locator('[data-mjolnir="app-undo"]').click();
+  await page.locator('[data-pocket="app-undo"]').click();
   await expect.poll(async () => (await values())[10]).toBeCloseTo(1, 2);
-  await page.locator('[data-mjolnir="app-undo"]').click();
+  await page.locator('[data-pocket="app-undo"]').click();
   await expect.poll(async () => (await values())[8]).toBe(3000);
 });

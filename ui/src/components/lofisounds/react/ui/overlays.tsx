@@ -1,4 +1,4 @@
-// What opens over the page: Mjolnir's menu, the tooltip (the knob's readout
+// What opens over the page: Bifrost Pocket's menu, the tooltip (the knob's readout
 // for a word), the dialog, and toasts. The UI SDK's parts, drawn by ui.css.
 import type { ComponentProps } from "react";
 import {

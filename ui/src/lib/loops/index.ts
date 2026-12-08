@@ -1,5 +1,5 @@
-// Bifrost's loop library (copied; Mjolnir leaves out `fittingSound`, which
-// reads Bifrost's sound shelf: Mjolnir chooses its own sounds): what the loops tab shows, what Bifrost lists and uses,
+// Bifrost's loop library (copied; Bifrost Pocket leaves out `fittingSound`, which
+// reads Bifrost's sound shelf: Bifrost Pocket chooses its own sounds): what the loops tab shows, what Bifrost lists and uses,
 // and what is dragged from the tab onto a track or the timeline.
 //
 // - MIDI loops are built in (drums.ts, harmony.ts): placeLoop makes one a

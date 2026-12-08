@@ -1,5 +1,5 @@
-// Mjolnir's plot: lofisounds' EQ curve, named for hints and tests. The part
-// carries its `data-mjolnir` name, each band's square that name and `-band`.
+// Bifrost Pocket's plot: lofisounds' EQ curve, named for hints and tests. The part
+// carries its `data-pocket` name, each band's square that name and `-band`.
 // One gesture is one step of undo: `onstart` at its first change, `onend`
 // when it is let go.
 import { Plot as LofiPlot, type PlotDetail } from "../lofisounds/react/Plot";
@@ -9,7 +9,7 @@ import { tx } from "../../lib/i18n";
 export type { PlotBand, PlotDetail };
 
 export type PlotProps = {
-  /** Its `data-mjolnir` name. */
+  /** Its `data-pocket` name. */
   name: string;
   bands: readonly PlotBand[];
   cuts?: PlotCuts;
@@ -28,8 +28,8 @@ export default function Plot({ name, onstart, onchange, onend, ...rest }: PlotPr
     <LofiPlot
       {...rest}
       words={{ band: tx("band"), q: "Q" }}
-      rootProps={{ "data-mjolnir": name }}
-      handleProps={() => ({ "data-mjolnir": `${name}-band` })}
+      rootProps={{ "data-pocket": name }}
+      handleProps={() => ({ "data-pocket": `${name}-band` })}
       onGestureStart={onstart}
       onValueChange={onchange}
       onValueCommitted={onend}

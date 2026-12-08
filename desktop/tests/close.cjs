@@ -8,8 +8,8 @@ const path = require("node:path");
 const { room, ok, finish, answers, window, driver, menu, bpmOf, wait } = require("./_drive.cjs");
 
 const dir = room("close");
-const projects = process.env.MJOLNIR_PROJECTS;
-app.setName("Mjolnir");
+const projects = process.env.POCKET_PROJECTS;
+app.setName("Bifrost Pocket");
 const shell = require("../main.cjs");
 // the last window closing would end the app: here the test decides when
 let quitting = false;
@@ -30,7 +30,7 @@ app.whenReady().then(async () => {
     menu("Save");
     await d.titled((t) => t.startsWith("Song") && !t.includes("•"));
     const bpm = async (n) => {
-      await d.page(`await window.mjolnir.run("set_bpm", { bpm: ${n} }); return true`);
+      await d.page(`await window.pocket.run("set_bpm", { bpm: ${n} }); return true`);
       await d.titled((t) => t.includes("•"));
       // the recovery copy is written a moment after a change
       for (let i = 0; i < 80 && !fs.existsSync(path.join(projects, ".Song.lf.recovery")); i++) await wait(100);

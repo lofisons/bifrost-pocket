@@ -5,12 +5,12 @@
 
 use std::sync::Arc;
 
-use mjolnir_engine::controller::{Controller, SampleMode};
-use mjolnir_engine::engine::Engine;
-use mjolnir_engine::instruments::{Instrument, SampleData, Sampler};
-use mjolnir_engine::model::*;
-use mjolnir_engine::sampler::{SamplerMode, SamplerSettings};
-use mjolnir_engine::sampling;
+use pocket_engine::controller::{Controller, SampleMode};
+use pocket_engine::engine::Engine;
+use pocket_engine::instruments::{Instrument, SampleData, Sampler};
+use pocket_engine::model::*;
+use pocket_engine::sampler::{SamplerMode, SamplerSettings};
+use pocket_engine::sampling;
 
 const SR: f32 = 48000.0;
 
@@ -248,7 +248,7 @@ fn old_sets_with_a_melodic_and_a_sliced_recording_open_in_it_and_sound_the_same(
 
     // and saved again, it is a sampler sound with its recording
     let again = opened.save_lf("2026-12-07T00:00:00.000Z");
-    let back = mjolnir_engine::lf::read(again).unwrap();
+    let back = pocket_engine::lf::read(again).unwrap();
     assert!(matches!(back.project.tracks[kit].instrument, InstrumentSpec::Sampler { .. }));
     let tree = back.kept.tree.unwrap();
     let sounds: Vec<&str> = tree["tracks"].as_array().unwrap().iter().filter_map(|t| t["sound"]["engine"].as_str()).collect();
@@ -261,7 +261,7 @@ fn old_set(c: &Controller) -> String {
     use base64::Engine as _;
     let b64 = base64::engine::general_purpose::STANDARD;
     let samples = c.samples().iter().map(|(id, s)| (*id, b64.encode(sampling::to_wav_bytes(s)))).collect();
-    serde_json::to_string(&mjolnir_engine::controller::ProjectFile { format: "yggdrasil/1".into(), project: c.project.clone(), samples }).unwrap()
+    serde_json::to_string(&pocket_engine::controller::ProjectFile { format: "yggdrasil/1".into(), project: c.project.clone(), samples }).unwrap()
 }
 
 #[test]

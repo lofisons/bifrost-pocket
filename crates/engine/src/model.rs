@@ -6,7 +6,7 @@ use serde::{Deserialize, Serialize};
 use crate::theory::{ChordKind, Scale};
 pub use crate::effects::{Effect, EffectKind, MAX_EFFECTS};
 // The sounds' own types live with the sound makers; a project names them from here.
-pub use mjolnir_sounds::model::*;
+pub use pocket_sounds::model::*;
 
 /// Ticks per quarter note.
 pub const PPQ: u32 = 96;
@@ -479,7 +479,7 @@ pub fn valid_bars(bars: u32) -> u32 {
 pub enum TrackKind {
     Drums,
     Melodic,
-    /// Recordings placed on the timeline (a track from Bifrost: Mjolnir
+    /// Recordings placed on the timeline (a track from Bifrost: Bifrost Pocket
     /// plays its clips and does not make such tracks).
     Audio,
 }
@@ -775,7 +775,7 @@ pub struct Moving {
     pub points: Vec<(f64, f64)>,
 }
 
-/// A track of the file that Mjolnir keeps and does not play: listed, greyed.
+/// A track of the file that Bifrost Pocket keeps and does not play: listed, greyed.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Unplayed {
     pub name: String,

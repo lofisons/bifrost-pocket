@@ -6,7 +6,7 @@ import { expect, test, type Page } from "@playwright/test";
 
 type Settings = { mode: string; pitch: number; start: number; end: number; loop: boolean; loop_start: number; reverse: boolean; snap: boolean };
 type P = { tracks: { name: string; instrument: { type: string; cuts?: number[]; settings?: Settings } }[] };
-const project = (page: Page) => page.evaluate(() => (window as unknown as { mjolnir: { project: () => P } }).mjolnir.project());
+const project = (page: Page) => page.evaluate(() => (window as unknown as { pocket: { project: () => P } }).pocket.project());
 const sampler = async (page: Page) => (await project(page)).tracks.find((t) => t.instrument.type === "sampler")?.instrument;
 
 /** A mono 16-bit WAV of `seconds`, each sample from `at(i, rate)`. */
@@ -44,24 +44,24 @@ const brk = () => {
 async function yours(page: Page, isMobile: boolean, track: number) {
   await page.addInitScript(() => localStorage.setItem("mjolnir.welcomed", "1"));
   await page.goto("/");
-  await expect(page.locator('[data-mjolnir="loops-track-name"]').first()).toBeVisible();
-  await page.locator('[data-mjolnir="loops-track"]').nth(track).click();
-  if (isMobile) await page.locator('[data-mjolnir="pane-sound"]').click();
-  await page.locator('[data-mjolnir="sound-shelf"][data-value="yours"]').click();
+  await expect(page.locator('[data-pocket="loops-track-name"]').first()).toBeVisible();
+  await page.locator('[data-pocket="loops-track"]').nth(track).click();
+  if (isMobile) await page.locator('[data-pocket="pane-sound"]').click();
+  await page.locator('[data-pocket="sound-shelf"][data-value="yours"]').click();
 }
 async function fromFile(page: Page, file: Buffer, name: string) {
-  const [chooser] = await Promise.all([page.waitForEvent("filechooser"), page.locator('[data-mjolnir="sample-file"]').click()]);
+  const [chooser] = await Promise.all([page.waitForEvent("filechooser"), page.locator('[data-pocket="sample-file"]').click()]);
   await chooser.setFiles({ name: `${name}.wav`, mimeType: "audio/wav", buffer: file });
-  await expect(page.locator('[data-mjolnir="sampler-wave"]')).toBeVisible();
+  await expect(page.locator('[data-pocket="sampler-wave"]')).toBeVisible();
 }
-const handle = (page: Page, h: "start" | "loop" | "end") => page.locator(`[data-slot="slider-thumb"]:has([data-mjolnir="sampler-wave-handle"][data-handle="${h}"])`);
+const handle = (page: Page, h: "start" | "loop" | "end") => page.locator(`[data-slot="slider-thumb"]:has([data-pocket="sampler-wave-handle"][data-handle="${h}"])`);
 
 test("a recording opens in the sampler; a handle's move and the loop are each one step of undo", async ({ page, isMobile }) => {
   await yours(page, isMobile, 4);
   await fromFile(page, tone(), "tone");
-  await expect(page.locator('[data-mjolnir="sampler"]')).toHaveAttribute("data-mode", "keys");
-  await expect(page.locator('[data-mjolnir="sample-melodic"]')).toHaveAttribute("aria-pressed", "true");
-  await expect(page.locator('[data-mjolnir="sampler-wave-handle"]')).toHaveCount(2);
+  await expect(page.locator('[data-pocket="sampler"]')).toHaveAttribute("data-mode", "keys");
+  await expect(page.locator('[data-pocket="sample-melodic"]')).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator('[data-pocket="sampler-wave-handle"]')).toHaveCount(2);
 
   // the arrows move the start; it lands on a zero crossing
   await handle(page, "start").locator("input").focus();
@@ -69,17 +69,17 @@ test("a recording opens in the sampler; a handle's move and the loop are each on
   await expect.poll(async () => (await sampler(page))?.settings?.start ?? 0).toBeGreaterThan(0);
   const start = (await sampler(page))!.settings!.start;
 
-  await page.locator('[data-mjolnir="sampler-loop"]').click();
-  await expect(page.locator('[data-mjolnir="sampler-wave-handle"][data-handle="loop"]')).toHaveCount(1);
-  await expect(page.locator('[data-mjolnir="sampler-wave"] [data-slot="waveform-loop"]')).toHaveCount(1);
-  await page.locator('[data-mjolnir="sampler-reverse"]').click();
+  await page.locator('[data-pocket="sampler-loop"]').click();
+  await expect(page.locator('[data-pocket="sampler-wave-handle"][data-handle="loop"]')).toHaveCount(1);
+  await expect(page.locator('[data-pocket="sampler-wave"] [data-slot="waveform-loop"]')).toHaveCount(1);
+  await page.locator('[data-pocket="sampler-reverse"]').click();
   await expect.poll(async () => (await sampler(page))?.settings?.reverse).toBe(true);
 
-  const undo = page.locator('[data-mjolnir="app-undo"]');
+  const undo = page.locator('[data-pocket="app-undo"]');
   await undo.click();
   await expect.poll(async () => (await sampler(page))?.settings?.reverse).toBe(false);
   await undo.click();
-  await expect(page.locator('[data-mjolnir="sampler-wave-handle"][data-handle="loop"]')).toHaveCount(0);
+  await expect(page.locator('[data-pocket="sampler-wave-handle"][data-handle="loop"]')).toHaveCount(0);
   expect((await sampler(page))?.settings?.start).toBe(start);
   await undo.click();
   await expect.poll(async () => (await sampler(page))?.settings?.start).toBe(0);
@@ -88,65 +88,65 @@ test("a recording opens in the sampler; a handle's move and the loop are each on
 test("a knob's turn is one step of undo", async ({ page, isMobile }) => {
   await yours(page, isMobile, 4);
   await fromFile(page, tone(), "tone");
-  const pitch = page.locator('[data-mjolnir="sampler-pitch"] input[type="range"]').first();
+  const pitch = page.locator('[data-pocket="sampler-pitch"] input[type="range"]').first();
   await pitch.focus();
   for (let i = 0; i < 3; i++) await page.keyboard.press("ArrowUp");
   await expect.poll(async () => (await sampler(page))?.settings?.pitch).toBe(3);
-  await page.locator('[data-mjolnir="app-undo"]').click();
+  await page.locator('[data-pocket="app-undo"]').click();
   await expect.poll(async () => (await sampler(page))?.settings?.pitch).toBe(2);
 });
 
 test("a drum break plays a hit per pad, and its hits and its part are kept as files", async ({ page, isMobile }) => {
   await yours(page, isMobile, 0);
-  await expect(page.locator('[data-mjolnir="sample-kit"]')).toHaveAttribute("aria-pressed", "true");
-  await expect(page.locator('[data-mjolnir="sample-melodic"]')).toHaveCount(0);
+  await expect(page.locator('[data-pocket="sample-kit"]')).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator('[data-pocket="sample-melodic"]')).toHaveCount(0);
   await fromFile(page, brk(), "break");
-  await expect(page.locator('[data-mjolnir="sampler"]')).toHaveAttribute("data-mode", "hits");
+  await expect(page.locator('[data-pocket="sampler"]')).toHaveAttribute("data-mode", "hits");
   await expect.poll(async () => (await sampler(page))?.cuts?.length ?? 0).toBe(6);
-  await expect(page.locator('[data-mjolnir="sampler-wave"] [data-slot="waveform-hit"]')).toHaveCount(6);
+  await expect(page.locator('[data-pocket="sampler-wave"] [data-slot="waveform-hit"]')).toHaveCount(6);
 
-  const [zip] = await Promise.all([page.waitForEvent("download"), page.locator('[data-mjolnir="sampler-keep-hits"]').click()]);
+  const [zip] = await Promise.all([page.waitForEvent("download"), page.locator('[data-pocket="sampler-keep-hits"]').click()]);
   expect(zip.suggestedFilename()).toMatch(/hits\.zip$/);
   const bytes = await (await zip.createReadStream()).toArray();
   const all = Buffer.concat(bytes as Buffer[]);
   expect(all.subarray(0, 2).toString()).toBe("PK");
   expect(all.toString("latin1").match(/\.wav/g)?.length).toBe(12); // six names, each in its header and the directory
 
-  const [part] = await Promise.all([page.waitForEvent("download"), page.locator('[data-mjolnir="sampler-keep"]').click()]);
+  const [part] = await Promise.all([page.waitForEvent("download"), page.locator('[data-pocket="sampler-keep"]').click()]);
   expect(part.suggestedFilename()).toMatch(/\.wav$/);
 
   // one shot, then back
-  await page.locator('[data-mjolnir="sample-shot"]').click();
-  await expect(page.locator('[data-mjolnir="sampler"]')).toHaveAttribute("data-mode", "one_shot");
-  await expect(page.locator('[data-mjolnir="sampler-keep-hits"]')).toHaveCount(0);
-  await page.locator('[data-mjolnir="app-undo"]').click();
-  await expect(page.locator('[data-mjolnir="sampler"]')).toHaveAttribute("data-mode", "hits");
+  await page.locator('[data-pocket="sample-shot"]').click();
+  await expect(page.locator('[data-pocket="sampler"]')).toHaveAttribute("data-mode", "one_shot");
+  await expect(page.locator('[data-pocket="sampler-keep-hits"]')).toHaveCount(0);
+  await page.locator('[data-pocket="app-undo"]').click();
+  await expect(page.locator('[data-pocket="sampler"]')).toHaveAttribute("data-mode", "hits");
 });
 
 test("the microphone keeps up to a minute, with the tuner a touch away", async ({ page, isMobile }) => {
   await yours(page, isMobile, 4);
-  await expect(page.locator('[data-mjolnir="sound"], .sound').first()).toContainText("up to a minute");
-  await page.locator('[data-mjolnir="sample-tune"]').click();
-  await expect(page.locator('[data-mjolnir="tuner"]')).toBeVisible();
+  await expect(page.locator('[data-pocket="sound"], .sound').first()).toContainText("up to a minute");
+  await page.locator('[data-pocket="sample-tune"]').click();
+  await expect(page.locator('[data-pocket="tuner"]')).toBeVisible();
   // on a phone the tuner takes the screen; its own key puts it away
-  await page.locator('[data-mjolnir="tuner-close"]').click();
-  await expect(page.locator('[data-mjolnir="tuner"]')).toHaveCount(0);
+  await page.locator('[data-pocket="tuner-close"]').click();
+  await expect(page.locator('[data-pocket="tuner"]')).toHaveCount(0);
   // past a minute the microphone stops itself and the recording is kept
   await page.clock.install();
-  await page.locator('[data-mjolnir="sample-record"]').click();
-  await expect(page.locator('[data-mjolnir="sample-record"]')).toHaveAttribute("aria-pressed", "true");
+  await page.locator('[data-pocket="sample-record"]').click();
+  await expect(page.locator('[data-pocket="sample-record"]')).toHaveAttribute("aria-pressed", "true");
   await page.clock.runFor(30_000);
-  await expect(page.locator('[data-mjolnir="sample-record"]')).toContainText("0:30");
+  await expect(page.locator('[data-pocket="sample-record"]')).toContainText("0:30");
   await page.clock.runFor(31_000);
-  await expect(page.locator('[data-mjolnir="sample-record"]')).toHaveAttribute("aria-pressed", "false");
-  await expect(page.locator('[data-mjolnir="sampler-wave"]')).toBeVisible({ timeout: 15_000 });
+  await expect(page.locator('[data-pocket="sample-record"]')).toHaveAttribute("aria-pressed", "false");
+  await expect(page.locator('[data-pocket="sampler-wave"]')).toBeVisible({ timeout: 15_000 });
 });
 
 test("works with a thumb at 360 wide", async ({ page, isMobile }) => {
   test.skip(!isMobile || page.viewportSize()!.width !== 360, "a phone 360 wide");
   await yours(page, isMobile, 4);
   await fromFile(page, tone(), "tone");
-  const wave = page.locator('[data-mjolnir="sampler-wave"]');
+  const wave = page.locator('[data-pocket="sampler-wave"]');
   await wave.scrollIntoViewIfNeeded();
   const box = (await wave.boundingBox())!;
   expect(box.x).toBeGreaterThanOrEqual(0);
@@ -154,7 +154,7 @@ test("works with a thumb at 360 wide", async ({ page, isMobile }) => {
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
   // each handle is a finger wide, each key a finger tall
   for (const h of ["start", "end"] as const) expect((await handle(page, h).boundingBox())!.width).toBeGreaterThanOrEqual(40);
-  for (const k of ["sampler-keep", "sample-record", "sample-tune"]) expect((await page.locator(`[data-mjolnir="${k}"]`).boundingBox())!.height).toBeGreaterThanOrEqual(40);
+  for (const k of ["sampler-keep", "sample-record", "sample-tune"]) expect((await page.locator(`[data-pocket="${k}"]`).boundingBox())!.height).toBeGreaterThanOrEqual(40);
 
   // the thumb drags the end in, as one step of undo
   const end = (await handle(page, "end").boundingBox())!;
@@ -163,18 +163,18 @@ test("works with a thumb at 360 wide", async ({ page, isMobile }) => {
   const touch = (type: string, x: number) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: type === "touchEnd" ? [] : [{ x, y }] });
   await touch("touchStart", end.x + end.width / 2);
   for (let i = 1; i <= 8; i++) await touch("touchMove", end.x + end.width / 2 - i * 15);
-  await expect(page.locator('[data-mjolnir="sampler-wave"] [data-slot="waveform-loupe"]')).toBeVisible();
+  await expect(page.locator('[data-pocket="sampler-wave"] [data-slot="waveform-loupe"]')).toBeVisible();
   await touch("touchEnd", 0);
-  await expect(page.locator('[data-mjolnir="sampler-wave"] [data-slot="waveform-loupe"]')).toHaveCount(0);
+  await expect(page.locator('[data-pocket="sampler-wave"] [data-slot="waveform-loupe"]')).toHaveCount(0);
   await expect.poll(async () => (await sampler(page))?.settings?.end ?? 0).toBeGreaterThan(0);
-  await expect(page.locator('[data-mjolnir="app-undo"]')).toBeEnabled();
+  await expect(page.locator('[data-pocket="app-undo"]')).toBeEnabled();
   // (a tap straight after a drag reads as its second touch: the browser makes no click)
   await page.waitForTimeout(500);
-  await page.locator('[data-mjolnir="sampler-reverse"]').tap();
-  await expect(page.locator('[data-mjolnir="sampler-reverse"]')).toHaveAttribute("aria-checked", "true");
+  await page.locator('[data-pocket="sampler-reverse"]').tap();
+  await expect(page.locator('[data-pocket="sampler-reverse"]')).toHaveAttribute("aria-checked", "true");
   await expect.poll(async () => (await sampler(page))?.settings?.reverse).toBe(true);
-  await page.locator('[data-mjolnir="app-undo"]').tap();
-  await page.locator('[data-mjolnir="app-undo"]').tap();
+  await page.locator('[data-pocket="app-undo"]').tap();
+  await page.locator('[data-pocket="app-undo"]').tap();
   await expect.poll(async () => (await sampler(page))?.settings?.end).toBe(0);
 });
 
@@ -184,16 +184,16 @@ test("inside the Android app the hits go to the device as one zip", async ({ pag
   await page.addInitScript(() => {
     const got: { name: string; type: string; b64: string[] }[] = [];
     (window as unknown as { saved: typeof got }).saved = got;
-    (window as unknown as { MjolnirHost: unknown }).MjolnirHost = {
+    (window as unknown as { PocketHost: unknown }).PocketHost = {
       begin: (name: string, type: string) => got.push({ name, type, b64: [] }),
       append: (b: string) => got[got.length - 1].b64.push(b),
-      finish: () => `Downloads/Mjolnir/${got[got.length - 1].name}`,
+      finish: () => `Downloads/Bifrost Pocket/${got[got.length - 1].name}`,
     };
   });
   await yours(page, isMobile, 0);
   await fromFile(page, brk(), "break");
   await expect.poll(async () => (await sampler(page))?.cuts?.length ?? 0).toBe(6);
-  await page.locator('[data-mjolnir="sampler-keep-hits"]').click();
+  await page.locator('[data-pocket="sampler-keep-hits"]').click();
   await expect.poll(() => page.evaluate(() => (window as unknown as { saved: unknown[] }).saved.length)).toBe(1);
   const saved = await page.evaluate(() => (window as unknown as { saved: { name: string; type: string; b64: string[] }[] }).saved[0]);
   expect(saved.name).toMatch(/hits\.zip$/);
@@ -201,5 +201,5 @@ test("inside the Android app the hits go to the device as one zip", async ({ pag
   const bytes = Buffer.concat(saved.b64.map((b) => Buffer.from(b, "base64")));
   expect(bytes.subarray(0, 2).toString()).toBe("PK");
   expect(bytes.readUInt16LE(bytes.length - 22 + 10)).toBe(6);
-  await expect(page.locator("body")).toContainText("saved to Downloads/Mjolnir");
+  await expect(page.locator("body")).toContainText("saved to Downloads/Bifrost Pocket");
 });

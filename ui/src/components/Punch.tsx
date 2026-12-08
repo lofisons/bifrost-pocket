@@ -84,7 +84,7 @@ export default function Punch() {
           key={i}
           ref={learn}
           className={cx("key", { held: held.current[k] })}
-          data-mjolnir="punch-key"
+          data-pocket="punch-key"
           aria-label={`${NAMES[k] ?? k}: hold`}
           onPointerDown={(e) => down(e, k)}
           onPointerUp={() => hold(k, false)}

@@ -166,7 +166,7 @@ export interface EffectSpec {
 }
 export interface Scene {
   name: string;
-  /** The slot of each track the row launches (a row is its own slot in Mjolnir's grid; one built from a file's markers may share a loop with another row). */
+  /** The slot of each track the row launches (a row is its own slot in Bifrost Pocket's grid; one built from a file's markers may share a loop with another row). */
   slots: (number | null)[];
   /** The chords the section plays, once a loop of harmony was kept in it. */
   chords?: Chords | null;
@@ -251,7 +251,7 @@ export interface Project {
   session?: { path: string | null; dirty: boolean };
   /** Its id in the project file, made the first time it is saved. */
   id?: string;
-  /** Said once when a project file is opened: what it has that Mjolnir keeps and does not play. */
+  /** Said once when a project file is opened: what it has that Bifrost Pocket keeps and does not play. */
   notice?: Notice | null;
   name: string;
   bpm: number;
@@ -479,7 +479,7 @@ export type Action =
   | { type: "tunings" }
   | { type: "write_loop"; track: number; slot: number; bars: number; notes: Note[]; section?: number; chords?: Chords };
 
-/** Every action's name: the one door, as `window.mjolnir.actions` lists it. A missing or stale name fails the types. */
+/** Every action's name: the one door, as `window.pocket.actions` lists it. A missing or stale name fails the types. */
 const ACTION_SET: Record<Action["type"], true> = {
   get_project: true,
   select_track: true,

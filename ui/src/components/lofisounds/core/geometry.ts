@@ -88,7 +88,7 @@ export const levelMarks = (dbs: number[] = [-40, -20, -12, -6, 0]) => dbs.map((d
  * A fader that sets a level in dB, on a square-law travel (gain = k × p²,
  * the usual audio taper): `scale` for the headless fader, its `min` and
  * `max` in dB, and where 0 dB (unity) sits on the travel. `k` is the gain at
- * the top (1.5 is +3.5 dB above unity at the top, Mjolnir's).
+ * the top (1.5 is +3.5 dB above unity at the top, Bifrost Pocket's).
  */
 export function dbTaper(k = 1, floor = -60) {
   const to = (db: number) => Math.sqrt(Math.pow(10, Math.max(floor, db) / 20) / k);
@@ -119,7 +119,7 @@ export function keyboard(low: number, octaves: number) {
 export const tuning = (cents: number) => ({ share: 0.5 + Math.max(-50, Math.min(50, cents)) / 100, inTune: Math.abs(cents) <= 5 });
 
 // ------------------------------------------------------------ the surfaces
-// Extracted from Mjolnir (its 0.8.0, ticket 07): the keys, the piano roll,
+// Extracted from Bifrost Pocket (its 0.8.0, ticket 07): the keys, the piano roll,
 // the timeline, the pads and step lanes, the tuner and the scope, as numbers.
 
 /** A black key between white keys `at - 1` and `at`, as a share of the keyboard's width (0..1). */

@@ -1,6 +1,6 @@
 //! What a sound is, as a project stores it: the specs of the instruments and
 //! the kits, presets and textures they name. The rest of the project (tracks,
-//! loops, the song) is `mjolnir-engine`'s.
+//! loops, the song) is `pocket-engine`'s.
 
 use serde::{Deserialize, Serialize};
 

@@ -1,8 +1,8 @@
 //! The sampler: a recording played across the keys from a root (looping
 //! with a crossfade while a key is held), once to its end, or one hit per
 //! pad. It reads, finds hits, snaps to zero crossings and cuts parts with the
-//! vendored sampler (`muninn`); this is its voice for Mjolnir's mono tracks,
-//! with Mjolnir's envelope, so a sound made before it plays as it did.
+//! vendored sampler (`muninn`); this is its voice for Bifrost Pocket's mono tracks,
+//! with Bifrost Pocket's envelope, so a sound made before it plays as it did.
 //!
 //! Grains are the granular player (`crate::granular`), built from the same
 //! recording and settings.

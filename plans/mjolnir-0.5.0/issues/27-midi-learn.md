@@ -1,8 +1,8 @@
-# 27: Any controller can be learned, and the FM-1 comes ready
+# 27: Any controller can be learned
 
 **What to build:** Holding or right-clicking a knob, fader, pad, lane, transport key or punch effect offers *learn*; the next controller message binds to it; *forget* unbinds (spec: controllers). Bindings are kept per controller by its name; the set face's *controllers* lists what is connected and what is bound, and clears, exports and imports a layout as JSON. The fixed routing of today becomes the default layout. A bound knob takes over only once the hardware passes the value on screen.
 
-A layout for the M-VAVE FM-1 running Sloop ships in `ui/src/lib/controllers/`, made only from what the device sends: read its public MIDI documentation (the FM-1 custom firmware hub's protocol notes, Sloop's own manual), never its source (ADR 0005). Write here what could be verified without the hardware, and a checklist for the owner, who has one.
+~~A layout for the M-VAVE FM-1 running Sloop ships in `ui/src/lib/controllers/`.~~ Dropped (ADR 0009): the FM-1 moved to a project of its own, and its layout (`ready.ts`) was removed in Bifrost Pocket 1.0.0. No controller comes bound; anything is learned.
 
 **Blocked by:** 06a
 
@@ -39,3 +39,5 @@ Checklist for the owner, who has the device (write what each step shows here):
 The ticket stays in progress until that checklist is done.
 
 Sources read: the sloop-fm1 wiki (github.com/isod89/sloop-fm1/wiki), the Elektronauts FM-1 thread, matrixsynth's notes on the V15 firmware and on Sloop.
+
+**2026-12-08 · Bifrost Pocket.** The FM-1's half is dropped (ADR 0009): `ui/src/lib/controllers/ready.ts` and its checklist are gone, and a layout carries no `ready` mark. Left: step lanes learnable.

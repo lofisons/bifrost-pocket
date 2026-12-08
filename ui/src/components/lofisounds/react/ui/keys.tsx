@@ -5,7 +5,7 @@ import type { ComponentProps } from "react";
 import { Button as UiButton } from "@ui-sdk/react/button";
 import { Toggle as UiToggle, ToggleGroup as UiToggleGroup, ToggleIcon } from "@ui-sdk/react/toggle";
 
-/** default: Mjolnir's outlined key · primary: inverted, one to a view · ghost: an edge only under the pointer · destructive: said in its word and edge · link */
+/** default: Bifrost Pocket's outlined key · primary: inverted, one to a view · ghost: an edge only under the pointer · destructive: said in its word and edge · link */
 export type KeyVariant = "default" | "primary" | "ghost" | "destructive" | "link";
 /** sm: 24 (dense) · default: 32 · lg: 40 (a transport) · icon*: square */
 export type KeySize = "sm" | "default" | "lg" | "icon" | "icon-sm" | "icon-lg";
@@ -19,7 +19,7 @@ export function Button({ variant = "default", size = "default", ...props }: Butt
 
 export type ToggleProps = ComponentProps<typeof UiToggle> & { variant?: "default" | "outline"; size?: KeySize };
 
-/** A key that stays down: inverted while pressed. Outlined by default, as Mjolnir's are; `variant="default"` is quiet until pressed. */
+/** A key that stays down: inverted while pressed. Outlined by default, as Bifrost Pocket's are; `variant="default"` is quiet until pressed. */
 export function Toggle({ variant = "outline", size = "default", ...props }: ToggleProps) {
   return <UiToggle data-variant={variant} data-size={size} {...props} />;
 }

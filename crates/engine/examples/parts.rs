@@ -1,11 +1,11 @@
 //! What each part of the audio path costs, in nanoseconds per sample.
 use std::time::Instant;
 
-use mjolnir_engine::fx::{FxChain, MasterBus};
-use mjolnir_engine::instruments::Instrument;
-use mjolnir_engine::macro_synth::{MacroSynth, PRESETS};
-use mjolnir_engine::model::{DrumKitId, InstrumentSpec, Macros, SynthPreset, TextureKind};
-use mjolnir_engine::space::{Plate, Punch, Space};
+use pocket_engine::fx::{FxChain, MasterBus};
+use pocket_engine::instruments::Instrument;
+use pocket_engine::macro_synth::{MacroSynth, PRESETS};
+use pocket_engine::model::{DrumKitId, InstrumentSpec, Macros, SynthPreset, TextureKind};
+use pocket_engine::space::{Plate, Punch, Space};
 
 fn time(name: &str, n: usize, mut f: impl FnMut()) {
     let t = Instant::now();
@@ -37,7 +37,7 @@ fn main() {
         }
     });
     let mut master = MasterBus::new(sr);
-    master.set(mjolnir_engine::model::Master {
+    master.set(pocket_engine::model::Master {
         volume: 0.8,
         vinyl: 0.3,
         tape: 0.4,
@@ -70,8 +70,8 @@ fn main() {
             std::hint::black_box((l, r));
         }
     });
-    for kind in mjolnir_engine::effects::EffectKind::ALL {
-        let mut u = mjolnir_engine::effects::EffectUnit::new(&mjolnir_engine::effects::Effect::new(kind), sr, 16, 90.0);
+    for kind in pocket_engine::effects::EffectKind::ALL {
+        let mut u = pocket_engine::effects::EffectUnit::new(&pocket_engine::effects::Effect::new(kind), sr, 16, 90.0);
         time(&format!("effect: {}", kind.id()), n, || {
             for k in 0..chunks {
                 let (mut l, mut r) = ([0.0f32; 16], [0.0f32; 16]);

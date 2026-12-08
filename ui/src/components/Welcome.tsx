@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { tx, lang, setLang } from "../lib/i18n";
-// The first time Mjolnir opens: two ways in, and nothing else to read.
+// The first time Bifrost Pocket opens: two ways in, and nothing else to read.
 import { app, playRow } from "../lib/app";
 import StyleCards from "./StyleCards";
 import "./Welcome.css";
@@ -27,21 +27,21 @@ export default function Welcome() {
   }
 
   return (
-    <Sheet name="welcome" label="mjolnir" part="Welcome" onClose={() => (app.welcome = false)}>
-        <div className="name">mjolnir</div>
+    <Sheet name="welcome" label="bifrost pocket" part="Welcome" onClose={() => (app.welcome = false)}>
+        <div className="name">pocket</div>
         <p className="say">{tx("An instrument for sketching beats.")}</p>
         {styles ? (
           <StyleCards ondone={() => (app.welcome = false)} />
         ) : (
           <div className="ways">
             <div className="way">
-              <Button variant="primary" data-mjolnir="welcome-start" disabled={busy} onClick={() => setStyles(true)}>
+              <Button variant="primary" data-pocket="welcome-start" disabled={busy} onClick={() => setStyles(true)}>
                 {tx("start a beat")}
               </Button>
               <span className="what">{tx("pick a style and hear it at once, or start empty")}</span>
             </div>
             <div className="way">
-              <Button data-mjolnir="welcome-listen" disabled={busy} onClick={listen}>
+              <Button data-pocket="welcome-listen" disabled={busy} onClick={listen}>
                 {tx("listen first")}
               </Button>
               <span className="what">{tx("a finished piece, to hear what it does and take apart")}</span>
@@ -51,10 +51,10 @@ export default function Welcome() {
         <div className="foot">
           <span className="label">{tx("language")}</span>
           <ButtonGroup aria-label={tx("language")}>
-            <Button size="sm" data-mjolnir="lang-en" className="mini" aria-pressed={lang.code === "en"} onClick={() => setLang("en")}>
+            <Button size="sm" data-pocket="lang-en" className="mini" aria-pressed={lang.code === "en"} onClick={() => setLang("en")}>
               english
             </Button>
-            <Button size="sm" data-mjolnir="lang-es" className="mini" aria-pressed={lang.code === "es"} onClick={() => setLang("es")}>
+            <Button size="sm" data-pocket="lang-es" className="mini" aria-pressed={lang.code === "es"} onClick={() => setLang("es")}>
               español
             </Button>
           </ButtonGroup>
