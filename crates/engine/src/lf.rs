@@ -266,6 +266,11 @@ fn insert_class(o: &Obj) -> Option<&str> {
     (format == "BIFROST" || format == "ODIN").then(|| str_at(plugin.get("class"))).flatten()
 }
 
+/// Whether an effect of the file is a plugin (VST3 or CLAP), not one of Bifrost's own.
+fn insert_plugin(o: &Obj) -> bool {
+    matches!(o.get("plugin").and_then(|p| p.get("format")).and_then(Value::as_str), Some("VST3") | Some("CLAP"))
+}
+
 fn insert_kind(o: &Obj) -> Option<EffectKind> {
     let class = insert_class(o)?;
     EffectKind::ALL.into_iter().find(|k| class_of(*k).0 == class)
@@ -434,7 +439,7 @@ fn sound_read(v: Option<&Value>, recs: &Recordings) -> Option<InstrumentSpec> {
 fn stand_in(kind: TrackKind) -> InstrumentSpec {
     match kind {
         TrackKind::Drums => InstrumentSpec::Drums { kit: DrumKitId::ALL[0] },
-        TrackKind::Melodic => InstrumentSpec::Synth { preset: SynthPreset::ALL[0] },
+        TrackKind::Melodic | TrackKind::Audio => InstrumentSpec::Synth { preset: SynthPreset::ALL[0] },
     }
 }
 
@@ -521,14 +526,21 @@ fn pad_of_lane(o: &Obj) -> Option<i32> {
     DRUMS.iter().find(|(d, _)| *d == drum).map(|(_, p)| *p as i32)
 }
 
-/// The pitch Mjolnir plays a lane's notes at; None for a lane it keeps and does not play.
-fn lane_pitch(o: &Obj, kind: TrackKind) -> Option<u8> {
-    if bool_at(o.get("mute")) {
+/// Whether some lane of a pattern is soloed: then only the soloed ones play.
+fn soloed(lanes: &[Value]) -> bool {
+    lanes.iter().any(|l| bool_at(l.get("solo")))
+}
+
+/// The pitch Mjolnir plays a lane's notes at; None for a lane it keeps and
+/// does not play (muted, or not soloed where another is).
+fn lane_pitch(o: &Obj, kind: TrackKind, soloed: bool) -> Option<u8> {
+    if bool_at(o.get("mute")) || (soloed && !bool_at(o.get("solo"))) {
         return None;
     }
     let pitch = match kind {
         TrackKind::Drums => DRUM_BASE_NOTE as i32 + pad_of_lane(o)?,
         TrackKind::Melodic => f64_at(o.get("pitch"))?.round() as i32,
+        TrackKind::Audio => return None,
     };
     (0..=127).contains(&pitch).then_some(pitch as u8)
 }
@@ -621,8 +633,9 @@ fn pattern_read(o: &Obj, kind: TrackKind, time: Time) -> Pattern {
     let beats = f64_at(o.get("beats")).or_else(|| f64_at(o.get("bars")).map(|b| b * 4.0)).unwrap_or(time.quarters);
     let mut p = Pattern::new(str_at(o.get("name")).unwrap_or(""), (beats / time.quarters).round().max(1.0) as u32);
     p.id = str_at(o.get("id")).unwrap_or("").to_string();
+    let solo = soloed(list(o.get("lanes")));
     for lane in list(o.get("lanes")).iter().filter_map(Value::as_object) {
-        let Some(pitch) = lane_pitch(lane, kind) else { continue };
+        let Some(pitch) = lane_pitch(lane, kind, solo) else { continue };
         p.notes.extend(list(lane.get("notes")).iter().filter_map(Value::as_object).filter_map(|n| note_read(n, pitch, time)));
     }
     p.sort();
@@ -643,7 +656,7 @@ fn lane_new(pitch: u8, kind: TrackKind) -> Obj {
             }
             o.insert("pad".into(), pad.into());
         }
-        TrackKind::Melodic => {
+        TrackKind::Melodic | TrackKind::Audio => {
             o.insert("key".into(), format!("n{pitch}").into());
             o.insert("label".into(), format!("{}{}", NOTE_NAMES[(pitch % 12) as usize], pitch as i32 / 12 - 1).into());
             o.insert("pitch".into(), pitch.into());
@@ -669,8 +682,9 @@ fn pattern_write(o: &mut Obj, p: &Pattern, kind: TrackKind, time: Time, parts: &
         by_pitch.entry(n.pitch).or_default().push(*n);
     }
     let mut lanes: Vec<Value> = list(o.get("lanes")).to_vec();
+    let solo = soloed(&lanes);
     for lane in lanes.iter_mut().filter_map(Value::as_object_mut) {
-        let Some(pitch) = lane_pitch(lane, kind) else { continue };
+        let Some(pitch) = lane_pitch(lane, kind, solo) else { continue };
         let mine = by_pitch.remove(&pitch).unwrap_or_default();
         lane_notes(lane, pitch, &mine, time, ids);
     }
@@ -683,7 +697,7 @@ fn pattern_write(o: &mut Obj, p: &Pattern, kind: TrackKind, time: Time, parts: &
     // a kit lane's level is its pad's (lf squares it, as Mjolnir's parts are)
     if kind == TrackKind::Drums {
         for lane in lanes.iter_mut().filter_map(Value::as_object_mut) {
-            let Some(pitch) = lane_pitch(lane, kind) else { continue };
+            let Some(pitch) = lane_pitch(lane, kind, solo) else { continue };
             let part = parts.get((pitch - DRUM_BASE_NOTE) as usize).copied().unwrap_or(PART_UNITY);
             set(lane, "level", &part, |v| unscale(v, 100.0 / PART_UNITY as f64, PART_UNITY), |x| (*x != PART_UNITY).then(|| scaled(*x, 100.0 / PART_UNITY as f64)));
         }
@@ -758,7 +772,7 @@ pub struct Kept {
     /// A recording's WAV as it came in an older set, written as it was.
     pub wavs: HashMap<SampleId, Vec<u8>>,
     /// Said once, when the file is opened.
-    pub notice: Option<String>,
+    pub notice: Option<Notice>,
 }
 
 /// A project read from a file.
@@ -868,15 +882,22 @@ fn marks_write(m: &Marks) -> Option<Value> {
 }
 
 /// A track of the file as Mjolnir's, with the slot each pattern sits in;
-/// None for one it keeps and does not play (audio, comping takes).
+/// None for one it keeps and does not play (a kind it does not know).
 fn track_read(o: &Obj, id: u32, buses: &Buses, recs: &Recordings, time: Time, foreign: &mut HashSet<String>) -> Option<Track> {
     let kind = match str_at(o.get("kind"))? {
         "drums" => TrackKind::Drums,
         "melodic" => TrackKind::Melodic,
+        "audio" => TrackKind::Audio,
         _ => return None,
     };
     let instrument = sound_read(o.get("sound"), recs).unwrap_or_else(|| stand_in(kind));
     let mut t = Track::new(id, str_at(o.get("name")).unwrap_or(""), kind, instrument);
+    // what it plays Mjolnir has not got: kept, shown, and not heard
+    if o.get("comp").is_some_and(|c| !c.is_null()) {
+        t.silent = Some("takes".into());
+    } else if kind != TrackKind::Audio && plays_plugin(o) {
+        t.silent = Some("plugin".into());
+    }
     t.uid = str_at(o.get("id")).unwrap_or("").to_string();
     t.hue = f64_at(o.get("hue")).map(|h| h as f32);
     t.mute = bool_at(o.get("mute"));
@@ -891,6 +912,10 @@ fn track_read(o: &Obj, id: u32, buses: &Buses, recs: &Recordings, time: Time, fo
     t.humanize = unscale(o.get("humanize"), 100.0, 0.0);
     t.mix_lock = bool_at(o.get("mixLock"));
     t.mix_marks = marks_read(o.get("mixed"));
+    if kind == TrackKind::Audio {
+        // its patterns (Bifrost gives every track one) are kept where they are
+        return Some(t);
+    }
     let patterns = list(o.get("patterns"));
     for (n, p) in patterns.iter().enumerate() {
         let Some(po) = p.as_object() else { continue };
@@ -907,6 +932,12 @@ fn track_read(o: &Obj, id: u32, buses: &Buses, recs: &Recordings, time: Time, fo
         None => parts_from_lanes(patterns, kind),
     };
     Some(t)
+}
+
+/// Whether a track's sound is a plugin (or anything but a sound Mjolnir has).
+fn plays_plugin(o: &Obj) -> bool {
+    let engine = o.get("sound").and_then(|s| s.get("engine")).and_then(Value::as_str);
+    matches!(engine, Some(e) if e != "mjolnir" && e != "sampler" && e != "valkyria")
 }
 
 /// A kit's pad levels from its lanes' (Bifrost's): unity when they are all 100.
@@ -974,9 +1005,48 @@ fn finer(p: &mut Obj) {
     p.insert("ticks".into(), TICKS.into());
 }
 
-/// The loops grid a project made elsewhere is opened with: the n-th pattern
-/// of each track in row n (Bifrost makes no grid).
-fn grid_of(tracks: &[Track]) -> Vec<Scene> {
+/// The loops grid a project made elsewhere is opened with (Bifrost makes
+/// none): a row per section where the song has markers, holding for each
+/// track the loop its first clip in that section plays; otherwise the n-th
+/// pattern of each track in row n.
+fn grid_of(p: &Obj, tracks: &[Track]) -> Vec<Scene> {
+    let time = time_of(p);
+    let mut marks: Vec<(f64, String)> = list(p.get("markers"))
+        .iter()
+        .filter_map(|m| Some((f64_at(m.get("beat"))?.max(0.0), str_at(m.get("name")).unwrap_or("").to_string())))
+        .collect();
+    marks.sort_by(|a, b| a.0.total_cmp(&b.0));
+    marks.dedup_by(|a, b| a.0 == b.0);
+    if !marks.is_empty() {
+        if marks[0].0 > 0.0 {
+            marks.insert(0, (0.0, "start".into()));
+        }
+        marks.truncate(SLOTS_PER_TRACK);
+        let clips: Vec<SongClip> = list(p.get("clips")).iter().filter_map(Value::as_object).filter_map(|c| clip_read(c, tracks, time)).filter(|c| !c.muted).collect();
+        let bar = (time.quarters * PPQ as f64).round() as u32;
+        let rows: Vec<Scene> = marks
+            .iter()
+            .enumerate()
+            .map(|(i, (from, name))| {
+                let (a, b) = (from * PPQ as f64, marks.get(i + 1).map_or(f64::INFINITY, |m| m.0 * PPQ as f64));
+                let slots = tracks
+                    .iter()
+                    .map(|t| {
+                        let mut mine: Vec<&SongClip> = clips.iter().filter(|c| c.track == t.id).filter(|c| {
+                            let (s, e, _) = c.ticks(bar);
+                            (s as f64) < b && (e as f64) > a
+                        }).collect();
+                        mine.sort_by_key(|c| c.ticks(bar).0);
+                        mine.first().map(|c| c.slot)
+                    })
+                    .collect();
+                Scene { name: name.clone(), slots }
+            })
+            .collect();
+        if rows.iter().any(|r| r.slots.iter().any(Option::is_some)) {
+            return rows;
+        }
+    }
     let rows = tracks.iter().filter_map(|t| t.slots.iter().rposition(Option::is_some)).max().map_or(1, |r| r + 1);
     (0..rows)
         .map(|r| Scene { name: ((b'A' + (r % 26) as u8) as char).to_string(), slots: vec![Some(r); tracks.len()] })
@@ -985,7 +1055,7 @@ fn grid_of(tracks: &[Track]) -> Vec<Scene> {
 
 fn scenes_read(p: &Obj, tracks: &[Track]) -> Vec<Scene> {
     let Some(rows) = p.get("scenes").and_then(Value::as_array) else {
-        return grid_of(tracks);
+        return grid_of(p, tracks);
     };
     rows.iter()
         .filter_map(Value::as_object)
@@ -1009,7 +1079,8 @@ fn scenes_read(p: &Obj, tracks: &[Track]) -> Vec<Scene> {
 }
 
 /// A clip of the file as Mjolnir's song clip; None for one it keeps and does
-/// not play (a recording, or on a track or pattern it keeps).
+/// not play here (a recording, or on a track or pattern it keeps). One off the
+/// bar grid, or starting partway into its loop, keeps its place in ticks.
 fn clip_read(c: &Obj, tracks: &[Track], time: Time) -> Option<SongClip> {
     if c.contains_key("audio") {
         return None;
@@ -1019,10 +1090,78 @@ fn clip_read(c: &Obj, tracks: &[Track], time: Time) -> Option<SongClip> {
         Some(pid) => t.slots.iter().position(|p| p.as_ref().is_some_and(|p| p.id == pid))?,
         None => f64_at(c.get("slot"))? as usize,
     };
-    let start = (f64_at(c.get("start"))? / time.quarters).round().max(0.0) as u32;
-    let bars = (f64_at(c.get("length"))? / time.quarters).round().max(1.0) as u32;
-    Some(SongClip { track: t.id, slot, start, bars })
+    let (start, length) = (f64_at(c.get("start"))?.max(0.0), f64_at(c.get("length"))?.max(0.0));
+    let offset = f64_at(c.get("offset")).unwrap_or(0.0).max(0.0);
+    let ticks = |beats: f64| (beats * PPQ as f64).round() as u32;
+    let bar = (time.quarters * PPQ as f64).round().max(1.0) as u32;
+    let (s, l, o) = (ticks(start), ticks(length).max(1), ticks(offset));
+    let muted = bool_at(c.get("muted"));
+    if s % bar == 0 && l % bar == 0 && o == 0 {
+        return Some(SongClip { track: t.id, slot, start: s / bar, bars: (l / bar).max(1), fine: None, muted });
+    }
+    // the bars it touches, for the grid
+    let first = s / bar;
+    let last = (s + l).div_ceil(bar).max(first + 1);
+    Some(SongClip { track: t.id, slot, start: first, bars: last - first, fine: Some(Fine { start: s, length: l, offset: o }), muted })
 }
+
+/// Why a recording's clip is kept and not played: sped, stretched, shifted or reversed.
+fn shaped(c: &Obj) -> bool {
+    let not = |k: &str, plain: f64| f64_at(c.get(k)).is_some_and(|v| (v - plain).abs() > 1e-9);
+    not("speed", 1.0) || not("stretch", 1.0) || not("semitones", 0.0) || bool_at(c.get("reverse"))
+}
+
+/// A recording's clip of the file (on an audio track Mjolnir reads).
+fn audio_read(c: &Obj, tracks: &[Track], recordings: Option<&Obj>) -> Option<AudioClip> {
+    let audio = str_at(c.get("audio"))?.to_string();
+    let t = tracks.iter().find(|t| Some(t.uid.as_str()) == str_at(c.get("trackId")))?;
+    let name = recordings.and_then(|r| r.get(&audio)).and_then(|r| str_at(r.get("name"))).unwrap_or(&audio).to_string();
+    Some(AudioClip {
+        id: str_at(c.get("id")).unwrap_or("").to_string(),
+        track: t.id,
+        name,
+        start: f64_at(c.get("start"))?.max(0.0),
+        length: f64_at(c.get("length"))?.max(0.0),
+        offset: f64_at(c.get("offset")).unwrap_or(0.0).max(0.0),
+        gain: (f64_at(c.get("gain")).unwrap_or(100.0).clamp(0.0, 400.0) / 100.0) as f32,
+        fade_in: f64_at(c.get("fadeIn")).unwrap_or(0.0).max(0.0),
+        fade_out: f64_at(c.get("fadeOut")).unwrap_or(0.0).max(0.0),
+        muted: bool_at(c.get("muted")),
+        silent: shaped(c).then(|| "stretched".to_string()),
+        pcm: Held(None),
+        peaks: Vec::new(),
+        audio,
+    })
+}
+
+/// The song's automation of what Mjolnir plays: a track's level, pan, tone,
+/// drive and echo, and the master's level (`trackId` "master").
+fn moving_read(p: &Obj, tracks: &[Track]) -> Vec<Moving> {
+    list(p.get("automation"))
+        .iter()
+        .filter_map(|m| {
+            let param = str_at(m.get("param"))?;
+            let on = str_at(m.get("trackId")).unwrap_or("");
+            let track = if on == "master" {
+                if param != "level" {
+                    return None;
+                }
+                None
+            } else {
+                if !MOVED.contains(&param) {
+                    return None;
+                }
+                Some(tracks.iter().find(|t| t.uid == on)?.id)
+            };
+            let mut points: Vec<(f64, f64)> = list(m.get("points")).iter().filter_map(|pt| Some((f64_at(pt.get("beat"))?, f64_at(pt.get("value"))?))).filter(|(b, v)| b.is_finite() && v.is_finite()).collect();
+            points.sort_by(|a, b| a.0.total_cmp(&b.0));
+            (!points.is_empty()).then(|| Moving { track, param: param.to_string(), points })
+        })
+        .collect()
+}
+
+/// The song automation Mjolnir plays on a track.
+pub const MOVED: [&str; 5] = ["level", "pan", "tone", "drive", "echo"];
 
 /// The project in a `project.json` (its JSON tree), the recordings it plays
 /// given; the tree is brought to 48 ticks first.
@@ -1045,11 +1184,15 @@ pub fn project_read(tree: &mut Value, recs: &Recordings) -> Result<(Project, Has
         .map(|t| str_at(t.get("id")).and_then(|id| id.strip_prefix('t')).and_then(|n| n.parse::<u32>().ok()).filter(|n| *n > 0))
         .collect();
     let mut tracks: Vec<Track> = Vec::new();
+    let mut unplayed: Vec<Unplayed> = Vec::new();
     for (i, t) in list(p.get("tracks")).iter().enumerate() {
         let tid = str_at(t.get("id")).unwrap_or("").to_string();
         let Some(o) = t.as_object() else { continue };
         if tracks.len() >= MAX_TRACKS || tid.is_empty() {
             foreign.insert(format!("t:{tid}"));
+            if tracks.len() >= MAX_TRACKS {
+                unplayed.push(Unplayed { name: str_at(o.get("name")).unwrap_or("").to_string(), hue: f64_at(o.get("hue")).map(|h| h as f32), why: "tracks".into() });
+            }
             continue;
         }
         let id = match wanted[i] {
@@ -1078,13 +1221,25 @@ pub fn project_read(tree: &mut Value, recs: &Recordings) -> Result<(Project, Has
     };
     lofi_read(p, &mut master);
     let scenes = scenes_read(p, &tracks);
+    let region = p.get("loop").and_then(Value::as_object).and_then(|l| Some((f64_at(l.get("start"))?.max(0.0), f64_at(l.get("end"))?))).filter(|(a, b)| b > a);
+    let recordings = p.get("recordings").and_then(Value::as_object);
     let mut song = Song {
         clips: list(p.get("clips")).iter().filter_map(Value::as_object).filter_map(|c| clip_read(c, &tracks, time)).collect(),
         looping: p.get("loop").and_then(Value::as_object).is_some_and(|l| !bool_at(l.get("off"))),
         fade_in: f64_at(p.get("fadeIn")).map_or(0, |b| b.max(0.0) as u32),
         fade_out: f64_at(p.get("fadeOut")).map_or(0, |b| b.max(0.0) as u32),
+        region,
+        audio: list(p.get("clips")).iter().filter_map(Value::as_object).filter_map(|c| audio_read(c, &tracks, recordings)).collect(),
+        markers: list(p.get("markers")).iter().filter_map(|m| Some(Marker { beat: f64_at(m.get("beat"))?, name: str_at(m.get("name")).unwrap_or("").to_string() })).collect(),
+        moving: moving_read(p, &tracks),
     };
     song.sort();
+    // a loop over the whole song is the song looping, as Mjolnir writes it
+    let bar = time.quarters * PPQ as f64;
+    let ends = song.clips.iter().map(|c| c.ticks(bar.round() as u32).1 as f64).chain(song.audio.iter().map(|c| (c.start + c.length) * PPQ as f64)).fold(0.0, f64::max);
+    if song.region.is_some_and(|(a, b)| a == 0.0 && b == (ends / bar - 1e-9).ceil().max(1.0)) {
+        song.region = None;
+    }
     let next = tracks.iter().map(|t| t.id).max().unwrap_or(0) + 1;
     let project = Project {
         id: str_at(p.get("id")).unwrap_or("").to_string(),
@@ -1102,6 +1257,7 @@ pub fn project_read(tree: &mut Value, recs: &Recordings) -> Result<(Project, Has
         mix_genre: str_at(p.get("mixGenre")).map(str::to_string),
         mix_marks: marks_read(p.get("mixMarks")),
         mix_compare_db: f64_at(p.get("compareGain")).map(|g| g as f32),
+        unplayed,
     };
     Ok((project, foreign))
 }
@@ -1195,12 +1351,29 @@ fn track_write(o: &mut Obj, t: &Track, buses: &Buses, recs: &Recordings, samples
     o.insert("kind".into(), match t.kind {
         TrackKind::Drums => "drums",
         TrackKind::Melodic => "melodic",
+        TrackKind::Audio => "audio",
     }.into());
     let hue = t.hue.unwrap_or_else(|| old_hue(t.id));
     set(o, "hue", &hue, |v| f64_at(v).map_or(f32::NAN, |h| h as f32), |h| Some(scaled(*h, 1.0)));
     o.insert("mute".into(), t.mute.into());
     o.insert("solo".into(), t.solo.into());
     mix_write(o, t, buses);
+    if t.kind == TrackKind::Audio {
+        // its sound, patterns and comp are Bifrost's: kept as they were
+        let kept_fx: Vec<Value> = list(o.get("effects")).to_vec();
+        let fx = effects_write(&kept_fx, &t.effects, None, ids);
+        if fx.is_empty() {
+            o.remove("effects");
+        } else {
+            o.insert("effects".into(), Value::Array(fx));
+        }
+        set(o, "mixLock", &t.mix_lock, bool_at, |b| b.then(|| Value::Bool(true)));
+        set(o, "mixed", &t.mix_marks, marks_read, marks_write);
+        if !o.contains_key("patterns") {
+            o.insert("patterns".into(), Value::Array(Vec::new()));
+        }
+        return;
+    }
     sound_write(obj_mut(o, "sound"), &t.instrument, t.kind, recs, samples);
     let kept_fx: Vec<Value> = list(o.get("effects")).to_vec();
     let fx = effects_write(&kept_fx, &t.effects, None, ids);
@@ -1497,10 +1670,12 @@ pub fn project_write(project: &Project, kept: &Kept, samples: &HashMap<SampleId,
         let tid = str_at(c.get("trackId")).unwrap_or("");
         kept.foreign.contains(&format!("t:{tid}")) || kept.foreign.contains(&format!("p:{}", str_at(c.get("pattern")).unwrap_or("")))
     };
+    // a recording's clip stays while its track does (Mjolnir does not edit them)
+    let on_audio = |c: &Value| c.get("audio").is_some() && project.tracks.iter().any(|t| Some(t.uid.as_str()) == str_at(c.get("trackId")));
     let mut clips: Vec<Value> = kept_clips
         .iter()
         .enumerate()
-        .filter(|(k, c)| used[*k] || c.get("audio").is_some() || gone_track(c))
+        .filter(|(k, c)| used[*k] || on_audio(c) || gone_track(c))
         .map(|(_, c)| c.clone())
         .collect();
     for c in new {
@@ -1508,8 +1683,16 @@ pub fn project_write(project: &Project, kept: &Kept, samples: &HashMap<SampleId,
         let mut o = Obj::new();
         o.insert("id".into(), ids.make("c").into());
         o.insert("trackId".into(), t.uid.clone().into());
-        o.insert("start".into(), num(c.start as f64 * time.quarters));
-        o.insert("length".into(), num(c.bars as f64 * time.quarters));
+        let bar = (time.quarters * PPQ as f64).round() as u32;
+        let (from, to, offset) = c.ticks(bar);
+        o.insert("start".into(), num(from as f64 / PPQ as f64));
+        o.insert("length".into(), num((to - from) as f64 / PPQ as f64));
+        if offset > 0 {
+            o.insert("offset".into(), num(offset as f64 / PPQ as f64));
+        }
+        if c.muted {
+            o.insert("muted".into(), true.into());
+        }
         match t.slots.get(c.slot).and_then(Option::as_ref) {
             Some(pat) => o.insert("pattern".into(), pat.id.clone().into()),
             None => o.insert("slot".into(), c.slot.into()),
@@ -1769,8 +1952,74 @@ pub fn write(project: &Project, samples: &HashMap<SampleId, Arc<SampleData>>, ke
     bytes
 }
 
-/// Open a project file's bytes.
+/// Seconds of recordings on audio tracks a desktop plays (a phone, `PHONE`):
+/// past them the longest are left silent and named in the notice.
+pub const DESKTOP: f64 = 30.0 * 60.0;
+pub const PHONE: f64 = 10.0 * 60.0;
+
+/// Open a project file's bytes (as a desktop does).
 pub fn read(bytes: Vec<u8>) -> Result<Opened, String> {
+    read_with(bytes, DESKTOP)
+}
+
+/// A recording of the file as the project holds it: 16-bit, one channel.
+pub fn pcm_of(wav: &[u8]) -> Option<Pcm16> {
+    let data = crate::sampling::from_wav_bytes(wav).ok()?;
+    Some(Pcm16 { frames: data.frames.iter().map(|x| (x.clamp(-1.0, 1.0) * 32767.0).round() as i16).collect(), rate: data.sample_rate })
+}
+
+/// The recordings the audio clips play, read from the file: each once, the
+/// longest left silent while all of them would pass `limit` seconds.
+fn load_audio(file: &Lf, song: &mut Song, limit: f64, bpm: f64) {
+    let mut held: HashMap<String, Option<Arc<Pcm16>>> = HashMap::new();
+    for c in song.audio.iter().filter(|c| c.silent.is_none()) {
+        held.entry(c.audio.clone()).or_insert_with(|| file.audio(&c.audio).and_then(pcm_of).map(Arc::new));
+    }
+    let mut total: f64 = held.values().flatten().map(|p| p.seconds()).sum();
+    let mut by_length: Vec<(String, f64)> = held.iter().filter_map(|(id, p)| Some((id.clone(), p.as_ref()?.seconds()))).collect();
+    by_length.sort_by(|a, b| b.1.total_cmp(&a.1).then(a.0.cmp(&b.0)));
+    let mut long: HashSet<String> = HashSet::new();
+    for (id, seconds) in by_length {
+        if total <= limit {
+            break;
+        }
+        total -= seconds;
+        long.insert(id);
+    }
+    for c in song.audio.iter_mut().filter(|c| c.silent.is_none()) {
+        if long.contains(&c.audio) {
+            c.silent = Some("long".into());
+            continue;
+        }
+        match held.get(&c.audio).cloned().flatten() {
+            Some(p) => {
+                c.peaks = clip_peaks(&p, c.offset, c.length, bpm);
+                c.pcm = Held(Some(p));
+            }
+            None => c.silent = Some("missing".into()),
+        }
+    }
+}
+
+/// What a clip plays of its recording drawn small: the loudest of each of
+/// 64 stretches from `offset` for `length` beats at `bpm`, 0–1.
+fn clip_peaks(p: &Pcm16, offset: f64, length: f64, bpm: f64) -> Vec<f32> {
+    const N: usize = 64;
+    let per_beat = 60.0 / bpm.max(1.0) * p.rate as f64;
+    let from = (offset * per_beat) as usize;
+    let to = (((offset + length) * per_beat) as usize).min(p.frames.len());
+    (0..N)
+        .map(|i| {
+            let (a, b) = (from + (to.saturating_sub(from)) * i / N, from + (to.saturating_sub(from)) * (i + 1) / N);
+            let peak = p.frames.get(a..b.max(a)).map_or(0, |w| w.iter().map(|x| x.unsigned_abs()).max().unwrap_or(0));
+            (peak as f32 / 32768.0 * 100.0).round() / 100.0
+        })
+        .collect()
+}
+
+/// Open a project file's bytes, playing up to `limit` seconds of recordings
+/// on its audio tracks.
+pub fn read_with(bytes: Vec<u8>, limit: f64) -> Result<Opened, String> {
     let file = Lf::read(bytes)?;
     let text = file.project().ok_or("it is damaged: its project is not text")?;
     let mut tree: Value = serde_json::from_str(text).map_err(|_| "it is damaged: its project is not JSON".to_string())?;
@@ -1811,44 +2060,122 @@ pub fn read(bytes: Vec<u8>) -> Result<Opened, String> {
         }
     }
     project.normalize();
-    let notice = notice_of(&tree, &foreign, file.notice.clone());
+    load_audio(&file, &mut project.song, limit, project.bpm as f64);
+    let notice = notice_of(&tree, &project, file.notice.clone());
     Ok(Opened { project, samples, kept: Kept { file: Some(file), tree: Some(tree), recordings: recs, foreign, wavs: HashMap::new(), notice } })
 }
 
-/// What is said once when a file is opened: a newer format, and what the
-/// song has that Mjolnir keeps and does not play.
-fn notice_of(tree: &Value, foreign: &HashSet<String>, newer: Option<String>) -> Option<String> {
-    let mut things: Vec<String> = Vec::new();
+/// One thing a song has that Mjolnir keeps and does not play: what it is
+/// (`plugin`, `effect`, `takes`, `stretched`, `bus`, `sidechain`,
+/// `automation`, `tracks`, `long`, `missing`) and what it is on (a track's
+/// name, a bus's, a recording's; empty for the song).
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+pub struct Thing {
+    pub what: String,
+    pub on: String,
+}
+
+/// What is said once when a file is opened: a newer format, and each thing
+/// the song has that is kept and not played, a line each.
+#[derive(Debug, Clone, Default, PartialEq, serde::Serialize)]
+pub struct Notice {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub newer: Option<String>,
+    pub things: Vec<Thing>,
+}
+
+impl Notice {
+    /// The notice in English, a line each (as the interface shows it).
+    pub fn text(&self) -> String {
+        let mut lines: Vec<String> = self.newer.iter().cloned().collect();
+        let n = self.things.len();
+        if n > 0 {
+            lines.push(format!("this song has {n} {} mjolnir can't play:", if n == 1 { "thing" } else { "things" }));
+            for t in &self.things {
+                let on = |what: &str| if t.on.is_empty() { format!("{what} on the song") } else { format!("{what} on {}", t.on) };
+                lines.push(match t.what.as_str() {
+                    "plugin" => on("a plugin"),
+                    "effect" => on("an effect"),
+                    "takes" => on("takes"),
+                    "stretched" => on("a stretched recording"),
+                    "bus" => format!("a bus: {}", t.on),
+                    "sidechain" => on("a sidechain"),
+                    "automation" => on("automation"),
+                    "tracks" => format!("{}: more than {MAX_TRACKS} tracks", t.on),
+                    "long" => format!("{}: more recordings than this device plays", t.on),
+                    "missing" => format!("{}: its recording is not in the file", t.on),
+                    other => format!("{other}: {}", t.on),
+                });
+            }
+            lines.push("they are still in the file → open it in Bifrost to hear them".into());
+        }
+        lines.join("\n")
+    }
+}
+
+/// What the song has that Mjolnir keeps and does not play, read from the
+/// file and from what reading it made (`project`: silent tracks and clips,
+/// tracks past the sixteen).
+fn notice_of(tree: &Value, project: &Project, newer: Option<String>) -> Option<Notice> {
+    let mut things: Vec<Thing> = Vec::new();
+    let mut say = |what: &str, on: &str| {
+        let t = Thing { what: what.into(), on: on.into() };
+        if !things.contains(&t) {
+            things.push(t);
+        }
+    };
+    let name_of = |id: &str| list(tree.get("tracks")).iter().find(|t| str_at(t.get("id")) == Some(id)).and_then(|t| str_at(t.get("name"))).unwrap_or(id).to_string();
     for t in list(tree.get("tracks")) {
         let name = str_at(t.get("name")).unwrap_or("a track");
         let id = str_at(t.get("id")).unwrap_or("");
-        if foreign.contains(&format!("t:{id}")) {
-            things.push(match str_at(t.get("kind")) {
-                Some("audio") => format!("recordings on {name}"),
-                _ => format!("{name} (more than {MAX_TRACKS} tracks)"),
-            });
-        } else if t.get("comp").is_some_and(|c| !c.is_null()) {
-            things.push(format!("takes on {name}"));
+        if project.unplayed.iter().any(|u| u.name == name) && !project.tracks.iter().any(|x| x.uid == id) {
+            say("tracks", name);
+            continue;
         }
-        if t.get("sound").and_then(|s| s.get("engine")).and_then(Value::as_str) == Some("vst3") {
-            things.push(format!("a plugin on {name}"));
+        if t.get("comp").is_some_and(|c| !c.is_null()) {
+            say("takes", name);
         }
-        for e in list(t.get("effects")) {
-            if e.as_object().is_some_and(|o| insert_kind(o).is_none()) {
-                things.push(format!("an effect on {name}"));
+        if t.as_object().is_some_and(|o| str_at(o.get("kind")) != Some("audio") && plays_plugin(o)) {
+            say("plugin", name);
+        }
+        for e in list(t.get("effects")).iter().filter_map(Value::as_object) {
+            if insert_kind(e).is_none() {
+                say(if insert_plugin(e) { "plugin" } else { "effect" }, name);
+            }
+            if str_at(e.get("sidechain")).is_some_and(|s| !s.is_empty()) {
+                say("sidechain", name);
             }
         }
     }
-    if list(tree.get("buses")).iter().filter_map(Value::as_object).any(|b| !bus_is(b, "room", "reverb") && !bus_is(b, "echo", "draupnir")) {
-        things.push("a bus".into());
+    for e in list(tree.get("effects")).iter().filter_map(Value::as_object) {
+        if insert_kind(e).is_none() && !is_lofi(&Value::Object(e.clone())) {
+            say(if insert_plugin(e) { "plugin" } else { "effect" }, "");
+        }
     }
-    things.dedup();
-    let mut said: Vec<String> = newer.into_iter().collect();
-    if !things.is_empty() {
-        let n = things.len();
-        said.push(format!("this song has {n} {} Mjolnir can't play: {}. They are still in the file → open it in Bifrost to hear them", if n == 1 { "thing" } else { "things" }, things.join(", ")));
+    for b in list(tree.get("buses")).iter().filter_map(Value::as_object) {
+        if !bus_is(b, "room", "reverb") && !bus_is(b, "echo", "draupnir") {
+            say("bus", str_at(b.get("name")).or_else(|| str_at(b.get("id"))).unwrap_or(""));
+        }
     }
-    (!said.is_empty()).then(|| said.join(". "))
+    for c in &project.song.audio {
+        let on = project.tracks.iter().find(|t| t.id == c.track).map_or("", |t| t.name.as_str());
+        match c.silent.as_deref() {
+            Some("stretched") => say("stretched", on),
+            Some("long") => say("long", &c.name),
+            Some("missing") => say("missing", &c.name),
+            _ => {}
+        }
+    }
+    for m in list(tree.get("automation")) {
+        let param = str_at(m.get("param")).unwrap_or("");
+        let on = str_at(m.get("trackId")).unwrap_or("");
+        let played = if on == "master" { param == "level" } else { MOVED.contains(&param) };
+        if !played && !list(m.get("points")).is_empty() {
+            say("automation", &if on == "master" { String::new() } else { name_of(on) });
+        }
+    }
+    let notice = Notice { newer, things };
+    (notice.newer.is_some() || !notice.things.is_empty()).then_some(notice)
 }
 
 /// An older set (`.mjolnir`, `.yggdrasil`, `.tinydaw`, `.json`: the project
@@ -1884,8 +2211,13 @@ pub fn migrate_old(project: &mut Project) {
 
 /// Open either: a project file (a zip) or an older set's text.
 pub fn open(bytes: Vec<u8>) -> Result<Opened, String> {
+    open_with(bytes, DESKTOP)
+}
+
+/// The same, playing up to `limit` seconds of recordings on audio tracks.
+pub fn open_with(bytes: Vec<u8>, limit: f64) -> Result<Opened, String> {
     if mjolnir_lf::is_lf(&bytes) {
-        read(bytes)
+        read_with(bytes, limit)
     } else {
         let text = String::from_utf8(bytes).map_err(|_| "it is neither a project file nor a set".to_string())?;
         read_old(&text)

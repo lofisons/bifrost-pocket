@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { tx } from "../lib/i18n";
 // The export sheet: what to bounce, and into which files.
-import { app, exportAudio, type ExportChoice } from "../lib/app";
+import { app, exportAudio, hasSong, type ExportChoice } from "../lib/app";
 import Sheet from "./kit/Sheet";
 import Setting from "./kit/Setting";
 import "./Export.css";
@@ -9,12 +9,12 @@ import { Choice, DialogHeader, DialogTitle, Radio, RadioGroup } from "./lofisoun
 import { Button } from "./kit/Button";
 
 export default function Export() {
-  const hasSong = (app.project?.song.clips.length ?? 0) > 0;
+  const filled = hasSong(app.project);
   const [choice, setChoice] = useState<ExportChoice>({ scope: "song", mix: true, stems: false, midi: false });
   const change = (c: Partial<ExportChoice>) => setChoice((o) => ({ ...o, ...c }));
   useEffect(() => {
-    if (!hasSong) setChoice((o) => (o.scope === "row" ? o : { ...o, scope: "row" }));
-  }, [hasSong]);
+    if (!filled) setChoice((o) => (o.scope === "row" ? o : { ...o, scope: "row" }));
+  }, [filled]);
   const row = (app.project?.scenes[app.section]?.name ?? "").toLowerCase();
 
   return (
@@ -27,7 +27,7 @@ export default function Export() {
           <span className="label">{tx("what")}</span>
           <RadioGroup className="choices" aria-label={tx("what")} value={choice.scope} onValueChange={(scope) => scope && change({ scope: scope as typeof choice.scope })}>
             <Choice>
-              <Radio data-mjolnir="export-song" value="song" disabled={!hasSong} />
+              <Radio data-mjolnir="export-song" value="song" disabled={!filled} />
               <span>{tx("the timeline")}</span>
             </Choice>
             <Choice>

@@ -524,7 +524,7 @@ const FIRST: f32 = 0.4;
 
 impl Mixing {
     pub fn new(project: &Project, samples: &HashMap<SampleId, Arc<SampleData>>, sr: u32, genre: Genre) -> Result<Mixing, String> {
-        if project.tracks.is_empty() || project.song.length_bars() == 0 {
+        if project.tracks.is_empty() || project.song_ticks() <= 0.0 {
             return Err("nothing to mix → put loops on the song first".into());
         }
         let ranges = sample_ranges(mjolnir_engine::export::song_frames(project, sr, 0.5), sr as f32);

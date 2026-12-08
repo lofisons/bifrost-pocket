@@ -1,7 +1,7 @@
 // What the screen knows: the project as the engine last answered it, the
 // transport, and what the person has selected.
 
-import type { Action, Info, InstrumentSpec, Measure, PadInfo, Pattern, Project, SampleMode, Status, Track } from "./api";
+import type { Action, Info, InstrumentSpec, Measure, Notice, PadInfo, Pattern, Project, SampleMode, Status, Track } from "./api";
 import type { Style } from "./styles.ts";
 import { loopNamed } from "./loops/index.ts";
 import { place } from "./loops/place.ts";
@@ -38,6 +38,8 @@ export const app = reactive({
   pads: [] as PadInfo[],
   /** The last thing that went wrong, for the status line. */
   note: "",
+  /** What the project just opened keeps and does not play: said once, on a sheet. */
+  notice: null as Notice | null,
   /** What was just done that the screen does not show (an undo): said for a moment. */
   said: "",
   /** How a melodic track is played on screen. */
@@ -230,7 +232,7 @@ export async function start(): Promise<void> {
         safe(() => localStorage.removeItem(RECOVERY));
       }
     }
-    if (saved) project = await engine.call<Project>({ type: "open_project", lf: library.toBase64(saved) }).catch(() => undefined);
+    if (saved) project = await engine.call<Project>({ type: "open_project", lf: library.toBase64(saved), minutes: minutes() }).catch(() => undefined);
     if (!project) {
       app.set = library.newId();
       // the very first time, the first thing heard is a finished piece
@@ -240,7 +242,7 @@ export async function start(): Promise<void> {
             .then((r) => (r.ok ? r.arrayBuffer() : null))
             .catch(() => null)
         : null;
-      if (demo) project = await engine.call<Project>({ type: "open_project", lf: library.toBase64(new Uint8Array(demo)) }).catch(() => undefined);
+      if (demo) project = await engine.call<Project>({ type: "open_project", lf: library.toBase64(new Uint8Array(demo)), minutes: minutes() }).catch(() => undefined);
       app.welcome = first && !safe(() => localStorage.getItem("mjolnir.welcomed"));
       project ??= await engine.call<Project>({ type: "get_project" });
       unsaved = true;
@@ -298,7 +300,10 @@ export async function refreshSets(): Promise<void> {
 /** What the engine is given to open: a project file's bytes, or an older set's text. */
 type Opening = Uint8Array | string;
 const opening = (file: Opening): Action =>
-  typeof file === "string" ? { type: "open_project", json: file } : { type: "open_project", lf: library.toBase64(file) };
+  typeof file === "string" ? { type: "open_project", json: file } : { type: "open_project", lf: library.toBase64(file), minutes: minutes() };
+
+/** How many minutes of recordings this device plays: ten on a phone, thirty elsewhere. */
+const minutes = () => (safe(() => matchMedia("(pointer: coarse)").matches) ? 10 : 30);
 
 /** The clock, as a project file says when it was written. */
 const now = () => new Date().toISOString();
@@ -316,7 +321,7 @@ async function show(file: Opening | null, id: string): Promise<void> {
   if (file) {
     const opened = await act<Project>(opening(file));
     if (!opened) return;
-    if (opened.notice) app.note = opened.notice;
+    app.notice = opened.notice && (opened.notice.newer || opened.notice.things.length) ? opened.notice : null;
   } else await act({ type: "new_project" });
   app.set = id;
   safe(() => localStorage.setItem(CURRENT, id));
@@ -742,7 +747,7 @@ export async function togglePlay(): Promise<void> {
     await act({ type: "stop" });
     return;
   }
-  const song = app.face === "song" && !app.open && (app.project?.song.clips.length ?? 0) > 0;
+  const song = app.face === "song" && !app.open && hasSong(app.project);
   await act({ type: "set_song_mode", on: song });
   if (!song) await act({ type: "launch_scene", scene: app.section });
   await act({ type: "play" });
@@ -804,7 +809,7 @@ export interface ExportChoice {
 export async function exportAudio(choice: ExportChoice): Promise<void> {
   const p = app.project;
   if (!p) return;
-  if (choice.scope === "song" && !p.song.clips.length) {
+  if (choice.scope === "song" && !hasSong(p)) {
     app.note = "the timeline is empty → place loops on it first, or export the row";
     return;
   }
@@ -867,3 +872,6 @@ export async function pasteLoop(): Promise<void> {
 }
 
 export { engine };
+
+/** The timeline has something on it: loops, or recordings from Bifrost. */
+export const hasSong = (p: Project | null | undefined): boolean => !!p && (p.song.clips.length > 0 || (p.song.audio?.length ?? 0) > 0);

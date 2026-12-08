@@ -6,13 +6,16 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use crate::controller::track_runtime;
-use crate::engine::{ClipSpan, Command, Engine, SongRuntime};
+use crate::engine::{AudioSpan, ClipSpan, Command, Engine, Moved, Moves, SongRuntime};
 use crate::instruments::SampleData;
-use crate::model::{Project, SampleId, TrackKind, PPQ};
+use crate::model::{MacroParam, Project, SampleId, TrackKind, PPQ};
 
 /// The song timeline in engine form (looping off: exports play once).
+/// Muted clips, silent recordings and the clips of a silent track are left out.
 pub fn song_runtime(project: &Project) -> SongRuntime {
-    let bar = project.bar_ticks() as f64;
+    let bar = project.bar_ticks();
+    let beat = PPQ as f64;
+    let heard = |id: u32| project.tracks.iter().find(|t| t.id == id).is_some_and(|t| t.silent.is_none());
     let lanes = project
         .tracks
         .iter()
@@ -21,21 +24,75 @@ pub fn song_runtime(project: &Project) -> SongRuntime {
                 .song
                 .clips
                 .iter()
-                .filter(|c| c.track == t.id && t.slots.get(c.slot).is_some_and(|p| p.is_some()))
-                .map(|c| ClipSpan {
-                    start: c.start as f64 * bar,
-                    end: c.end() as f64 * bar,
-                    slot: c.slot,
+                .filter(|c| c.track == t.id && !c.muted && heard(t.id) && t.slots.get(c.slot).is_some_and(|p| p.is_some()))
+                .map(|c| {
+                    let (start, end, offset) = c.ticks(bar);
+                    ClipSpan { start: start as f64, end: end as f64, slot: c.slot, origin: start as f64 - offset as f64 }
                 })
                 .collect();
             lane.sort_by(|a, b| a.start.total_cmp(&b.start));
             lane
         })
         .collect();
+    let audio = project
+        .tracks
+        .iter()
+        .map(|t| {
+            let mut lane: Vec<AudioSpan> = project
+                .song
+                .audio
+                .iter()
+                .filter(|c| c.track == t.id && !c.muted && c.silent.is_none() && heard(t.id) && c.length > 0.0)
+                .filter_map(|c| {
+                    Some(AudioSpan {
+                        start: c.start * beat,
+                        end: (c.start + c.length) * beat,
+                        offset: c.offset * beat,
+                        gain: c.gain,
+                        rise: c.fade_in * beat,
+                        fall: c.fade_out * beat,
+                        pcm: c.pcm.0.clone()?,
+                    })
+                })
+                .collect();
+            lane.sort_by(|a, b| a.start.total_cmp(&b.start));
+            lane
+        })
+        .collect();
+    let points = |m: &crate::model::Moving, f: &dyn Fn(f64) -> f32| m.points.iter().map(|(b, v)| (b * beat, f(*v))).collect::<Vec<_>>();
+    let moves = project
+        .tracks
+        .iter()
+        .map(|t| {
+            project
+                .song
+                .moving
+                .iter()
+                .filter(|m| m.track == Some(t.id))
+                .filter_map(|m| {
+                    let (what, f): (Moved, &dyn Fn(f64) -> f32) = match m.param.as_str() {
+                        "level" => (Moved::Macro(MacroParam::Volume), &|v| crate::lf::volume_of(v)),
+                        "tone" => (Moved::Macro(MacroParam::Cutoff), &|v| crate::lf::cutoff_of(v)),
+                        "drive" => (Moved::Macro(MacroParam::Drive), &|v| (v / 100.0).clamp(0.0, 1.0) as f32),
+                        "echo" => (Moved::Macro(MacroParam::Delay), &|v| (v / 100.0).clamp(0.0, 1.0) as f32),
+                        "pan" => (Moved::Pan, &|v| ((v - 50.0) / 50.0).clamp(-1.0, 1.0) as f32),
+                        _ => return None,
+                    };
+                    Some(Moves { what, points: points(m, f) })
+                })
+                .collect()
+        })
+        .collect();
+    let master = project.song.moving.iter().find(|m| m.track.is_none() && m.param == "level").map_or_else(Vec::new, |m| points(m, &|v| crate::lf::master_volume_of(v)));
+    let bar = bar as f64;
     SongRuntime {
         lanes,
-        length: project.song.length_bars() as f64 * bar,
+        audio,
+        moves,
+        master,
+        length: project.song_ticks(),
         looping: false,
+        region: project.song.region.map(|(a, b)| (a * bar, b * bar)),
         fade_in: project.song.fade_in as f64 * bar,
         fade_out: project.song.fade_out as f64 * bar,
     }
@@ -202,7 +259,7 @@ pub struct Bounce {
 pub fn song_frames(project: &Project, sample_rate: u32, tail_seconds: f32) -> usize {
     let sr = sample_rate as f64;
     let samples_per_tick = sr * 60.0 / (project.bpm as f64 * PPQ as f64);
-    let song_ticks = project.song.length_bars() as f64 * project.bar_ticks() as f64;
+    let song_ticks = project.song_ticks();
     (song_ticks * samples_per_tick).round() as usize + (tail_seconds as f64 * sr) as usize
 }
 
@@ -294,8 +351,8 @@ impl Bounce {
                 },
             );
             let (mute, solo_flag) = match solo {
-                Some(s) => (s != i, false),
-                None => (t.mute, t.solo),
+                Some(s) => (s != i || t.silent.is_some(), false),
+                None => (t.mute || t.silent.is_some(), t.solo),
             };
             send(
                 &mut engine,
@@ -588,7 +645,7 @@ pub fn export_beat(
     options: ExportOptions,
 ) -> Result<ExportReport, String> {
     let bars = project.song.length_bars();
-    if bars == 0 {
+    if project.song_ticks() <= 0.0 {
         return Err("the song is empty: build your beat on the timeline first".into());
     }
     let ext = options.format.ext();
@@ -731,12 +788,14 @@ mod tests {
             slot: 1,
             start: 0,
             bars: 1,
+            ..Default::default()
         });
         p.song.insert(SongClip {
             track: drums,
             slot: 1,
             start: 2,
             bars: 1,
+            ..Default::default()
         });
         let audio = render(&p, &HashMap::new(), 48000, None, 0.0);
         let bar = 96000usize;
@@ -785,7 +844,7 @@ mod tests {
         }
         p.tracks[t].slots[0] = Some(pat);
         let id = p.tracks[t].id;
-        p.song.insert(SongClip { track: id, slot: 0, start: 0, bars: 8 });
+        p.song.insert(SongClip { track: id, slot: 0, start: 0, bars: 8, ..Default::default() });
         p
     }
 

@@ -224,7 +224,8 @@ pub fn track_runtime(
     let mut rt = TrackRuntime::new(
         instrument,
         track.macros,
-        track.mute,
+        // a track that plays what Mjolnir has not got is kept and not heard
+        track.mute || track.silent.is_some(),
         track.slots.clone(),
         sr,
     );
@@ -627,7 +628,7 @@ impl Controller {
 
     fn sync_mix(&mut self, track: usize) {
         let t = &self.project.tracks[track];
-        let (mute, solo, pan) = (t.mute, t.solo, t.pan);
+        let (mute, solo, pan) = (t.mute || t.silent.is_some(), t.solo, t.pan);
         self.send(Command::SetMix {
             track,
             mute,
@@ -1559,6 +1560,7 @@ impl Controller {
             slot,
             start,
             bars,
+            ..Default::default()
         });
         self.sync_song();
         Ok(i)
@@ -1584,6 +1586,9 @@ impl Controller {
             }
             clip.track = id;
         }
+        // moved, it goes back on the bar grid (still starting partway into its loop)
+        let bar = self.project.bar_ticks();
+        clip.fine = clip.fine.filter(|f| f.offset > 0).map(|f| crate::model::Fine { start: start * bar, length: bars * bar, offset: f.offset });
         clip.start = start;
         clip.bars = bars;
         let i = self.project.song.insert(clip);
@@ -1632,6 +1637,7 @@ impl Controller {
                 slot,
                 start,
                 bars,
+                ..Default::default()
             });
         }
         self.sync_song();
@@ -2012,8 +2018,14 @@ impl Controller {
 
     /// Open a project file, or an older set's text: what it says once when
     /// opened (a newer format, things it has that are not played) comes back.
-    pub fn open_bytes(&mut self, bytes: Vec<u8>) -> Result<Option<String>, String> {
-        let crate::lf::Opened { project, samples, mut kept } = crate::lf::open(bytes)?;
+    pub fn open_bytes(&mut self, bytes: Vec<u8>) -> Result<Option<crate::lf::Notice>, String> {
+        self.open_bytes_with(bytes, crate::lf::DESKTOP)
+    }
+
+    /// The same, playing up to `limit` seconds of recordings on audio tracks
+    /// (`lf::PHONE` on a phone).
+    pub fn open_bytes_with(&mut self, bytes: Vec<u8>, limit: f64) -> Result<Option<crate::lf::Notice>, String> {
+        let crate::lf::Opened { project, samples, mut kept } = crate::lf::open_with(bytes, limit)?;
         let notice = kept.notice.take();
         self.load(project, samples);
         self.kept = kept;
@@ -3022,6 +3034,7 @@ mod tests {
             slot: row,
             start: 0,
             bars: 2,
+            ..Default::default()
         });
         let r = c.add_section(None).unwrap();
         assert_eq!(r, row);

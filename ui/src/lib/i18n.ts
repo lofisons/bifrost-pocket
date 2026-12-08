@@ -284,6 +284,11 @@ const ES: Record<string, string> = {
   dark: "oscuro",
   paper: "papel",
   "how to play": "cómo se toca",
+  // what an opened song keeps and does not play
+  "what does not play": "lo que no suena",
+  "an audio track: its recordings play on the timeline": "una pista de audio: sus grabaciones suenan en la línea de tiempo",
+  "an audio lane plays its recordings from Bifrost → place loops on another lane": "una fila de audio toca sus grabaciones de Bifrost → pon los loops en otra fila",
+  "they are still in the file → open it in Bifrost to hear them": "siguen en el archivo → ábrelo en Bifrost para oírlos",
   output: "salida",
   "no controller": "sin controlador",
   "remove for good": "quitar para siempre",

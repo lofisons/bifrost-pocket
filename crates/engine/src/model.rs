@@ -479,6 +479,9 @@ pub fn valid_bars(bars: u32) -> u32 {
 pub enum TrackKind {
     Drums,
     Melodic,
+    /// Recordings placed on the timeline (a track from Bifrost: Mjolnir
+    /// plays its clips and does not make such tracks).
+    Audio,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -530,6 +533,10 @@ pub struct Track {
     /// is theirs.
     #[serde(default, skip_serializing_if = "Marks::is_empty")]
     pub mix_marks: Marks,
+    /// Why the track is kept and not heard (a project from Bifrost): `plugin`
+    /// (it plays a plugin) or `takes` (it plays a comp of takes).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub silent: Option<String>,
 }
 
 /// Values *mix it* wrote, by name.
@@ -581,6 +588,7 @@ impl Track {
             effects: Vec::new(),
             mix_lock: false,
             mix_marks: Marks::new(),
+            silent: None,
         }
     }
 
@@ -612,18 +620,155 @@ pub struct Scene {
 
 /// A loop placed on the song timeline: plays pattern `slot` of the track
 /// with id `track` from bar `start` for `bars` bars (looping the pattern).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
 pub struct SongClip {
     pub track: u32,
     pub slot: usize,
     pub start: u32,
     pub bars: u32,
+    /// Where it really is, for a clip off the bar grid or one that starts
+    /// partway into its loop (from Bifrost); `start` and `bars` are then the
+    /// bars it touches. Moving it puts it back on the grid.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub fine: Option<Fine>,
+    /// Kept on the timeline and not heard.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub muted: bool,
+}
+
+/// A clip's place in ticks (`PPQ` to a quarter note): where it starts, how
+/// long it is, and how far into its loop it starts.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+pub struct Fine {
+    pub start: u32,
+    pub length: u32,
+    #[serde(default)]
+    pub offset: u32,
 }
 
 impl SongClip {
+    pub fn new(track: u32, slot: usize, start: u32, bars: u32) -> Self {
+        SongClip { track, slot, start, bars, fine: None, muted: false }
+    }
+
     pub fn end(&self) -> u32 {
         self.start + self.bars
     }
+
+    /// Where it starts and ends and how far into its loop, in ticks.
+    pub fn ticks(&self, bar: u32) -> (u32, u32, u32) {
+        match self.fine {
+            Some(f) => (f.start, f.start + f.length, f.offset),
+            None => (self.start * bar, self.end() * bar, 0),
+        }
+    }
+}
+
+/// A recording's samples as the project holds them: 16-bit, one channel.
+#[derive(Debug, Default)]
+pub struct Pcm16 {
+    pub frames: Vec<i16>,
+    pub rate: u32,
+}
+
+impl Pcm16 {
+    pub fn seconds(&self) -> f64 {
+        self.frames.len() as f64 / self.rate.max(1) as f64
+    }
+}
+
+/// A recording held by a clip: shared, compared by which one it is.
+#[derive(Clone, Default)]
+pub struct Held(pub Option<std::sync::Arc<Pcm16>>);
+
+impl PartialEq for Held {
+    fn eq(&self, other: &Self) -> bool {
+        match (&self.0, &other.0) {
+            (Some(a), Some(b)) => std::sync::Arc::ptr_eq(a, b),
+            (None, None) => true,
+            _ => false,
+        }
+    }
+}
+
+impl std::fmt::Debug for Held {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match &self.0 {
+            Some(p) => write!(f, "Held({} frames at {})", p.frames.len(), p.rate),
+            None => write!(f, "Held(none)"),
+        }
+    }
+}
+
+/// A recording placed on an audio track (from Bifrost), in beats (quarter
+/// notes) as the file has it.
+#[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
+pub struct AudioClip {
+    /// Its id in the file.
+    pub id: String,
+    /// The session number of its track.
+    pub track: u32,
+    /// The recording's id in the file, and its name.
+    pub audio: String,
+    #[serde(default)]
+    pub name: String,
+    pub start: f64,
+    pub length: f64,
+    /// How far into the recording it starts, in beats.
+    #[serde(default)]
+    pub offset: f64,
+    /// 1 as recorded.
+    #[serde(default = "one")]
+    pub gain: f32,
+    /// Beats it takes to come in and to go out.
+    #[serde(default)]
+    pub fade_in: f64,
+    #[serde(default)]
+    pub fade_out: f64,
+    #[serde(default)]
+    pub muted: bool,
+    /// Why it is kept and not heard: `stretched` (sped, stretched, shifted
+    /// or reversed), `long` (past the recordings this device plays), or
+    /// `missing` (its recording is not in the file).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub silent: Option<String>,
+    /// The recording, when it plays.
+    #[serde(skip)]
+    pub pcm: Held,
+    /// The loudest of each of 64 stretches of what it plays, 0–1 (to draw it).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub peaks: Vec<f32>,
+}
+
+fn one() -> f32 {
+    1.0
+}
+
+/// A named place on the song (from Bifrost), in beats.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Marker {
+    pub beat: f64,
+    pub name: String,
+}
+
+/// A value that moves over the song (Bifrost's song automation), in the
+/// file's own units (0–100) at beats: on a track (its session number) or the
+/// master (none). `param` is `level`, `pan`, `tone`, `drive` or `echo`.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Moving {
+    pub track: Option<u32>,
+    pub param: String,
+    pub points: Vec<(f64, f64)>,
+}
+
+/// A track of the file that Mjolnir keeps and does not play: listed, greyed.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Unplayed {
+    pub name: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub hue: Option<f32>,
+    /// `tracks`: past the sixteen that play.
+    pub why: String,
 }
 
 /// The mini timeline: clips per track lane, bar resolution.
@@ -639,6 +784,19 @@ pub struct Song {
     /// Fade out to silence over the last bars of the song (0 = off).
     #[serde(default)]
     pub fade_out: u32,
+    /// The bars it loops between (from the file: from the first, the second
+    /// excluded); none loops the whole song.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub region: Option<(f64, f64)>,
+    /// Recordings on audio tracks (from Bifrost).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub audio: Vec<AudioClip>,
+    /// Named places, shown on the ruler (from the file; not edited).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub markers: Vec<Marker>,
+    /// Values that move over the song (from the file; not edited).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub moving: Vec<Moving>,
 }
 
 pub const MAX_SONG_BARS: u32 = 512;
@@ -656,9 +814,11 @@ impl Song {
                 out.push(c);
                 continue;
             }
+            // what is left of a clip cut goes on the bar grid
             if c.start < start {
                 out.push(SongClip {
                     bars: start - c.start,
+                    fine: None,
                     ..c
                 });
             }
@@ -666,6 +826,7 @@ impl Song {
                 out.push(SongClip {
                     start: end,
                     bars: c.end() - end,
+                    fine: None,
                     ..c
                 });
             }
@@ -707,6 +868,7 @@ impl Song {
                 slot,
                 start: bar,
                 bars: 1,
+                ..Default::default()
             });
         }
     }
@@ -879,6 +1041,9 @@ pub struct Project {
     /// (none before a mix: compare plays it as it is).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub mix_compare_db: Option<f32>,
+    /// Tracks of the file kept and not played (past the sixteen that play).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub unplayed: Vec<Unplayed>,
 }
 
 impl Default for Project {
@@ -899,6 +1064,7 @@ impl Default for Project {
             mix_genre: None,
             mix_marks: Marks::new(),
             mix_compare_db: None,
+            unplayed: Vec::new(),
         }
     }
 }
@@ -1175,6 +1341,7 @@ impl Project {
                 slot,
                 start,
                 bars,
+                ..Default::default()
             });
         }
         p.song.looping = true;
@@ -1228,6 +1395,8 @@ impl Project {
         }
         let id = self.tracks[index].id;
         self.song.clips.retain(|c| c.track != id);
+        self.song.audio.retain(|c| c.track != id);
+        self.song.moving.retain(|m| m.track != Some(id));
         Some(self.tracks.remove(index))
     }
 
@@ -1370,6 +1539,14 @@ impl Project {
     /// Ticks per second at the current tempo.
     pub fn ticks_per_second(&self) -> f64 {
         self.bpm as f64 / 60.0 * PPQ as f64
+    }
+
+    /// Where the song ends, in ticks: its last loop or recording.
+    pub fn song_ticks(&self) -> f64 {
+        let bar = self.bar_ticks();
+        let loops = self.song.clips.iter().map(|c| c.ticks(bar).1 as f64).fold(0.0, f64::max);
+        let audio = self.song.audio.iter().map(|c| (c.start + c.length) * PPQ as f64).fold(0.0, f64::max);
+        loops.max(audio)
     }
 }
 
@@ -1520,12 +1697,14 @@ mod tests {
             slot: 0,
             start: 0,
             bars: 8,
+            ..Default::default()
         });
         song.insert(SongClip {
             track: 2,
             slot: 0,
             start: 0,
             bars: 8,
+            ..Default::default()
         });
         // split the first lane in two around the new clip
         song.insert(SongClip {
@@ -1533,6 +1712,7 @@ mod tests {
             slot: 1,
             start: 2,
             bars: 2,
+            ..Default::default()
         });
         let lane: Vec<(u32, u32, usize)> = song
             .clips

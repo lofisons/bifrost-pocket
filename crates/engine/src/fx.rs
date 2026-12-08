@@ -113,6 +113,8 @@ pub struct MasterBus {
     volume: Smoother,
     settings: Master,
     lofi: EffectUnit,
+    /// The volume as the song's automation has it now, over the setting.
+    pub moved: Option<f32>,
 }
 
 impl MasterBus {
@@ -124,6 +126,7 @@ impl MasterBus {
             volume: Smoother::new(m.volume, 0.03, sr),
             settings: m,
             lofi: EffectUnit::new(&m.lofi(), sr, crate::engine::CHUNK, 120.0).without_limiter(),
+            moved: None,
         }
     }
 
@@ -140,7 +143,7 @@ impl MasterBus {
     /// Volume and the limiter, one frame at a time.
     #[inline]
     pub fn end(&mut self, l: f32, r: f32) -> (f32, f32) {
-        let volume = self.volume.next(self.settings.volume);
+        let volume = self.volume.next(self.moved.unwrap_or(self.settings.volume));
         let gain = volume * volume * 1.5;
         let (l, r) = (l * gain, r * gain);
         let peak = l.abs().max(r.abs());

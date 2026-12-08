@@ -79,7 +79,18 @@ export default function Track({ wide = false }: { wide?: boolean }) {
           )}
         </div>
         <div className="body">
-          {app.pane === "sound" && !wide ? <Sound /> : track()?.kind === "melodic" ? <Melodic key={app.track} /> : <Play />}
+          {track()?.kind === "audio" ? (
+            // recordings from Bifrost: they are placed and heard on the timeline
+            <p className="kept" data-mjolnir="track-audio">
+              {tx("an audio track: its recordings play on the timeline")}
+            </p>
+          ) : app.pane === "sound" && !wide ? (
+            <Sound />
+          ) : track()?.kind === "melodic" ? (
+            <Melodic key={app.track} />
+          ) : (
+            <Play />
+          )}
         </div>
       </div>
       {menu && <Menu {...menu} onclose={() => setMenu(null)} />}

@@ -144,7 +144,7 @@ pub unsafe extern "C" fn mj_render(
     let bytes = input(ptr, len).to_vec();
     let (_engine, endpoints) = Engine::new(sample_rate as f32);
     let mut ctrl = Controller::new(endpoints, sample_rate as f32);
-    if ctrl.open_bytes(bytes).is_err() || ctrl.project.song.length_bars() == 0 {
+    if ctrl.open_bytes(bytes).is_err() || ctrl.project.song_ticks() <= 0.0 {
         return answer(Vec::new());
     }
     let bytes = match what {
@@ -161,7 +161,8 @@ pub unsafe extern "C" fn mj_render(
         n => {
             let track = (n - 1) as usize;
             if track >= ctrl.project.tracks.len()
-                || export::flatten_track(&ctrl.project, track).is_empty()
+                || (export::flatten_track(&ctrl.project, track).is_empty()
+                    && !ctrl.project.song.audio.iter().any(|c| c.track == ctrl.project.tracks[track].id))
             {
                 Vec::new()
             } else {

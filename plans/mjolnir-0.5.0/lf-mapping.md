@@ -27,17 +27,17 @@ Mjolnir's model **takes lf's shape** wherever lf has a shape for the thing (ADR 
 
 | Feature | Plays | Shows | Edits | Keeps |
 |---|---|---|---|---|
-| `recordings`, audio tracks | plain clips: start, length, offset, gain, fades, muted | a lane with the waveform | move, trim, mute, delete a clip | yes |
-| …with `speed`, `stretch`, `semitones`, `reverse` | no (the clip is silent) | hatched, with the reason | move, delete | yes |
+| `recordings`, audio tracks | plain clips: start, length, offset, gain, fades, muted; read from the file when it opens, held as 16-bit; up to 10 minutes on a phone, 30 on a desktop (the longest left silent past that) | a lane with the waveform; a muted clip hatched | not yet (ticket 20 plays and shows them) | yes |
+| …with `speed`, `stretch`, `semitones`, `reverse` | no (the clip is silent) | hatched, with the reason as its hint | not yet | yes |
 | `comping` | no (the comp's track is silent) | the track, greyed | no | yes |
 | `samplers` | yes | the sampler | yes | yes |
 | `plugins` | no (an instrument plugin: the track is silent; an effect plugin: skipped) | the track or effect, greyed, "plays in Bifrost" | no | yes |
 | `effects` | `loki`, `draupnir`, `sindri`, `freya`; the room's `reverb`. Any other class is skipped | each as a row; unknown ones greyed | the four | yes |
-| `buses`, `sends` | the room and the echo (below). Another bus passes its tracks to the master at its level, its effects skipped | — | — | yes |
+| `buses`, `sends` | the room and the echo (below). Another bus passes its tracks to the master, its level and effects skipped (a line of the notice) | — | — | yes |
 | `sidechain` | no | — | no | yes |
-| `automation` | `level`, `pan`, `tone`, `drive`, `echo` on tracks and the master, straight lines between points | a mark on the track | no | yes |
+| `automation` | `level`, `pan`, `tone`, `drive`, `echo` on tracks, `level` on the master, straight lines between points; anything else is a line of the notice | not yet | no | yes |
 | `markers` | — | on the timeline's ruler | no | yes |
-| `loop` | yes | on the ruler | on, off, drag | yes |
+| `loop` | yes (the song loops between its bars; one over the whole song is plain looping) | its bars on the loop key | on, off | yes |
 | `chats` | — | never | no | yes |
 | `time-signature` | yes | yes | yes | yes |
 
@@ -144,7 +144,7 @@ A lane's own `grid`, `mute`, `solo`, `level`, `pan`: `mute`, `solo` and (for kit
 
 | Mjolnir | lf | Notes |
 |---|---|---|
-| `SongClip {track, slot, start, bars}` | `Clip {id, trackId, pattern, start, length}` | bars × the meter's quarter notes; a clip of an empty slot as extra field `slot`. In 0.5.0 (ticket 19) Mjolnir's song stays in bars: a clip from Bifrost at a fraction of a bar plays from the nearest bar, its `offset`, `muted` and fades are kept and not yet played (ticket 20). A clip Mjolnir did not move is written back exactly as it was |
+| `SongClip {track, slot, start, bars}` | `Clip {id, trackId, pattern, start, length}` | bars × the meter's quarter notes; a clip of an empty slot as extra field `slot`. A clip from Bifrost off the bar grid, or starting partway into its loop (`offset`), keeps its place in ticks (`fine`) and plays there (ticket 20); `muted` is kept and not heard. Moving such a clip puts it on the bar grid, its offset kept. A clip Mjolnir did not move is written back exactly as it was |
 | — | a clip's `audio`, `gain`, `fadeIn`, `fadeOut` | played (above) |
 
 ## The room and the echo
@@ -173,7 +173,7 @@ Known difference: Bifrost's reverb is not Mjolnir's plate. The room will sound a
 
 One per section, in order; `patterns` says which pattern of each track sits in that row. Where a row holds an empty slot, or a pattern whose place `patterns` cannot say, the extra field `slots` (`{trackId: slot | null}`) says it, and wins on reading. A track or pattern that no longer exists is dropped on reading.
 
-A project with no `scenes` (made in Bifrost): the grid is built when it opens. Markers give the rows where there are any (a row per section, holding for each track the pattern its first clip in that section plays); otherwise the n-th pattern of each track goes to row n. Patterns that fit in no row are still in the track and reachable from the timeline.
+A project with no `scenes` (made in Bifrost): the grid is built when it opens. Markers give the rows where there are any (a row per section, holding for each track the pattern its first clip in that section plays); otherwise the n-th pattern of each track goes to row n. Patterns that fit in no row are still in the track and reachable from the timeline. Launching a row plays what the row says; the loops face draws row N from each track's slot N, so a row whose loop sits at another slot shows it only while it plays.
 
 ## Old sets
 

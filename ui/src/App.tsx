@@ -12,6 +12,7 @@ import Punch from "./components/Punch";
 import Help from "./components/Help";
 import Welcome from "./components/Welcome";
 import Export from "./components/Export";
+import Notice from "./components/Notice";
 import Tuner from "./components/Tuner";
 import { Icon } from "./components/lofisounds/react/Icon";
 import LoopShelf from "./components/LoopShelf";
@@ -251,6 +252,7 @@ export default function App() {
       {app.welcome && <Welcome />}
       {app.help && <Help />}
       {app.exporting && <Export />}
+      {app.notice && !app.welcome && <Notice />}
     </>
   );
 }

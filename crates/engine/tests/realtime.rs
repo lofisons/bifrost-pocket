@@ -295,3 +295,32 @@ fn the_sampler_in_every_mode_never_allocates() {
     c.poll();
     assert_eq!(allocs() - before, 0, "the sampler allocated or freed on the audio path");
 }
+
+#[test]
+fn a_bifrost_project_with_recordings_automation_and_a_loop_never_allocates() {
+    let (mut engine, ep) = Engine::new(48000.0);
+    let mut c = Controller::new(ep, 48000.0);
+    let bytes = std::fs::read(format!("{}/../../tests/fixtures/lf/plays.lf", env!("CARGO_MANIFEST_DIR"))).unwrap();
+    c.open_bytes(bytes).unwrap();
+    assert!(!c.project.song.audio.is_empty() && !c.project.song.moving.is_empty());
+    c.set_song_mode(true);
+    c.set_song_looping(true);
+    let mut buf = vec![0.0f32; 256];
+    c.play();
+    audio(&mut engine, &mut buf, 20);
+    let before = allocs();
+    // the whole song, its recordings coming in and going out, round its loop, the song replaced meanwhile
+    for i in 0..60 {
+        audio(&mut engine, &mut buf, 150);
+        if i % 20 == 10 {
+            c.set_song_looping(i % 40 == 10);
+        }
+        c.poll();
+    }
+    c.seek(1);
+    audio(&mut engine, &mut buf, 400);
+    c.stop();
+    audio(&mut engine, &mut buf, 20);
+    c.poll();
+    assert_eq!(allocs() - before, 0, "a recording, the song's automation or its loop allocated or freed on the audio path");
+}

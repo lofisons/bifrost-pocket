@@ -1,0 +1,61 @@
+// A song made in Bifrost, opened from a file: what plays, what is kept and
+// not played, and the one sheet that says so.
+import { readFileSync } from "node:fs";
+import { expect, test, type Page } from "@playwright/test";
+
+const tab = (page: Page, name: string) => page.locator('[data-mjolnir="face"]', { hasText: new RegExp(`^${name}$`) }).click();
+
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("mjolnir.welcomed", "1"));
+  await page.goto("/");
+  await expect(page.locator('[data-mjolnir="loops-track-name"]').first()).toBeVisible();
+});
+
+async function open(page: Page, name: string) {
+  await tab(page, "set");
+  const [chooser] = await Promise.all([page.waitForEvent("filechooser"), page.locator('[data-mjolnir="set-open-file"]').click()]);
+  await chooser.setFiles({ name, mimeType: "application/zip", buffer: readFileSync(`tests/fixtures/lf/${name}`) });
+  // opened: its tracks are on the loops face
+  await expect(page.locator('[data-mjolnir="loops-track-name"]', { hasText: /^vox$/ })).toBeVisible();
+}
+
+test("a song with four things mjolnir can't play says them once, a line each", async ({ page }) => {
+  await open(page, "unplayed.lf");
+  const sheet = page.getByRole("dialog", { name: "what does not play" });
+  await expect(sheet).toBeVisible();
+  await expect(sheet.locator('[data-mjolnir="notice-thing"]')).toHaveCount(4);
+  await expect(sheet).toContainText("this song has 4 things mjolnir can't play:");
+  await expect(sheet).toContainText("they are still in the file → open it in Bifrost to hear them");
+  await page.locator('[data-mjolnir="notice-close"]').click();
+  await expect(sheet).toHaveCount(0);
+  // the rest is on the timeline: the stretched recording hatched, its reason its hint
+  await tab(page, "timeline");
+  await expect(page.locator('[data-mjolnir="song-audio-stretched"]')).toHaveCount(1);
+  // the plugin's track: its name and its clip, greyed and hatched
+  await expect(page.locator('[data-mjolnir="song-silent-plugin"]')).toHaveCount(2);
+  await page.locator('[data-mjolnir="song-audio-stretched"]').hover();
+  await expect(page.locator('[data-mjolnir="status-sentence"]')).toHaveText("sped, stretched or reversed: only Bifrost plays it");
+});
+
+test("the sheet is in Spanish too", async ({ page }) => {
+  await page.evaluate(() => localStorage.setItem("mjolnir.lang.chosen", "es"));
+  await page.reload();
+  await expect(page.locator('[data-mjolnir="loops-track-name"]').first()).toBeVisible();
+  await tab(page, "set");
+  const [chooser] = await Promise.all([page.waitForEvent("filechooser"), page.locator('[data-mjolnir="set-open-file"]').click()]);
+  await chooser.setFiles({ name: "unplayed.lf", mimeType: "application/zip", buffer: readFileSync("tests/fixtures/lf/unplayed.lf") });
+  const sheet = page.getByRole("dialog", { name: "lo que no suena" });
+  await expect(sheet).toContainText("esta canción tiene 4 cosas que mjolnir no toca:");
+  await expect(sheet).toContainText("siguen en el archivo → ábrelo en Bifrost para oírlos");
+});
+
+test("a song that needs no notice opens without one, its recordings and markers on the timeline", async ({ page }) => {
+  await open(page, "plays.lf");
+  await tab(page, "timeline");
+  await expect(page.locator('[data-mjolnir="song-audio-clip"]').first()).toBeVisible();
+  await expect(page.locator('[data-mjolnir="song-clip-muted"]')).toHaveCount(1);
+  await expect(page.locator(".wave").first()).toBeVisible();
+  // its markers are named on the ruler
+  await expect(page.locator('[data-slot="timeline-ruler"] .mark[data-section]', { hasText: "drop" })).toBeVisible();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+});

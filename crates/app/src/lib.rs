@@ -499,6 +499,10 @@ pub enum Action {
         lf: Option<String>,
         #[serde(default)]
         json: Option<String>,
+        /// Minutes of recordings on audio tracks this device plays (ten on a
+        /// phone, thirty on a desktop, the default).
+        #[serde(default)]
+        minutes: Option<f64>,
     },
     /// An older set's text as a project file, changing nothing open: the
     /// library's rows from before 0.5.0 are carried over with it.
@@ -681,7 +685,7 @@ fn only_row(p: &mut mjolnir_engine::model::Project, row: usize) {
         .collect();
     let bars = loops.iter().map(|(_, b)| *b).max().unwrap_or(1);
     p.song = mjolnir_engine::model::Song {
-        clips: loops.iter().map(|(track, _)| mjolnir_engine::model::SongClip { track: *track, slot: row, start: 0, bars }).collect(),
+        clips: loops.iter().map(|(track, _)| mjolnir_engine::model::SongClip { track: *track, slot: row, start: 0, bars, ..Default::default() }).collect(),
         ..Default::default()
     };
 }
@@ -1009,6 +1013,7 @@ impl App {
                     TrackKind::Melodic => InstrumentSpec::Synth {
                         preset: SynthPreset::SoftPiano,
                     },
+                    TrackKind::Audio => return Err("mjolnir does not make audio tracks → they come from Bifrost".into()),
                 };
                 c.add_track(kind, spec)?;
             }
@@ -1122,13 +1127,14 @@ impl App {
             Action::ClearAutomation { track, slot, param } => {
                 c.clear_automation(track, slot, param)?
             }
-            Action::OpenProject { lf, json } => {
+            Action::OpenProject { lf, json, minutes } => {
                 let bytes = match (lf, json) {
                     (Some(lf), _) => B64.decode(lf).map_err(|e| format!("it is not a project file: {e}"))?,
                     (None, Some(json)) => json.into_bytes(),
                     (None, None) => return Err("there is no project to open".into()),
                 };
-                let notice = c.open_bytes(bytes)?;
+                let limit = minutes.map_or(mjolnir_engine::lf::DESKTOP, |m| m.max(0.0) * 60.0);
+                let notice = c.open_bytes_with(bytes, limit)?;
                 session.clean(&c.project, None);
                 let mut out = project(c, session)?;
                 out["notice"] = json!(notice);

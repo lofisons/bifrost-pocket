@@ -177,14 +177,15 @@ export default function Loops() {
         {tracks.map((t, i) => (
           <HoldButton
             key={i}
-            data-mjolnir="loops-track"
+            data-mjolnir={t.silent ? `song-silent-${t.silent}` : t.kind === "audio" ? "song-audio-track" : "loops-track"}
             data-at={i}
             data-picked={app.track === i ? "" : undefined}
             data-muted={t.mute ? "" : undefined}
-            className={cx("plain th", { sel: app.track === i, muted: t.mute })}
+            className={cx("plain th", { sel: app.track === i, muted: t.mute || !!t.silent })}
             style={css(trackStyle(t))}
             aria-label={`${t.name}: open`}
-            onClick={() => openCell(i, app.section)}
+            // an audio track's recordings are on the timeline
+            onClick={() => (t.kind === "audio" ? ((app.track = i), (app.face = "song")) : openCell(i, app.section))}
             onhold={(at) => trackMenu(i, at)}
           >
             <span className="tname" data-mjolnir="loops-track-name">{t.name.toLowerCase()}</span>
@@ -228,6 +229,8 @@ export default function Loops() {
             </HoldButton>
           ),
           ...tracks.map((t, i) => {
+            if (t.kind === "audio")
+              return <span key={`c${s}-${i}`} className="cell kept" data-mjolnir="loops-audio-cell" style={css(trackStyle(t))} />;
             const p = t.slots[s];
             const st = app.status?.tracks[i];
             const live = playing() && !app.status?.song_mode && st?.active === s;
@@ -243,7 +246,7 @@ export default function Loops() {
                 data-live={live ? "" : undefined}
                 data-queued={queued ? "" : undefined}
                 data-picked={app.track === i && app.section === s ? "" : undefined}
-                className={cx("cell", { filled: !!p, invite: empty, sel: app.track === i && app.section === s, live, queued, leaving })}
+                className={cx("cell", { filled: !!p, silent: !!t.silent, invite: empty, sel: app.track === i && app.section === s, live, queued, leaving })}
                 style={css(trackStyle(t))}
                 aria-label={`${t.name}, section ${scene.name}${p ? (leaving ? ", stopping" : live ? ", playing" : "") : ", empty"}`}
                 title={p ? (leaving ? "stops at the bar · click: stop now" : "click: play or stop · double click: open · right click: more") : "open"}

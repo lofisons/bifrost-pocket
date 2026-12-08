@@ -4,7 +4,13 @@
 // stand in for files saved from Bifrost 0.7.0 until the owner adds some.
 //
 //   BIFROST=../bifrost node tests/fixtures/lf/make.mjs
-import { copyFileSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+//
+// `plays.lf` holds the preview Bifrost's own engine renders of it: with
+// BIFROST_ENGINE naming a built `bifrost-engine` (its `--render`), it is
+// rendered again; without, the preview already in the file is kept. ONLY=a,b
+// writes those fixtures alone.
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
 import { tmpdir } from "node:os";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -106,7 +112,69 @@ files["empty.lf"] = lfBytes({ project: base("e1", "Empty"), writer, audio: {}, w
   files["unknown.lf"] = lfBytes({ project: p, writer, audio: {}, when, manifest: { mood: "late", made: { by: "hand" } }, others: [{ name: "extra/thing.json", data: new TextEncoder().encode('{"kept": true}') }] });
 }
 
+{
+  // only what Mjolnir plays: Mjolnir's own sounds (Bifrost plays them through
+  // Mjolnir's plugin), a loop placed at half a bar and partway into itself, a
+  // recording placed with an offset, a gain and fades, a muted one, and a
+  // level that moves; nothing sent to the echo
+  const p = base("pl1", "What both play");
+  p.bpm = 100;
+  const kit = kitTrack("t1", "Kit", 24);
+  kit.mix.space = 0;
+  kit.sound = { name: "808", wave: "sine", tune: 0, decay: 0.4, engine: "mjolnir", id: "kit:LoFi" };
+  const keys = { ...keysTrack, id: "t2", name: "Keys", mix: { level: 60, pan: 40, tone: 90, drive: 0, space: 0 }, sound: { name: "Tine piano", wave: "tri", tune: 0, decay: 0.8, engine: "mjolnir", id: "macro:tine" } };
+  const vox = { id: "t3", name: "Vox", kind: "audio", hue: 200, mute: false, solo: false, mix: { level: 70, pan: 55, tone: 100, drive: 0, space: 0 }, sound: { name: "audio", wave: "sine", tune: 0, decay: 0.5 }, patterns: [{ id: "p9", name: "A", beats: 4, lanes: [] }] };
+  p.tracks = [kit, keys, vox];
+  p.clips = [
+    { id: "c1", trackId: "t1", start: 0, length: 32, pattern: "p1" },
+    { id: "c2", trackId: "t2", start: 2, length: 22, pattern: "p3", offset: 2 },
+    { id: "c3", trackId: "t3", start: 4, length: 12, audio: "tone1", offset: 0.5, gain: 80, fadeIn: 1, fadeOut: 2 },
+    { id: "c4", trackId: "t3", start: 20, length: 8, audio: "tone2", muted: true },
+    { id: "c5", trackId: "t3", start: 24, length: 6, audio: "tone2", fadeIn: 0.5 },
+  ];
+  p.automation = [{ id: "a1", trackId: "t2", param: "level", points: [{ beat: 0, value: 30 }, { beat: 24, value: 75 }] }];
+  p.markers = [{ id: "mk1", beat: 0, name: "intro" }, { id: "mk2", beat: 16, name: "drop" }];
+  p.recordings = { tone1: { name: "Tone 1", seconds: 8, peaks: [0.24] }, tone2: { name: "Tone 2", seconds: 4, peaks: [0.24] } };
+  const audio = { tone1: wav(8, 330, 48000), tone2: wav(4, 523.25, 48000) };
+  let preview = null;
+  if (process.env.BIFROST_ENGINE) {
+    const dir = mkdtempSync(join(tmpdir(), "lf-render-"));
+    mkdirSync(join(dir, "audio"));
+    writeFileSync(join(dir, "project.json"), JSON.stringify(p));
+    for (const [id, data] of Object.entries(audio)) writeFileSync(join(dir, "audio", `${id}.wav`), data);
+    execFileSync(process.env.BIFROST_ENGINE, ["--render", join(dir, "project.json"), join(dir, "preview.wav"), "30"], { stdio: "inherit" });
+    preview = new Uint8Array(readFileSync(join(dir, "preview.wav")));
+  } else {
+    const { readLf } = await import(join(work, "lf.ts"));
+    preview = readLf(new Uint8Array(readFileSync(join(here, "plays.lf")))).preview();
+  }
+  files["plays.lf"] = lfBytes({ project: p, writer: { app: "Bifrost", version: "0.8.0" }, audio, preview, when });
+}
+
+{
+  // four things Mjolnir keeps and does not play: a plugin, takes, a
+  // stretched recording and an effect it has not got
+  const p = base("np1", "Four things");
+  const kit = kitTrack("t1", "Kit", 24);
+  kit.effects = [{ id: "fx1", plugin: { format: "BIFROST", class: "glue", name: "Glue" }, params: { amount: 40 } }];
+  const lead = { ...keysTrack, id: "t2", name: "Lead", sound: { name: "Serum", wave: "saw", tune: 0, decay: 0.5, engine: "vst3", plugin: { format: "VST3", path: "/Library/Audio/Plug-Ins/VST3/Serum.vst3", class: "abc", name: "Serum" }, state: "AAEC" } };
+  const take = (id, start) => ({ id, name: `Take ${id}`, start, length: 8, audio: "r1" });
+  const comped = { id: "t3", name: "Comped", kind: "audio", hue: 150, mute: false, solo: false, mix: { level: 65, pan: 50, tone: 100, drive: 0, space: 0 }, sound: { name: "audio", wave: "sine", tune: 0, decay: 0.5 }, patterns: [{ id: "p8", name: "A", beats: 4, lanes: [] }], comp: { takes: [take("k1", 0), take("k2", 0)], choices: [{ start: 0, end: 4, take: "k1" }, { start: 4, end: 8, take: "k2" }] } };
+  const vox = { id: "t4", name: "Vox", kind: "audio", hue: 200, mute: false, solo: false, mix: { level: 65, pan: 50, tone: 100, drive: 0, space: 0 }, sound: { name: "audio", wave: "sine", tune: 0, decay: 0.5 }, patterns: [{ id: "p9", name: "A", beats: 4, lanes: [] }] };
+  p.tracks = [kit, lead, comped, vox];
+  p.clips = [
+    { id: "c1", trackId: "t1", start: 0, length: 16, pattern: "p1" },
+    { id: "c2", trackId: "t2", start: 0, length: 16, pattern: "p3" },
+    { id: "c3", trackId: "t4", start: 0, length: 4, audio: "r1" },
+    { id: "c4", trackId: "t4", start: 8, length: 6, audio: "r1", stretch: 1.5 },
+  ];
+  p.recordings = { r1: { name: "Voice", seconds: 3, peaks: [0.24] } };
+  files["unplayed.lf"] = lfBytes({ project: p, writer, audio: { r1: wav(3, 262) }, when });
+}
+
+const only = process.env.ONLY ? new Set(process.env.ONLY.split(",")) : null;
 for (const [name, bytes] of Object.entries(files)) {
+  if (only && !only.has(name)) continue;
   writeFileSync(join(here, name), bytes);
   console.log(name, bytes.length);
 }

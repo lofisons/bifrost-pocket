@@ -166,4 +166,14 @@
       top: 4px;
       right: 4px;
     }
+    /* an audio track's row: its recordings are on the timeline, not in loops */
+    :is(:scope, :scope *):is(.cell.kept) {
+      border: 1px dashed var(--line);
+      background: none;
+    }
+    /* a track kept and not heard (a plugin, takes): hatched over */
+    :is(:scope, :scope *):is(.cell.silent.filled) {
+      background-image: repeating-linear-gradient(135deg, var(--ground) 0 1px, transparent 1px 6px);
+      opacity: 0.6;
+    }
 }

@@ -228,14 +228,74 @@ pub struct ClipSpan {
     pub start: f64,
     pub end: f64,
     pub slot: usize,
+    /// Where its loop starts (before `start` when the clip starts partway in).
+    pub origin: f64,
+}
+
+/// A recording placed on the timeline, in ticks: from `start` to `end`,
+/// `offset` ticks into the recording (at the song's tempo), at `gain`,
+/// coming in over `rise` ticks and going out over `fall`.
+#[derive(Debug, Clone)]
+pub struct AudioSpan {
+    pub start: f64,
+    pub end: f64,
+    pub offset: f64,
+    pub gain: f32,
+    pub rise: f64,
+    pub fall: f64,
+    pub pcm: Arc<crate::model::Pcm16>,
+}
+
+impl PartialEq for AudioSpan {
+    fn eq(&self, o: &Self) -> bool {
+        (self.start, self.end, self.offset, self.gain, self.rise, self.fall) == (o.start, o.end, o.offset, o.gain, o.rise, o.fall) && Arc::ptr_eq(&self.pcm, &o.pcm)
+    }
+}
+
+/// What the song's automation moves on a track.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum Moved {
+    Macro(MacroParam),
+    Pan,
+}
+
+/// A value that moves over the song: points (tick, value in Mjolnir's
+/// units), straight lines between them, held before the first and after the last.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Moves {
+    pub what: Moved,
+    pub points: Vec<(f64, f32)>,
+}
+
+/// Where moving points are at `tick`.
+pub fn moved_at(points: &[(f64, f32)], tick: f64) -> Option<f32> {
+    let (first, last) = (points.first()?, points.last()?);
+    if tick <= first.0 {
+        return Some(first.1);
+    }
+    if tick >= last.0 {
+        return Some(last.1);
+    }
+    let i = points.partition_point(|p| p.0 <= tick);
+    let (a, b) = (points[i - 1], points[i]);
+    let k = ((tick - a.0) / (b.0 - a.0).max(1e-9)) as f32;
+    Some(a.1 + (b.1 - a.1) * k)
 }
 
 /// Audio-thread copy of the song: per-track lanes sorted by start.
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct SongRuntime {
     pub lanes: Vec<Vec<ClipSpan>>,
+    /// Each track's recordings (audio tracks), sorted by start.
+    pub audio: Vec<Vec<AudioSpan>>,
+    /// Each track's values that move over the song.
+    pub moves: Vec<Vec<Moves>>,
+    /// The master's level as it moves (Mjolnir's volume, 0..1).
+    pub master: Vec<(f64, f32)>,
     pub length: f64,
     pub looping: bool,
+    /// The stretch it loops between, in ticks (none: the whole song).
+    pub region: Option<(f64, f64)>,
     /// Fade-in / fade-out lengths in ticks (0 = none).
     pub fade_in: f64,
     pub fade_out: f64,
@@ -344,6 +404,8 @@ pub struct TrackRuntime {
     mute: bool,
     solo: bool,
     pan: f32,
+    /// Its pan as the song's automation has it now.
+    pan_now: f32,
     humanize: f32,
     /// Gains of the instrument's parts; kept here so a swapped-in
     /// instrument picks them up.
@@ -397,6 +459,7 @@ impl TrackRuntime {
             chase: false,
             solo: false,
             pan: 0.0,
+            pan_now: 0.0,
             humanize: 0.0,
             parts: [1.0; MAX_PARTS],
             queued: None,
@@ -421,6 +484,7 @@ impl TrackRuntime {
     pub fn set_mix(&mut self, solo: bool, pan: f32) {
         self.solo = solo;
         self.pan = pan.clamp(-1.0, 1.0);
+        self.pan_now = self.pan;
     }
 
     pub fn set_humanize(&mut self, amount: f32) {
@@ -500,6 +564,9 @@ pub struct Engine {
     song: Box<SongRuntime>,
     song_mode: bool,
     start_tick: f64,
+    /// Where the chunk being made starts on the song, when the song plays
+    /// (its recordings are heard from there); negative otherwise.
+    chunk_from: f64,
     /// Garbage that could not be sent yet (queue full): kept until it can.
     stalled: Option<Garbage>,
     status_counter: u32,
@@ -641,6 +708,7 @@ impl Engine {
             master_level: 0.0,
             song: Box::default(),
             song_mode: false,
+            chunk_from: -1.0,
             start_tick: 0.0,
             stalled: None,
             status_counter: 0,
@@ -868,6 +936,7 @@ impl Engine {
                     t.mute = mute;
                     t.solo = solo;
                     t.pan = pan.clamp(-1.0, 1.0);
+                    t.pan_now = t.pan;
                 }
             }
             Command::SetMaster(m) => {
@@ -1102,9 +1171,18 @@ impl Engine {
             let slowest = self.tracks.iter().map(|t| t.effects.latency(sr)).max().unwrap_or(0);
             // every track through its own chain and effects; the drums are
             // heard first, because the rest makes room for them
+            let (from, per_sample, per_second) = (self.chunk_from, self.ticks_per_sample(), self.bpm as f64 / 60.0 * PPQ as f64);
             for (ti, t) in self.tracks.iter_mut().enumerate() {
                 t.mono[..n].fill(0.0);
                 t.instrument.render(&mut t.mono[..n]);
+                if from >= 0.0 {
+                    if let Some(spans) = self.song.audio.get(ti) {
+                        let to = from + per_sample * n as f64;
+                        for sp in spans.iter().filter(|sp| sp.start < to && sp.end > from) {
+                            play_recording(sp, from, per_sample, per_second, &mut t.mono[..n]);
+                        }
+                    }
+                }
                 let TrackRuntime {
                     fx,
                     mono,
@@ -1174,8 +1252,8 @@ impl Engine {
                     continue;
                 }
                 // simple balance pan
-                let gl = (1.0 - t.pan).min(1.0);
-                let gr = (1.0 + t.pan).min(1.0);
+                let gl = (1.0 - t.pan_now).min(1.0);
+                let gr = (1.0 + t.pan_now).min(1.0);
                 let kit = t.instrument.is_kit();
                 for i in 0..n {
                     let g = if kit { 1.0 } else { duck[i] };
@@ -1224,6 +1302,7 @@ impl Engine {
             }
             self.master_fx.process(&mut chunk_l[..n], &mut chunk_r[..n], transport);
             self.master.colour(&mut chunk_l[..n], &mut chunk_r[..n]);
+            self.master.moved = if from >= 0.0 { moved_at(&self.song.master, from) } else { None };
             for i in 0..n {
                 let (l, r) = self.master.end(chunk_l[i], chunk_r[i]);
                 if self.playing {
@@ -1310,8 +1389,15 @@ impl Engine {
     /// under the playhead (each clip plays its loop from the clip start).
     fn follow_song(&mut self, dt: f64) {
         let len = self.song.length;
-        if len > 0.0 && self.song_tick >= len {
-            if self.song.looping {
+        let (from, to) = self.song.region.filter(|(a, b)| b > a).unwrap_or((0.0, len));
+        if self.song.looping && to > from && self.song_tick >= to && self.song_tick < to + self.bar_ticks {
+            self.song_tick = from + (self.song_tick - to).max(0.0);
+            for t in self.tracks.iter_mut() {
+                t.release_all();
+                t.active = None;
+            }
+        } else if len > 0.0 && self.song_tick >= len {
+            if self.song.looping && self.song.region.is_none() {
                 self.song_tick = (self.song_tick - len).max(0.0);
                 for t in self.tracks.iter_mut() {
                     t.release_all();
@@ -1329,10 +1415,10 @@ impl Engine {
         for (i, t) in self.tracks.iter_mut().enumerate() {
             t.queued = None;
             match self.song.clip_at(i, probe) {
-                Some(c) if t.active != Some(c.slot) || t.origin != c.start => {
+                Some(c) if t.active != Some(c.slot) || t.origin != c.origin => {
                     t.release_all();
                     t.active = Some(c.slot);
-                    t.origin = c.start;
+                    t.origin = c.origin;
                     t.chase = chase && at > c.start + 1e-6;
                 }
                 Some(_) => {}
@@ -1365,9 +1451,11 @@ impl Engine {
             }
             return;
         }
+        self.chunk_from = -1.0;
         if !self.playing {
             for t in self.tracks.iter_mut() {
                 t.effective = t.macros;
+                t.pan_now = t.pan;
             }
             return;
         }
@@ -1376,6 +1464,7 @@ impl Engine {
             if !self.playing {
                 return;
             }
+            self.chunk_from = self.song_tick;
         }
         let t0 = self.song_tick;
         let t1 = t0 + dt;
@@ -1512,7 +1601,48 @@ impl Engine {
                 t.schedule_off(pitch, off_tick);
             }
         }
+        // the song's automation, over what the loops' own moved
+        for (ti, t) in self.tracks.iter_mut().enumerate() {
+            t.pan_now = t.pan;
+            let Some(moves) = self.song.moves.get(ti).filter(|_| self.song_mode) else { continue };
+            for m in moves {
+                let Some(v) = moved_at(&m.points, t0) else { continue };
+                match m.what {
+                    Moved::Macro(p) if !t.touched[p.index()] => t.effective.set(p, v),
+                    Moved::Pan => t.pan_now = v.clamp(-1.0, 1.0),
+                    _ => {}
+                }
+            }
+        }
         self.song_tick = t1;
+    }
+}
+
+/// A recording's part of a chunk that starts at song tick `from`, added to
+/// `out`: from its place (`offset` and how far into the clip, at the song's
+/// tempo), read between samples, at its gain, coming in and going out in
+/// straight lines (over two thousandths of a second at least, so a cut does
+/// not click), as Bifrost plays it.
+fn play_recording(sp: &AudioSpan, from: f64, per_sample: f64, per_second: f64, out: &mut [f32]) {
+    let frames = &sp.pcm.frames;
+    let rate = sp.pcm.rate as f64;
+    let least = 0.002 * per_second;
+    let (rise, fall) = (sp.rise.max(least), sp.fall.max(least));
+    for (i, o) in out.iter_mut().enumerate() {
+        let tick = from + i as f64 * per_sample;
+        if tick < sp.start || tick >= sp.end {
+            continue;
+        }
+        let into = tick - sp.start;
+        let at = (sp.offset + into) / per_second * rate;
+        let whole = at as usize;
+        if whole + 1 >= frames.len() {
+            continue;
+        }
+        let part = (at - whole as f64) as f32;
+        let s = (frames[whole] as f32 * (1.0 - part) + frames[whole + 1] as f32 * part) / 32768.0;
+        let shape = ((into / rise).min(1.0) * ((sp.end - tick) / fall).min(1.0)) as f32;
+        *o += s * sp.gain * shape;
     }
 }
 

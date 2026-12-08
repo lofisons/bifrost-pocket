@@ -1,0 +1,49 @@
+/* Notice's own styles: from its elements marked data-s="Notice" down to the
+   next part's. */
+@scope ([data-s="Notice"]) to ([data-s]) {
+
+    :is(:scope, :scope *):is(.veil) {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: color-mix(in srgb, var(--ground) 72%, transparent);
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      padding: 24px 16px;
+      overflow-y: auto;
+    }
+    :is(:scope, :scope *):is(.sheet) {
+      width: min(480px, 100%);
+      background: var(--ground);
+      border: 1px solid var(--edge);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    :is(:scope, :scope *):is(.top) {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    :is(:scope, :scope *):is(.title) {
+      font: var(--title);
+    }
+    :is(:scope, :scope *):is(.head, .newer, .end) {
+      margin: 0;
+    }
+    :is(:scope, :scope *):is(.things) {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      border-top: 1px solid var(--line);
+    }
+    :is(:scope, :scope *):is(.thing) {
+      padding: 4px 0;
+      border-bottom: 1px solid var(--line);
+    }
+    :is(:scope, :scope *):is(.end) {
+      color: var(--soft);
+    }
+}

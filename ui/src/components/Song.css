@@ -87,4 +87,39 @@
       font-variant-numeric: tabular-nums;
       min-width: 4ch;
     }
+    /* a recording: its waveform under its name */
+    :is(:scope, :scope *):is(.rec) {
+      position: absolute;
+      inset: 0;
+    }
+    :is(:scope, :scope *):is(.wave) {
+      position: absolute;
+      inset: 12px 0 2px;
+      width: 100%;
+      height: calc(100% - 14px);
+      pointer-events: none;
+    }
+    :is(:scope, :scope *):is(.wave polygon) {
+      fill: var(--ground);
+      opacity: 0.7;
+    }
+    /* kept and not heard: hatched over, its reason as its hint */
+    :is(:scope, :scope *):is(.hatch),
+    :is(:scope, :scope *):is(.rec:is([data-mjolnir^="song-audio-"]:not([data-mjolnir="song-audio-clip"]), [data-mjolnir^="song-silent-"], [data-mjolnir="song-clip-muted"])) {
+      position: absolute;
+      inset: 0;
+      background-image: repeating-linear-gradient(135deg, var(--ground) 0 1px, transparent 1px 6px);
+    }
+    /* a track kept and not heard, and one past the sixteen that play */
+    :is(:scope, :scope *):is([data-mjolnir^="song-silent-"].tname, .past) {
+      color: var(--faint);
+    }
+    :is(:scope, :scope *):is(.past) {
+      display: flex;
+      align-items: center;
+      height: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
 }

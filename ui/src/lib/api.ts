@@ -1,6 +1,7 @@
 // The engine's actions and what it answers, typed. Mirrors `crates/app`.
 
-export type TrackKind = "drums" | "melodic";
+/** An audio track comes from Bifrost: it plays recordings on the timeline. */
+export type TrackKind = "drums" | "melodic" | "audio";
 export type ScaleKind = string;
 export type MacroParam = "cutoff" | "resonance" | "drive" | "saturation" | "reverb" | "delay" | "volume";
 export type ChordKind = "triad" | "seventh" | "sus2" | "sus4" | "power";
@@ -137,6 +138,8 @@ export interface Track {
   mix_lock?: boolean;
   /** What *mix it* last wrote here ("volume", "pan", "room", "echo", "chain.N"): a value moved since is the person's, and stays. */
   mix_marks?: Record<string, number>;
+  /** Kept and not heard (from Bifrost): it plays a plugin, or takes. */
+  silent?: "plugin" | "takes" | null;
 }
 export type EffectId = "pitch_shift" | "tape_echo" | "lo_fi" | "mix_chain";
 /** An effect on a track or the master: its kind, on or bypassed, its values in the unit's own units. */
@@ -170,6 +173,45 @@ export interface SongClip {
   slot: number;
   start: number; // bar
   bars: number;
+  /** Where it really is, in ticks, when it is off the bar grid or starts partway into its loop (from Bifrost). */
+  fine?: { start: number; length: number; offset: number } | null;
+  /** Kept on the timeline and not heard. */
+  muted?: boolean;
+}
+/** A recording placed on an audio track (from Bifrost), in beats. */
+export interface AudioClip {
+  id: string;
+  track: number;
+  audio: string;
+  name: string;
+  start: number;
+  length: number;
+  offset: number;
+  gain: number;
+  fade_in: number;
+  fade_out: number;
+  muted: boolean;
+  /** Kept and not heard: sped, stretched, shifted or reversed; past what this device plays; not in the file. */
+  silent?: "stretched" | "long" | "missing" | null;
+  /** The loudest of each of 64 stretches of what it plays, 0–1. */
+  peaks?: number[];
+}
+/** A track of the file kept and not played: past the sixteen that play. */
+export interface Unplayed {
+  name: string;
+  hue?: number | null;
+  why: "tracks";
+}
+/** One thing a song has that is kept and not played, and what it is on. */
+export interface Thing {
+  what: "plugin" | "effect" | "takes" | "stretched" | "bus" | "sidechain" | "automation" | "tracks" | "long" | "missing";
+  on: string;
+}
+/** Said once when a project file is opened. */
+export interface Notice {
+  /** The file is from a newer version (said in English, as the engine says it). */
+  newer?: string;
+  things: Thing[];
 }
 export interface Master {
   volume: number;
@@ -202,14 +244,27 @@ export interface Project {
   /** Its id in the project file, made the first time it is saved. */
   id?: string;
   /** Said once when a project file is opened: what it has that Mjolnir keeps and does not play. */
-  notice?: string | null;
+  notice?: Notice | null;
   name: string;
   bpm: number;
   swing: number;
   scale: Scale;
   tracks: Track[];
   scenes: Scene[];
-  song: { clips: SongClip[]; looping: boolean; fade_in: number; fade_out: number };
+  song: {
+    clips: SongClip[];
+    looping: boolean;
+    fade_in: number;
+    fade_out: number;
+    /** The bars it loops between (from the file); none: the whole song. */
+    region?: [number, number] | null;
+    /** Recordings on audio tracks (from Bifrost). */
+    audio?: AudioClip[];
+    /** Named places on the song, in beats (from the file). */
+    markers?: { beat: number; name: string }[];
+  };
+  /** Tracks of the file kept and not played. */
+  unplayed?: Unplayed[];
   master: Master;
   /** The master's effects, before its lo-fi and limiter. */
   master_effects?: Effect[];
@@ -401,7 +456,7 @@ export type Action =
   /** The same without marking it clean; `genre` for the mix, `row` for that section alone as the song. */
   | { type: "snapshot"; written?: string; genre?: string; row?: number }
   /** A project file (`lf`, base64) or an older set's text (`json`). */
-  | { type: "open_project"; lf?: string; json?: string }
+  | { type: "open_project"; lf?: string; json?: string; minutes?: number }
   /** An older set's text as a project file, changing nothing open (the library's rows from before 0.5.0). */
   | { type: "convert_set"; json: string; written?: string }
   /** A project file under another name, changing nothing open. */

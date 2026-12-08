@@ -224,10 +224,10 @@ fn everything() -> (Controller, Engine) {
     ];
     p.song.clips = vec![];
     for t in 0..p.tracks.len() as u32 {
-        p.song.clips.push(SongClip { track: t + 1, slot: 0, start: 0, bars: 2 });
-        p.song.clips.push(SongClip { track: t + 1, slot: 2, start: 4, bars: 4 });
+        p.song.clips.push(SongClip { track: t + 1, slot: 0, start: 0, bars: 2, ..Default::default() });
+        p.song.clips.push(SongClip { track: t + 1, slot: 2, start: 4, bars: 4, ..Default::default() });
     }
-    p.song.clips.push(SongClip { track: 1, slot: 5, start: 9, bars: 1 });
+    p.song.clips.push(SongClip { track: 1, slot: 5, start: 9, bars: 1, ..Default::default() });
     p.song.sort();
     (c, e)
 }
@@ -490,6 +490,17 @@ fn a_project_saved_by_mjolnir_passes_bifrosts_reader() {
         d.open_bytes(std::fs::read(format!("{}/../../ui/public/demos/{name}.mjolnir", env!("CARGO_MANIFEST_DIR"))).unwrap()).unwrap();
         files.push((format!("{name}.lf"), d.save_lf(WHEN)));
     }
+    // Bifrost's own projects (audio tracks, loops off the grid, takes), through Mjolnir and edited
+    for name in ["plays.lf", "unplayed.lf", "recordings.lf"] {
+        let (mut d, _e) = controller();
+        d.open_bytes(std::fs::read(format!("{}/../../tests/fixtures/lf/{name}", env!("CARGO_MANIFEST_DIR"))).unwrap()).unwrap();
+        d.set_bpm(d.project.bpm + 1.0);
+        if let Some(i) = d.project.song.clips.iter().position(|c| c.fine.is_some()) {
+            let t = d.project.tracks.iter().position(|t| t.id == d.project.song.clips[i].track).unwrap();
+            d.edit_clip(i, t, 3, 2).unwrap();
+        }
+        files.push((format!("bifrost-{name}"), d.save_lf(WHEN)));
+    }
     for (n, b) in &files {
         std::fs::write(dir.join(n), b).unwrap();
     }
@@ -584,7 +595,7 @@ fn a_project_file_newer_than_mjolnir_says_so_once_and_opens() {
     let mut tree = tree_of(&bytes);
     tree["tracks"][0]["effects"].as_array_mut().unwrap().push(json!({ "id": "x1", "kind": "plugin", "name": "Space Thing", "on": true }));
     let opened = lf::open(with_tree(&bytes, &tree)).unwrap();
-    let notice = opened.kept.notice.clone().unwrap();
+    let notice = opened.kept.notice.clone().unwrap().text();
     assert!(notice.contains("Bifrost"), "{notice}");
     let out = tree_of(&{
         let mut kept = opened.kept;
