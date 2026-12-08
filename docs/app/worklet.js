@@ -28,8 +28,14 @@ class Mjolnir extends AudioWorkletProcessor {
     };
   }
 
-  process(_inputs, outputs) {
+  process(inputs, outputs) {
     const x = this.x;
+    // the microphone, when one is connected (the tuner listens to it)
+    const mic = inputs[0] && inputs[0][0];
+    if (mic && mic.length) {
+      new Float32Array(x.memory.buffer, x.mj_input_ptr(), mic.length).set(mic);
+      x.mj_input(mic.length);
+    }
     const left = outputs[0][0];
     const right = outputs[0][1] ?? left;
     const n = left.length;
