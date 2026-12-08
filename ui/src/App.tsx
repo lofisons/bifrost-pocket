@@ -72,6 +72,12 @@ export default function App() {
     const wake = () => engine.wake();
     addEventListener("pointerdown", wake, true);
     addEventListener("keydown", wake, true);
+    // the last hand on the app, a pointer's or the keys': what a key brings comes at once (app.css)
+    const by = (how: "hand" | "keys") => () => {
+      if (document.documentElement.dataset.by !== how) document.documentElement.dataset.by = how;
+    };
+    addEventListener("pointerdown", by("hand"), true);
+    addEventListener("keydown", by("keys"), true);
 
     // a set handed over by the system: a desktop app's "open with", an
     // installed web app's file handler, or a file dropped on the window

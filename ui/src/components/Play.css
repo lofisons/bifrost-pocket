@@ -1,11 +1,10 @@
 /* Play's own styles, scoped to what it draws as Svelte scoped them: from its
    elements marked data-s="Play" down to the next part's. */
+/* a sheet drops from the bar that opened it: opacity and translate only */
 @keyframes drop-Play {
     from {
-      clip-path: inset(0 0 100% 0);
-    }
-    to {
-      clip-path: inset(0 0 0 0);
+      opacity: 0;
+      translate: 0 -8px;
     }
   }
 @scope ([data-s="Play"]) to ([data-s]) {

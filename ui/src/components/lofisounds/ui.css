@@ -43,7 +43,11 @@
   white-space: nowrap;
   cursor: pointer;
   user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
   -webkit-tap-highlight-color: transparent;
+  /* a tap is heard at once: no wait for a second tap that would zoom (1.4) */
+  touch-action: manipulation;
   transition: background var(--dur-fast, 140ms) var(--ease, ease), scale 160ms var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1));
 }
 [data-slot="button"] svg,
@@ -67,9 +71,17 @@
     background: var(--hover);
   }
 }
+/* a key whose menu, list or popover is open keeps the wash: the pointer has
+   left it for the popup, and a finger never hovered it (1.4) */
+:is([data-slot="button"], [data-slot="toggle"], [data-slot="toggle-group-item"], [data-slot="menu-trigger"], [data-slot="dialog-trigger"], [data-slot="alert-dialog-trigger"], [data-slot="dialog-close"], [data-slot="alert-dialog-close"], [data-slot="toast-action"], [data-slot="toast-close"], [data-slot="popover-trigger"]):is([aria-expanded="true"], [data-popup-open]) {
+  background: var(--hover);
+}
 :is([data-slot="button"], [data-slot="toggle"], [data-slot="toggle-group-item"], [data-slot="menu-trigger"], [data-slot="dialog-trigger"], [data-slot="alert-dialog-trigger"], [data-slot="dialog-close"], [data-slot="alert-dialog-close"], [data-slot="toast-action"], [data-slot="toast-close"], [data-slot="popover-trigger"]):active {
   background: var(--pressed);
-  /* the key gives under the hand: felt, not seen (Emil Kowalski's rule: 0.97, 160ms ease-out) */
+}
+/* the key gives under the hand: felt, not seen (Emil Kowalski's rule: 0.97, 160ms ease-out).
+   Not when Space or Enter presses it: what the keyboard does, it does without motion. */
+:is([data-slot="button"], [data-slot="toggle"], [data-slot="toggle-group-item"], [data-slot="menu-trigger"], [data-slot="dialog-trigger"], [data-slot="alert-dialog-trigger"], [data-slot="dialog-close"], [data-slot="alert-dialog-close"], [data-slot="toast-action"], [data-slot="toast-close"], [data-slot="popover-trigger"]):active:not(:focus-visible) {
   scale: 0.97;
 }
 /* on, pressed, chosen: inverted, the one that matters reads first */
@@ -234,6 +246,10 @@ input[data-slot$="-input"]:is([type="radio"], [type="checkbox"]) {
   border-radius: 0;
   box-shadow: none;
   cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
   transition: background var(--dur-fast, 140ms) var(--ease, ease), border-color var(--dur-fast, 140ms) var(--ease, ease);
 }
 [data-slot="switch"][data-size="sm"] {
@@ -316,6 +332,8 @@ input[data-slot$="-input"]:is([type="radio"], [type="checkbox"]) {
   box-shadow: none;
   cursor: pointer;
   appearance: none;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
 }
 :is([data-slot="checkbox"], :is([data-slot="radio-group-item"], [data-slot="radio"]))::after {
   content: "";
@@ -370,6 +388,9 @@ input[data-slot$="-input"]:is([type="radio"], [type="checkbox"]) {
   min-height: var(--row, var(--h));
   font: 400 var(--t) / 1.4 var(--mono);
   cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: manipulation;
 }
 
 /* ---------------------------------------------------------------- fields */
@@ -403,6 +424,14 @@ input[data-slot$="-input"]:is([type="radio"], [type="checkbox"]) {
     height: var(--h-big);
   }
 }
+/* under a finger the words typed are 16 px: under that, iOS zooms the page in
+   on focus and leaves it zoomed (1.4, Emil Kowalski's mobile-native rule) */
+@media (pointer: coarse) {
+  :is([data-slot="input"], [data-slot="textarea"], [data-slot="command-input"], [data-slot="token-input-editor"], [data-slot="color-picker-input"]),
+  [data-slot="number-input"][data-number-box]:not([data-variant="plain"]) [data-slot="number-input-control"] {
+    font-size: 16px;
+  }
+}
 [data-slot="textarea"] {
   display: block;
   width: 100%;
@@ -421,7 +450,8 @@ input[data-slot$="-input"]:is([type="radio"], [type="checkbox"]) {
 }
 /* a field being typed in: its edge turns ink, no ring around it */
 :is([data-slot="input"], [data-slot="textarea"], [data-slot="select-trigger"]):is(:focus, :focus-visible),
-[data-slot="input-group"]:focus-within {
+[data-slot="input-group"]:focus-within,
+[data-slot="select-trigger"][aria-expanded="true"] {
   outline: none;
   border-color: var(--ink);
   box-shadow: none;
@@ -549,6 +579,8 @@ input[data-slot$="-input"]:is([type="radio"], [type="checkbox"]) {
   border-radius: 0;
   box-shadow: none;
   outline: none;
+  /* a long list's scroll stops at its end and never moves the page (1.4) */
+  overscroll-behavior: contain;
 }
 [data-slot="popover-content"] {
   padding: 12px;
@@ -574,9 +606,15 @@ input[data-slot$="-input"]:is([type="radio"], [type="checkbox"]) {
     height: var(--h-big);
   }
 }
-:is([data-slot="dropdown-menu-item"], [data-slot="select-item"], [data-slot="menu-item"], [data-slot="menu-checkbox-item"], [data-slot="menu-radio-item"], [data-slot="dropdown-menu-checkbox-item"], [data-slot="dropdown-menu-radio-item"], [data-slot="combobox-item"]):is([data-highlighted], :hover) {
+:is([data-slot="dropdown-menu-item"], [data-slot="select-item"], [data-slot="menu-item"], [data-slot="menu-checkbox-item"], [data-slot="menu-radio-item"], [data-slot="dropdown-menu-checkbox-item"], [data-slot="dropdown-menu-radio-item"], [data-slot="combobox-item"])[data-highlighted] {
   background: var(--hover);
   color: inherit;
+}
+@media (hover: hover) and (pointer: fine) {
+  :is([data-slot="dropdown-menu-item"], [data-slot="select-item"], [data-slot="menu-item"], [data-slot="menu-checkbox-item"], [data-slot="menu-radio-item"], [data-slot="dropdown-menu-checkbox-item"], [data-slot="dropdown-menu-radio-item"], [data-slot="combobox-item"]):hover {
+    background: var(--hover);
+    color: inherit;
+  }
 }
 /* the one that is chosen: a rule of ink at its left, the word in bold */
 :is([data-slot="dropdown-menu-item"], [data-slot="select-item"], [data-slot="menu-item"], [data-slot="menu-checkbox-item"], [data-slot="menu-radio-item"], [data-slot="dropdown-menu-checkbox-item"], [data-slot="dropdown-menu-radio-item"], [data-slot="combobox-item"]):is([data-on], [aria-current="true"], [aria-selected="true"], [aria-checked="true"], [data-selected], [data-checked]) {
@@ -636,6 +674,7 @@ input[data-slot$="-input"]:is([type="radio"], [type="checkbox"]) {
   border-radius: 0;
   border-bottom: 1px solid var(--line);
   overflow-x: auto;
+  overscroll-behavior-x: contain;
   scrollbar-width: none;
 }
 :is([data-slot="tabs-trigger"], [data-slot="tabs-tab"]) {
@@ -654,6 +693,10 @@ input[data-slot$="-input"]:is([type="radio"], [type="checkbox"]) {
   box-shadow: none;
   cursor: pointer;
   white-space: nowrap;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
 }
 @media (pointer: coarse) {
   :is([data-slot="tabs-trigger"], [data-slot="tabs-tab"]) { height: var(--h-big); }
@@ -920,6 +963,7 @@ kbd {
   height: fit-content;
   max-height: calc(100dvh - 32px);
   overflow: auto;
+  overscroll-behavior: contain;
 }
 
 /* ---------------------------------------------------------------- alert · toast */
@@ -1032,16 +1076,26 @@ kbd {
   background: var(--tone, var(--ink));
   border-radius: 0;
   transform: none;
-  transition: width var(--dur-base, 220ms) var(--ease, ease);
+  transform-origin: left;
+}
+/* 1.4 · with its share as --value (the React part and plain markup give it), the
+   travel is the whole groove scaled: it moves on the compositor, never by its
+   width (Emil Kowalski's animation-performance rule); without one it is placed
+   by the UI SDK's width and does not move between values */
+[data-slot="progress-indicator"][style*="--value"] {
+  width: 100% !important;
+  scale: var(--value) 1;
+  transition: scale var(--dur-base, 220ms) var(--ease, ease);
 }
 [data-slot="progress"][data-indeterminate] [data-slot="progress-indicator"],
 [data-slot="progress"]:not([aria-valuenow]) [data-slot="progress-indicator"] {
   width: 12.5%;
   animation: lofi-steps 1.6s steps(8) infinite;
 }
+/* an eighth of the groove, so 800 % of itself is the whole groove */
 @keyframes lofi-steps {
-  from { left: 0; }
-  to { left: 100%; }
+  from { translate: 0 0; }
+  to { translate: 800% 0; }
 }
 
 /* ---------------------------------------------------------------- number box (extra) */
@@ -1190,7 +1244,8 @@ kbd {
 }
 
 /* a dialog: from its centre, its veil a fade; a sheet rises from its edge */
-:is([data-slot="dialog-content"], [data-slot="alert-dialog-content"]):not([data-command-dialog]) {
+:is([data-slot="dialog-content"], [data-slot="alert-dialog-content"]):not([data-command-dialog]),
+[data-slot="sheet-content"] {
   transition: opacity 220ms var(--ease-out), scale 220ms var(--ease-out), translate 300ms var(--ease-drawer);
 }
 :is([data-slot="dialog-content"], [data-slot="alert-dialog-content"]):not([data-command-dialog], [data-presentation="sheet"]):is([data-starting-style], [data-ending-style]) {
@@ -1213,7 +1268,8 @@ kbd {
 }
 /* the command palette is opened by a key, many times a day: it is there at once */
 [data-command-dialog],
-[data-command-dialog] ~ :is([data-slot="dialog-overlay"], [data-slot="dialog-backdrop"]) {
+[data-command-dialog] ~ :is([data-slot="dialog-overlay"], [data-slot="dialog-backdrop"]),
+:is([data-slot="dialog-overlay"], [data-slot="dialog-backdrop"]):has(~ [data-command-dialog]) {
   transition: none;
 }
 
@@ -1252,4 +1308,12 @@ kbd {
   [data-fold] * {
     transition-property: opacity, color, background-color, border-color !important;
   }
+}
+
+/* ---------------------------------------------------------------- touch (1.4) */
+/* A tap paints no grey flash of the browser's: every part answers under the
+   hand itself (a key's press, a pad's light). Inherited, so it reaches an
+   app's own parts too. */
+:root {
+  -webkit-tap-highlight-color: transparent;
 }

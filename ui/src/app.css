@@ -24,6 +24,15 @@ body,
   margin: 0;
 }
 
+/* The viewport is the root's to hold: no pull-to-refresh, no rubber band, no
+   swipe back through the history (body's own rule alone does not reach the
+   viewport everywhere), and no type inflated when the phone turns. */
+html {
+  overscroll-behavior: none;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
 body {
   background: var(--ground);
   color: var(--ink);
@@ -61,6 +70,25 @@ h3 {
 }
 .from-left {
   animation: arrive-left var(--dur-fast) var(--ease);
+}
+
+/* What a key brings comes at once: a face, a sheet, a dialog (Emil Kowalski:
+   the keyboard is never animated). App.tsx marks the last hand on <html>. */
+:root[data-by="keys"] :is(.from-right, .from-left, .sheet) {
+  animation: none;
+}
+:root[data-by="keys"] :is([data-slot="dialog-content"], [data-slot="dialog-backdrop"], [data-slot="dialog-overlay"]) {
+  transition: none;
+}
+
+/* A field under 16 px makes iOS zoom the page when it takes the focus, and
+   it does not zoom back. Only there: elsewhere a field keeps the scale's 12. */
+@supports (-webkit-touch-callout: none) {
+  @media (pointer: coarse) {
+    [data-app] :is([data-slot="input"], [data-slot="textarea"], [data-slot="number-input-control"]) {
+      font-size: 16px;
+    }
+  }
 }
 
 .label {

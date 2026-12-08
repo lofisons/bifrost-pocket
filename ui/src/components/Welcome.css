@@ -9,8 +9,10 @@
       background: var(--ground);
       display: grid;
       place-items: center;
-      padding: 24px 16px;
+      /* clear of the notch and the home bar, and its scroll stays its own */
+      padding: calc(24px + env(safe-area-inset-top, 0px)) calc(16px + env(safe-area-inset-right, 0px)) calc(24px + env(safe-area-inset-bottom, 0px)) calc(16px + env(safe-area-inset-left, 0px));
       overflow-y: auto;
+      overscroll-behavior: contain;
     }
     :is(:scope, :scope *):is(.sheet) {
       width: min(440px, 100%);

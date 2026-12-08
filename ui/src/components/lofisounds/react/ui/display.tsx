@@ -1,6 +1,6 @@
 // What shows rather than takes: tabs, tags, keys of the keyboard, the panel
 // (a plate), the separator, messages, progress, and the number box.
-import type { ComponentProps, ReactNode } from "react";
+import type { ComponentProps, CSSProperties, ReactNode } from "react";
 import { Tabs, TabsList as UiTabsList, TabsPanel, TabsTab, TabsTabIcon } from "@ui-sdk/react/tabs";
 import { Separator } from "@ui-sdk/react/separator";
 import { Progress as UiProgress, ProgressIndicator, ProgressTrack } from "@ui-sdk/react/progress";
@@ -68,7 +68,8 @@ export function Progress({ children, ...props }: ProgressProps) {
     <UiProgress {...props}>
       {children}
       <ProgressTrack>
-        <ProgressIndicator />
+        {/* its share as --value: ui.css draws the travel as the groove scaled, on the compositor, not by its width */}
+        <ProgressIndicator style={(state) => (state.percent == null ? undefined : ({ "--value": state.percent / 100 } as CSSProperties))} />
       </ProgressTrack>
     </UiProgress>
   );

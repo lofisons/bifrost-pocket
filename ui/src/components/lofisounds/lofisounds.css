@@ -19,6 +19,10 @@
   height: var(--lofi-knob);
   cursor: ns-resize;
   touch-action: none;
+  /* a drag selects no words around it; a long press opens no callout (1.4) */
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
 }
 .lofi-knob [data-slot="knob-control"] svg {
   display: block;
@@ -94,7 +98,7 @@
   opacity: 1;
   pointer-events: auto;
 }
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   .lofi-knob:hover [data-slot="knob-value"],
   .lofi-fader:hover [data-slot="fader-value"] {
     opacity: 1;
@@ -118,6 +122,9 @@
   margin: 0 9px;
   cursor: ew-resize;
   touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
 }
 .lofi-fader [data-slot="fader-track"] {
   position: absolute;
