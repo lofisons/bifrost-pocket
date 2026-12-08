@@ -72,3 +72,41 @@ export function zipBytes(files: { name: string; data: Uint8Array | string }[]): 
   }
   return out;
 }
+
+const dec = new TextDecoder();
+
+/**
+ * A file stored in a zip (a project file stores every entry as it is): its
+ * bytes, found by the central directory, or null when it is not there or is
+ * compressed.
+ */
+export function zipEntry(zip: Uint8Array, name: string): Uint8Array | null {
+  const view = new DataView(zip.buffer, zip.byteOffset, zip.byteLength);
+  // The end of the central directory: its signature, within the last 64 KiB and 22 bytes.
+  let end = -1;
+  for (let at = zip.length - 22; at >= Math.max(0, zip.length - 65_557); at--) {
+    if (view.getUint32(at, true) === 0x06054b50) {
+      end = at;
+      break;
+    }
+  }
+  if (end < 0) return null;
+  const count = view.getUint16(end + 10, true);
+  let at = view.getUint32(end + 16, true);
+  for (let i = 0; i < count && at + 46 <= zip.length; i++) {
+    if (view.getUint32(at, true) !== 0x02014b50) return null;
+    const method = view.getUint16(at + 10, true);
+    const size = view.getUint32(at + 20, true);
+    const nameLength = view.getUint16(at + 28, true);
+    const extra = view.getUint16(at + 30, true);
+    const comment = view.getUint16(at + 32, true);
+    const local = view.getUint32(at + 42, true);
+    if (dec.decode(zip.subarray(at + 46, at + 46 + nameLength)) === name) {
+      if (method !== 0 || view.getUint32(local, true) !== 0x04034b50) return null;
+      const start = local + 30 + view.getUint16(local + 26, true) + view.getUint16(local + 28, true);
+      return start + size <= zip.length ? zip.subarray(start, start + size) : null;
+    }
+    at += 46 + nameLength + extra + comment;
+  }
+  return null;
+}

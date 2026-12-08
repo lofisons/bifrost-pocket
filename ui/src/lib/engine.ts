@@ -108,6 +108,63 @@ export function render(file: Uint8Array, what: number[]): Promise<(Uint8Array | 
   });
 }
 
+/** What the export sheet's bounce gives: each file (null where there was nothing), how many dB each WAV was lowered not to clip, and the song's preview. */
+export interface Exported {
+  out: (Uint8Array | null)[];
+  lowered: number[];
+  preview: Uint8Array | null;
+}
+
+/**
+ * Bounce a project file for the export sheet, off the audio path: `what` as
+ * for `render`, WAVs of `bits`; `progress` hears how far it is, 0..1. The
+ * answer's `cancel` ends the bounce at once: the promise then fails with
+ * "cancelled" and nothing is given.
+ */
+export function exportFiles(file: Uint8Array, what: number[], bits: 16 | 24, progress: (done: number) => void): { done: Promise<Exported>; cancel: () => void } {
+  let cancel = () => {};
+  const done = new Promise<Exported>((ok, err) => {
+    if (!wasm) return err("the engine is not loaded");
+    const worker = new Worker(asset("render-worker.js"));
+    cancel = () => {
+      worker.terminate();
+      err("cancelled");
+    };
+    worker.onmessage = (e) => {
+      const d = e.data as Partial<Exported> & { progress?: number };
+      if (d.progress !== undefined) return progress(d.progress);
+      worker.terminate();
+      ok({ out: d.out ?? [], lowered: d.lowered ?? [], preview: d.preview ?? null });
+    };
+    worker.onerror = (e) => {
+      worker.terminate();
+      err(e.message);
+    };
+    worker.postMessage({ wasm, file, sampleRate: 44100, exporting: { items: what, bits } });
+  });
+  return { done, cancel };
+}
+
+/** Play a short recording (a project's preview) through the speakers; answers a way to stop it. */
+export async function hear(bytes: Uint8Array, ended: () => void): Promise<() => void> {
+  if (!ctx) throw "the engine is not loaded";
+  await ctx.resume();
+  const buffer = await ctx.decodeAudioData(bytes.slice().buffer);
+  const source = ctx.createBufferSource();
+  source.buffer = buffer;
+  source.connect(ctx.destination);
+  source.onended = ended;
+  source.start();
+  return () => {
+    source.onended = null;
+    try {
+      source.stop();
+    } catch {
+      // Already ended.
+    }
+  };
+}
+
 /**
  * Mix a project file off the audio path (*mix it*): its own copy of the
  * engine bounces each track and the song, a step at a time, and answers the

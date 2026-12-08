@@ -25,6 +25,13 @@ struct State {
     result: Vec<u8>,
     /// A mix in progress (a worker's instance): `mj_mix_begin`, `mj_mix_step`.
     mixing: Option<mjolnir_app::mix::Mixing>,
+    /// A bounce for the export sheet in progress (a worker's instance):
+    /// `mj_export_begin`, `mj_export_step`, `mj_export_result`.
+    exporting: Option<export::Bounce>,
+    /// The last bounce taken: how many dB it was lowered not to clip, and
+    /// the mix itself, for the project's preview.
+    lowered: f32,
+    last_mix: Vec<f32>,
 }
 
 struct Slot(UnsafeCell<Option<State>>);
@@ -61,6 +68,9 @@ pub extern "C" fn mj_init(sample_rate: f32) {
             mic: vec![0.0; MAX_FRAMES],
             result: Vec::new(),
             mixing: None,
+            exporting: None,
+            lowered: 0.0,
+            last_mix: Vec::new(),
         });
     }
 }
@@ -173,6 +183,75 @@ pub unsafe extern "C" fn mj_render(
         }
     };
     answer(bytes)
+}
+
+/// Start a bounce for the export sheet, to be taken a piece at a time: `what`
+/// 0 the mix, n the stem of track n-1. Answers 1 when it started, 0 when
+/// there is nothing to bounce. Meant for a worker's own instance.
+///
+/// # Safety
+/// `ptr` must point at `len` bytes written into memory from `mj_alloc`.
+#[no_mangle]
+pub unsafe extern "C" fn mj_export_begin(ptr: *const u8, len: usize, sample_rate: u32, what: i32) -> i32 {
+    let bytes = input(ptr, len).to_vec();
+    let (_engine, endpoints) = Engine::new(sample_rate as f32);
+    let mut ctrl = Controller::new(endpoints, sample_rate as f32);
+    let s = state();
+    s.exporting = None;
+    if ctrl.open_bytes(bytes).is_err() || ctrl.project.song_ticks() <= 0.0 || what < 0 {
+        return 0;
+    }
+    let solo = if what == 0 { None } else { Some((what - 1) as usize) };
+    if let Some(track) = solo {
+        if track >= ctrl.project.tracks.len()
+            || (export::flatten_track(&ctrl.project, track).is_empty() && !ctrl.project.song.audio.iter().any(|c| c.track == ctrl.project.tracks[track].id))
+        {
+            return 0;
+        }
+    }
+    s.exporting = Some(export::Bounce::new(&ctrl.project, ctrl.samples(), sample_rate, solo, 2.0, None));
+    1
+}
+
+/// Bounce `seconds` more of the export begun; answers how far it is, in
+/// thousandths (1000 when it is done).
+#[no_mangle]
+pub extern "C" fn mj_export_step(seconds: f32, sample_rate: u32) -> i32 {
+    let Some(b) = state().exporting.as_mut() else { return 1000 };
+    let done = b.step((seconds * sample_rate as f32) as usize);
+    if done {
+        1000
+    } else {
+        ((b.progress() * 1000.0) as i32).min(999)
+    }
+}
+
+/// The export's WAV, of `bits` (16 or 24), lowered as a whole if it would
+/// clip (`mj_export_lowered` says by how much); read it at `mj_result_ptr`.
+/// With `keep`, the mix is kept for `mj_export_preview`.
+#[no_mangle]
+pub extern "C" fn mj_export_result(sample_rate: u32, bits: u32, keep: i32) -> usize {
+    let s = state();
+    let Some(b) = s.exporting.take() else { return answer(Vec::new()) };
+    let mut out = b.out;
+    s.lowered = export::fit_under_ceiling(&mut out);
+    let wav = export::wav_bytes_in(&out, sample_rate, bits as u16, 2).unwrap_or_default();
+    s.last_mix = if keep != 0 { out } else { Vec::new() };
+    answer(wav)
+}
+
+/// By how many dB the last export was lowered so as not to clip (0 when it was not).
+#[no_mangle]
+pub extern "C" fn mj_export_lowered() -> f32 {
+    state().lowered
+}
+
+/// The project's `preview.wav` from the last mix kept (`mj_export_result` with `keep`).
+#[no_mangle]
+pub extern "C" fn mj_export_preview(sample_rate: u32) -> usize {
+    let s = state();
+    let wav = if s.last_mix.is_empty() { Vec::new() } else { export::preview_wav(&s.last_mix, sample_rate) };
+    answer(wav)
 }
 
 /// Start mixing a project file (`.lf` bytes, or an older set's text) for its genre (`mix_genre`, lo-fi

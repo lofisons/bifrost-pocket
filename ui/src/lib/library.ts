@@ -7,6 +7,9 @@
 // converted to a project file in the store `projects`, under the same id; the
 // old rows are left where they were.
 
+import { zipEntry } from "./zip";
+import { desktop } from "./desktop";
+
 export interface SetInfo {
   id: string;
   name: string;
@@ -14,6 +17,8 @@ export interface SetInfo {
   updated: number;
   bpm: number;
   tracks: number;
+  /** Its file carries a preview: the first thirty seconds of the song as last exported. */
+  preview?: boolean;
 }
 interface ProjectRow extends SetInfo {
   lf: Uint8Array;
@@ -102,8 +107,15 @@ export async function carryOver(convert: (json: string) => Promise<FileInfo>): P
 export async function listSets(): Promise<SetInfo[]> {
   const rows = await run<ProjectRow[]>("readonly", (s) => s.getAll()).catch(() => []);
   return rows
-    .map(({ id, name, updated, bpm, tracks }) => ({ id, name, updated, bpm, tracks }))
+    .map(({ id, name, updated, bpm, tracks, lf }) => ({ id, name, updated, bpm, tracks, preview: !!(lf && zipEntry(lf, "preview.wav")) }))
     .sort((a, b) => b.updated - a.updated);
+}
+
+/** A project's preview (`preview.wav` in its file), if it has one. */
+export async function previewOf(id: string): Promise<Uint8Array | null> {
+  // on a desktop the list is the folder's files, by their paths
+  const lf = desktop ? await desktop.projects.read(id).catch(() => null) : await loadSet(id);
+  return lf ? zipEntry(lf, "preview.wav") : null;
 }
 
 /** A project's file. */

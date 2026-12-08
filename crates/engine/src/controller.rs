@@ -2012,6 +2012,14 @@ impl Controller {
         crate::lf::write(&self.project, &self.samples, &mut self.kept, written)
     }
 
+    /// The project's preview (`preview.wav`, the first thirty seconds of the
+    /// song as last exported), written into its file from the next save on.
+    pub fn set_preview(&mut self, wav: Vec<u8>) {
+        let mut file = self.kept.file.take().unwrap_or_default();
+        file.set_entry(mjolnir_lf::PREVIEW, wav);
+        self.kept.file = Some(file);
+    }
+
     /// The same bytes for a copy (a recovery copy, a bounce in a worker),
     /// changing nothing here; `with` changes the copy's project first.
     pub fn copy_lf(&self, written: &str, with: impl FnOnce(&mut Project)) -> Vec<u8> {
@@ -2555,6 +2563,16 @@ mod tests {
             c.project.tracks[0].instrument,
             InstrumentSpec::CustomKit { .. }
         ));
+    }
+
+    #[test]
+    fn a_preview_set_after_an_export_is_in_every_save_after_it() {
+        let (mut c, _e) = setup();
+        c.set_preview(vec![1, 2, 3]);
+        let first = mjolnir_lf::Lf::read(c.save_lf("2026-12-07T00:00:00.000Z")).unwrap();
+        assert_eq!(first.entry(mjolnir_lf::PREVIEW), Some(&[1u8, 2, 3][..]));
+        let again = mjolnir_lf::Lf::read(c.save_lf("2026-12-07T00:00:01.000Z")).unwrap();
+        assert_eq!(again.entry(mjolnir_lf::PREVIEW), Some(&[1u8, 2, 3][..]));
     }
 
     #[test]

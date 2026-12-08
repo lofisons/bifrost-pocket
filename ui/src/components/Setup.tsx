@@ -4,6 +4,9 @@ import { tx, lang, setLang } from "../lib/i18n";
 // key, how recording behaves, and this device.
 import Knob from "./kit/Knob";
 import { tapTempo, app, act, live, saveFile, openFile, openSet, duplicateSet, removeSet, openDemo, engine } from "../lib/app";
+import { previewOf } from "../lib/library";
+import { desktop } from "../lib/desktop";
+import { Icon } from "./lofisounds/react/Icon";
 import { NOTE_NAMES } from "../lib/api";
 import KeyPicker from "./KeyPicker";
 import StyleCards from "./StyleCards";
@@ -82,6 +85,20 @@ export default function Setup() {
     await act({ type: "set_count_in", bars });
   }
 
+  // A project's preview, heard from the list: the first thirty seconds of its song as last exported.
+  const [hearing, setHearing] = useState<string | null>(null);
+  const stopHearing = useRef<(() => void) | null>(null);
+  useEffect(() => () => stopHearing.current?.(), []);
+  async function hear(id: string) {
+    stopHearing.current?.();
+    stopHearing.current = null;
+    if (hearing === id) return setHearing(null);
+    const wav = await previewOf(id);
+    if (!wav) return;
+    setHearing(id);
+    stopHearing.current = await engine.hear(wav, () => setHearing((now) => (now === id ? null : now))).catch(() => null);
+  }
+
   if (!p) return null;
   const names = [...new Set([...controllers.connected, ...Object.keys(controllers.layouts)])];
   return (
@@ -114,6 +131,11 @@ export default function Setup() {
                 </>
               ) : (
                 <>
+                  {s.preview && (
+                    <Button data-mjolnir="set-hear" aria-pressed={hearing === s.id} aria-label={`${tx("hear its preview")}: ${s.name}`} title={tx("hear its preview")} onClick={() => void hear(s.id)}>
+                      <Icon name={hearing === s.id ? "stop" : "play"} />
+                    </Button>
+                  )}
                   <Button data-mjolnir="set-copy" aria-label={`copy ${s.name}`} onClick={() => duplicateSet(s.id)}>
                     {tx("copy")}
                   </Button>
@@ -130,7 +152,15 @@ export default function Setup() {
             {tx("new project")}
           </Button>
           <Button data-mjolnir="set-open-file" onClick={openFile}>{tx("open a file")}</Button>
-          <Button data-mjolnir="set-save-file" onClick={saveFile}>{tx("save this project to a file")}</Button>
+          {desktop ? (
+            <>
+              <Button data-mjolnir="set-save-file" onClick={() => void saveFile()}>{tx("save")}</Button>
+              <Button data-mjolnir="set-save-as" onClick={() => void saveFile("as")}>{tx("save as")}</Button>
+              <Button data-mjolnir="set-folder" onClick={() => void desktop?.projects.reveal(app.file ?? undefined)}>{tx("show the folder")}</Button>
+            </>
+          ) : (
+            <Button data-mjolnir="set-save-file" onClick={() => void saveFile()}>{tx("save this project to a file")}</Button>
+          )}
         </div>
         {choosing && <StyleCards ondone={() => setChoosing(false)} />}
         <div className="line wrap">

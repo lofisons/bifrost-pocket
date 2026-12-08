@@ -463,6 +463,7 @@ export type Action =
   | { type: "save_project"; written?: string }
   /** The same without marking it clean; `genre` for the mix, `row` for that section alone as the song. */
   | { type: "snapshot"; written?: string; genre?: string; row?: number }
+  | { type: "set_preview"; wav: string }
   /** A project file (`lf`, base64) or an older set's text (`json`). */
   | { type: "open_project"; lf?: string; json?: string; minutes?: number }
   /** An older set's text as a project file, changing nothing open (the library's rows from before 0.5.0). */
@@ -571,6 +572,7 @@ const ACTION_SET: Record<Action["type"], true> = {
   load_sound_file: true,
   save_project: true,
   snapshot: true,
+  set_preview: true,
   open_project: true,
   convert_set: true,
   rename_file: true,

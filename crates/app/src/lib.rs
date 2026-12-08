@@ -486,6 +486,9 @@ pub enum Action {
         #[serde(default)]
         written: Option<String>,
     },
+    /// The project's `preview.wav` (base64), written into its file the next
+    /// time it is saved: the first thirty seconds of the last song exported.
+    SetPreview { wav: String },
     /// The same file without marking the project clean: the library's copy, a
     /// recovery copy, or what a worker bounces. `genre` is the mix's for the
     /// copy; `row` makes the copy's song that section alone, as one loop.
@@ -635,6 +638,7 @@ impl Action {
                 | Action::ConvertSet { .. }
                 | Action::RenameFile { .. }
                 | Action::Snapshot { .. }
+                | Action::SetPreview { .. }
                 | Action::OpenProject { .. }
                 | Action::Midi { .. }
                 | Action::Measure
@@ -866,6 +870,10 @@ impl App {
                 let b64 = base64::engine::general_purpose::STANDARD;
                 let wavs: Vec<String> = c.sampler_hits(track)?.iter().map(|w| b64.encode(w)).collect();
                 return Ok(json!({ "wavs": wavs }));
+            }
+            Action::SetPreview { wav } => {
+                c.set_preview(B64.decode(wav).map_err(|e| e.to_string())?);
+                return Ok(json!({ "preview": true }));
             }
             Action::Snapshot { written, genre, row } => {
                 let when = written.as_deref().unwrap_or(EPOCH);

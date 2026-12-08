@@ -1,6 +1,7 @@
 // End to end: the built app, the real engine, a real browser. Each test
 // starts with an empty browser, so the first thing on screen is the first
 // demo, as it is for a person who opens Mjolnir for the first time.
+import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
 
 const tab = (page: Page, name: string) => page.locator('[data-mjolnir="face"]', { hasText: new RegExp(`^${name}$`) }).click();
@@ -273,14 +274,41 @@ test("the song places, moves and exports", async ({ page }) => {
   await page.mouse.up();
   await expect(page.locator('[data-mjolnir="song-timeline"] .readout')).toHaveCount(0);
   expect((await clip.boundingBox())!.x).toBe(from.x);
-  // export the mix and the midi: they arrive together as one zip
+  // the export sheet: each of its five choices gives its file
+  const sheet = page.locator('[data-mjolnir="export"]');
+  const exported = async (what: string, bits?: string) => {
+    if (!(await sheet.isVisible())) await page.getByRole("button", { name: "export", exact: true }).click();
+    await page.locator(`[data-mjolnir="export-${what}"]`).click();
+    if (bits) await page.locator(`[data-mjolnir="export-${bits}"]`).click();
+    const [download] = await Promise.all([page.waitForEvent("download", { timeout: 60_000 }), sheet.getByRole("button", { name: "export", exact: true }).click()]);
+    return download;
+  };
+  const song = await exported("song", "16");
+  expect(song.suggestedFilename()).toBe("Shadow walk.wav");
+  const wav = readFileSync((await song.path())!);
+  expect(wav.readUInt16LE(34)).toBe(16);
+  expect((await exported("stems")).suggestedFilename()).toBe("Shadow walk.zip");
+  expect((await exported("midi")).suggestedFilename()).toBe("Shadow walk.mid");
+  expect((await exported("project")).suggestedFilename()).toBe("Shadow walk.lf");
+  expect((await exported("row", "24")).suggestedFilename()).toMatch(/^Shadow walk .+\.wav$/);
+  // it opens on the choices made last time
+  if (await sheet.isVisible()) await page.locator('[data-mjolnir="export-close"]').click();
   await page.getByRole("button", { name: "export", exact: true }).click();
-  await page.locator('[data-mjolnir="export-midi"]').click();
-  const [download] = await Promise.all([
-    page.waitForEvent("download", { timeout: 60_000 }),
-    page.locator('[data-mjolnir="export"]').getByRole("button", { name: "export", exact: true }).click(),
-  ]);
-  expect(download.suggestedFilename()).toBe("Shadow walk.zip");
+  await expect(page.locator('[data-mjolnir="export-row"]')).toHaveAttribute("aria-checked", "true");
+  await expect(page.locator('[data-mjolnir="export-24"]')).toHaveAttribute("aria-checked", "true");
+  // cancelled, the bounce stops and nothing is given
+  await page.locator('[data-mjolnir="export-stems"]').click();
+  let given = false;
+  page.once("download", () => (given = true));
+  await sheet.getByRole("button", { name: "export", exact: true }).click();
+  await page.locator('[data-mjolnir="export-cancel"]').click();
+  await expect(page.locator('[data-mjolnir="export-note"]')).toHaveText("export cancelled");
+  await page.waitForTimeout(500);
+  expect(given).toBe(false);
+  await page.locator('[data-mjolnir="export-close"]').click();
+  // after the song is exported the project carries its preview, which the list plays
+  await tab(page, "set");
+  await expect(page.locator('[data-mjolnir="set-row"][data-open] [data-mjolnir="set-hear"]')).toBeVisible();
 });
 
 test("sets are kept, copied, removed and survive a reload", async ({ page }) => {

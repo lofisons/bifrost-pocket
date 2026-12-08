@@ -1,4 +1,4 @@
-// Runs every `*.test.mjs` beside a module under ui/src with Node's own
+// Runs every `*.test.mjs` beside a module under ui/src, and desktop/*.test.cjs, with Node's own
 // test runner. A new test is found by being there: no list is kept by hand.
 import { readdirSync } from "node:fs";
 import { join, relative } from "node:path";
@@ -15,6 +15,8 @@ const walk = (dir) => {
   }
 };
 walk(join(root, "ui/src"));
+// the desktop shell's own (its store of project files)
+for (const e of readdirSync(join(root, "desktop"))) if (e.endsWith(".test.cjs")) found.push(join("desktop", e));
 if (found.length === 0) {
   console.error("no *.test.mjs under ui/src/lib");
   process.exit(1);

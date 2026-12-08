@@ -13,7 +13,11 @@
     "test": "cargo test --workspace && pnpm check && pnpm test:unit && pnpm build && pnpm test:ui",
     "demos": "node tools/build_demos.mjs",
     "release": "sh scripts/release.sh",
-    "test:unit": "node scripts/test-unit.mjs"
+    "test:unit": "node scripts/test-unit.mjs",
+    "desktop:build": "pnpm build && rm -rf desktop/app && cp -r dist desktop/app && rm -f desktop/app/sw.js",
+    "desktop:app": "rm -rf desktop/app && cp -r dist desktop/app && rm -f desktop/app/sw.js",
+    "desktop:test:all": "node scripts/desktop-tests.mjs",
+    "desktop:test:units": "node --test desktop/projects.test.cjs"
   },
   "devDependencies": {
     "@fontsource-variable/geist": "^5.3.0",

@@ -528,22 +528,63 @@ pub fn encode_mp3(_: &[f32], _: u32, _: &str) -> Result<Vec<u8>, String> {
 
 /// A 24-bit stereo WAV file in memory, for hosts without a file system.
 pub fn wav_bytes(interleaved: &[f32], sample_rate: u32) -> Result<Vec<u8>, String> {
-    let spec = hound::WavSpec {
-        channels: 2,
-        sample_rate,
-        bits_per_sample: 24,
-        sample_format: hound::SampleFormat::Int,
-    };
+    wav_bytes_in(interleaved, sample_rate, 24, 2)
+}
+
+/// Encode interleaved samples (`channels` of them) as a WAV of 16 or 24 bits.
+pub fn wav_bytes_in(interleaved: &[f32], sample_rate: u32, bits: u16, channels: u16) -> Result<Vec<u8>, String> {
+    let bits = if bits == 16 { 16 } else { 24 };
+    let spec = hound::WavSpec { channels, sample_rate, bits_per_sample: bits, sample_format: hound::SampleFormat::Int };
+    let full = if bits == 16 { 32_767.0 } else { 8_388_607.0 };
     let mut bytes = std::io::Cursor::new(Vec::new());
     {
         let mut w = hound::WavWriter::new(&mut bytes, spec).map_err(|e| e.to_string())?;
         for &x in interleaved {
-            w.write_sample((x.clamp(-1.0, 1.0) * 8_388_607.0) as i32)
-                .map_err(|e| e.to_string())?;
+            w.write_sample((x.clamp(-1.0, 1.0) * full).round() as i32).map_err(|e| e.to_string())?;
         }
         w.finalize().map_err(|e| e.to_string())?;
     }
     Ok(bytes.into_inner())
+}
+
+/// The highest a bounce goes before it would clip: a tenth of a dB under full scale.
+pub const CEILING_DB: f32 = -0.1;
+
+/// A bounce that would clip, lowered as a whole until its peak is at
+/// `CEILING_DB`: answers by how many dB (0 when it did not need it).
+pub fn fit_under_ceiling(interleaved: &mut [f32]) -> f32 {
+    let peak = interleaved.iter().fold(0.0f32, |m, x| m.max(x.abs()));
+    let ceiling = 10f32.powf(CEILING_DB / 20.0);
+    if peak <= 1.0 || !peak.is_finite() {
+        return 0.0;
+    }
+    let gain = ceiling / peak;
+    for x in interleaved.iter_mut() {
+        *x *= gain;
+    }
+    -20.0 * gain.log10()
+}
+
+/// How long a project's preview is: the bounce's first thirty seconds.
+pub const PREVIEW_SECONDS: f32 = 30.0;
+
+/// A project's `preview.wav`: the first thirty seconds of the mix, one
+/// channel at half the rate, 16 bits, with a short fade out at its end.
+pub fn preview_wav(interleaved: &[f32], sample_rate: u32) -> Vec<u8> {
+    let frames = (interleaved.len() / 2).min((PREVIEW_SECONDS * sample_rate as f32) as usize);
+    let half = frames / 2;
+    let fade = (sample_rate as usize / 4).min(half);
+    let mut mono: Vec<f32> = (0..half)
+        .map(|i| {
+            let a = 2 * i;
+            (interleaved[a * 2] + interleaved[a * 2 + 1] + interleaved[a * 2 + 2] + interleaved[a * 2 + 3]) * 0.25
+        })
+        .collect();
+    for i in 0..fade {
+        let at = half - fade + i;
+        mono[at] *= 1.0 - i as f32 / fade as f32;
+    }
+    wav_bytes_in(&mono, sample_rate / 2, 16, 1).unwrap_or_default()
 }
 
 /// Encode interleaved stereo to MP3 (LAME, 320 kbps CBR, best quality).
@@ -937,5 +978,45 @@ mod tests {
             ExportOptions::default()
         )
         .is_err());
+    }
+}
+
+#[cfg(test)]
+mod export_out {
+    use super::*;
+
+    #[test]
+    fn a_bounce_that_would_clip_is_lowered_as_a_whole_and_says_by_how_much() {
+        let mut quiet = vec![0.5, -0.5, 0.25, 0.0];
+        assert_eq!(fit_under_ceiling(&mut quiet), 0.0);
+        assert_eq!(quiet, vec![0.5, -0.5, 0.25, 0.0]);
+        let mut loud = vec![2.0, -1.0, 0.5, 0.0];
+        let db = fit_under_ceiling(&mut loud);
+        assert!((db - (6.0206 + 0.1)).abs() < 0.01, "{db}");
+        let peak = loud.iter().fold(0.0f32, |m, x| m.max(x.abs()));
+        assert!((20.0 * peak.log10() - CEILING_DB).abs() < 0.001);
+        assert!((loud[1] / loud[0] + 0.5).abs() < 1e-6, "lowered as a whole");
+    }
+
+    #[test]
+    fn wavs_of_16_and_24_bits() {
+        let samples = vec![0.5f32; 8];
+        let w16 = wav_bytes_in(&samples, 44_100, 16, 2).unwrap();
+        let w24 = wav_bytes_in(&samples, 44_100, 24, 2).unwrap();
+        let spec = |w: Vec<u8>| hound::WavReader::new(std::io::Cursor::new(w)).unwrap().spec();
+        assert_eq!(spec(w16).bits_per_sample, 16);
+        assert_eq!(spec(w24).bits_per_sample, 24);
+    }
+
+    #[test]
+    fn a_preview_is_the_first_thirty_seconds_in_one_channel_at_half_the_rate() {
+        let sr = 1000;
+        let mix = vec![0.25f32; 2 * 40 * sr as usize];
+        let wav = preview_wav(&mix, sr);
+        let r = hound::WavReader::new(std::io::Cursor::new(wav)).unwrap();
+        assert_eq!(r.spec().channels, 1);
+        assert_eq!(r.spec().sample_rate, sr / 2);
+        assert_eq!(r.spec().bits_per_sample, 16);
+        assert_eq!(r.duration(), 30 * sr / 2);
     }
 }

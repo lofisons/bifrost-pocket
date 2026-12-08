@@ -16,7 +16,8 @@ import Notice from "./components/Notice";
 import Tuner from "./components/Tuner";
 import { Icon } from "./components/lofisounds/react/Icon";
 import LoopShelf from "./components/LoopShelf";
-import { app, act, start, togglePlay, toggleRecord, playing, engine, openText, openBytes, undo, openFile, saveFile, newSet, addSample, run, rowNow, type Face } from "./lib/app";
+import { app, act, start, togglePlay, toggleRecord, playing, engine, openText, openBytes, undo, openFile, saveFile, newSet, addSample, run, rowNow, openPicked, saveAndLeave, type Face } from "./lib/app";
+import { desktop } from "./lib/desktop";
 import { toBytes } from "./lib/library";
 import { ACTIONS } from "./lib/api";
 import { raw, useStore } from "./lib/store";
@@ -65,7 +66,8 @@ export default function App() {
     const fit = () => setWide(mq.matches);
     fit();
     mq.addEventListener("change", fit);
-    void start();
+    // the desktop app's files wait until the page has started
+    void start().then(() => desktop?.ready());
     watchHints();
     const wake = () => engine.wake();
     addEventListener("pointerdown", wake, true);
@@ -111,16 +113,19 @@ export default function App() {
     host.mjolnirPause = () => {
       if (playing()) void act({ type: "stop" });
     };
-    // the menu of a desktop app
-    addEventListener("mjolnir-menu", (e) => {
-      const what = (e as CustomEvent<string>).detail;
+    // the menu of the desktop app, and the files the system hands it
+    desktop?.onMenu((what) => {
       if (what === "new") void newSet();
       else if (what === "open") void openFile();
       else if (what === "save") void saveFile();
+      else if (what === "save-as") void saveFile("as");
+      else if (what === "save-copy") void saveFile("copy");
+      else if (what === "save-and-close") void saveAndLeave();
       else if (what === "export") app.exporting = true;
       else if (what === "undo" || what === "redo") void undo(what === "redo");
       else if (what === "help") app.help = true;
     });
+    desktop?.onOpen((f) => void openPicked(f));
   }, []);
 
   const scenes = app.project?.scenes ?? [];
@@ -229,6 +234,11 @@ export default function App() {
             <span className={cx("sentence", { warn: !!app.note })} data-mjolnir="status-sentence" data-warn={app.note ? "" : undefined} data-hint={!app.note && (app.hinting || (!!app.hint && sentence === app.hint)) ? "" : undefined} data-hinting={app.hinting ? "" : undefined} role="status">
               {sentence}
             </span>
+            {app.update && (
+              <a className="update" data-mjolnir="update" href={app.update.url} target="_blank" rel="noreferrer">
+                {tx("a newer version is out")}: {app.update.version}
+              </a>
+            )}
             <Transport
               className="keys"
               playing={playing()}

@@ -13,10 +13,14 @@ The engine knows nothing about screens; the interface knows nothing about audio.
 ```sh
 cargo test --workspace     # the engine: sequencer, DSP, files, no allocation in the audio callback
 pnpm check                 # types
-pnpm test:unit             # pure modules: every *.test.mjs beside its file under ui/src/lib
+pnpm test:unit             # pure modules: every *.test.mjs beside its file under ui/src, and desktop/*.test.cjs
 pnpm build && pnpm test:ui # the built app, driven in a browser at 360 × 740, 412 × 800 and 1280 × 800
 pnpm test                  # all of the above, in that order, stopping at the first that fails
+pnpm desktop:app           # the built page copied into the desktop shell (desktop/app)
+pnpm desktop:test:all      # the real desktop window: every desktop/tests/*.cjs, under xvfb-run without a screen
 ```
+
+The desktop tests need the shell's own packages once (`cd desktop && pnpm install`). Each file starts the app in a room of its own (its data and projects folder in a temporary folder, `MJOLNIR_USER_DATA` and `MJOLNIR_PROJECTS`), answers the system's dialogs itself, and prints `ok` or `FAIL` lines; `pnpm desktop:test:all files close` runs only the files whose names hold one of those words. A new file in `desktop/tests/` is run by being there; files starting with `_` are helpers.
 
 No GitHub Actions: these are run by hand or by the agent.
 

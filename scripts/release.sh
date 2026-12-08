@@ -65,7 +65,7 @@ if has mac; then
     (cd desktop && pnpm exec electron-packager . Mjolnir --platform=darwin --arch=$arch --out="$OUT/mac" --overwrite \
       --icon=build/icon.icns --app-bundle-id=com.lofisons.mjolnir --app-category-type=public.app-category.music \
       --extend-info=mac-info.plist --asar --ignore='^/node_modules' --ignore='^/after-pack.cjs' \
-      --ignore='^/mac-info.plist' --ignore='^/\.npmrc' --ignore='^/pnpm-lock.yaml' >/dev/null 2>&1)
+      --ignore='^/mac-info.plist' --ignore='^/\.npmrc' --ignore='^/pnpm-lock.yaml' --ignore='^/tests' --ignore='\.test\.cjs$' --ignore='^/pnpm-workspace.yaml' >/dev/null 2>&1)
     # an ad-hoc signature: without one, Apple silicon refuses to start the app
     "$SIGN" sign "$OUT/mac/Mjolnir-darwin-$arch/Mjolnir.app" >/dev/null 2>&1
     rm -rf "$OUT/mac/dmg-$arch" && mkdir -p "$OUT/mac/dmg-$arch"

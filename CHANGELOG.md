@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.0.0 (unreleased)
+
+- **The desktop app saves files.** Save (ctrl s) writes the `.lf` the project was opened from or last saved to; Save As (ctrl shift s) another, and works on that one; Save a copy writes one and stays. The title has a dot while there are changes the file does not hold, and closing, a new project or another file asks *save, don't save, cancel*. A file is written beside the old one and put in its place, and the last three versions are kept, dated, in the folder's `backups`.
+- **Nothing is lost in a crash** on a desktop: the changes are kept beside the file a moment after each one and offered back at the next start; a clean close leaves nothing behind.
+- **The projects folder**: on a desktop the set face lists the `.lf` files in Documents/Mjolnir and the files opened lately from elsewhere, with *show the folder*. Projects kept by an earlier desktop version are carried into the folder once.
+- `mjolnir song.lf`, a double click or *open with* opens the file in the one window, also when Mjolnir is already running. Mjolnir opens `.lf` as an editor without taking it from Bifrost.
+- **A newer version** is looked for at start: one line on the status bar with a link to its page. Nothing is downloaded.
+- **One export sheet**, from the timeline, the set face and ctrl e: the song; this section as a loop; one file per track; MIDI; or the project as `.lf`, in WAV of 16 or 24 bits. It opens on the choices made last time, says how far it is, can be cancelled (nothing is given), and hands several files over as one zip. A bounce that would clip is lowered as a whole, and the sheet says by how many dB. The song's first thirty seconds become the project's preview, which plays from the list of projects.
+
 ## 0.5.0b
 
 The first half of 0.5.0, drawn in lofisons' own parts. What is left of 0.5.0 comes as 0.5.1 (`plans/mjolnir-0.5.1/README.md`).

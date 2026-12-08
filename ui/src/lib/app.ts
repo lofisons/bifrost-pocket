@@ -12,6 +12,7 @@ import { connected as connectedMidi, heard as heardMidi, loadLayouts } from "./c
 import { TICKS_PER_STEP, barTicks } from "./api";
 import * as engine from "./engine";
 import * as library from "./library";
+import { desktop } from "./desktop";
 import { tx } from "./i18n";
 import { reactive, streaming } from "./store";
 
@@ -19,6 +20,8 @@ export type Face = "loops" | "song" | "mix" | "set";
 export type Pane = "notes" | "sound";
 const RECOVERY = "mjolnir.recovery";
 const CURRENT = "mjolnir.set";
+/** On a desktop: the browser's library of an earlier version was carried into the folder. */
+const CARRIED = "mjolnir.carried-to-folder";
 
 export const app = reactive({
   ready: false,
@@ -53,6 +56,8 @@ export const app = reactive({
   /** Sound is running (it needs a first touch). */
   awake: false,
   busy: "",
+  /** An export in progress: how far, 0..1 (null: none). */
+  exportProgress: null as number | null,
   /** The set on screen: its id in this browser's library. */
   set: "",
   sets: [] as library.SetInfo[],
@@ -85,6 +90,12 @@ export const app = reactive({
   comparing: false,
   /** What the last *mix it* heard each track as, by track id ("drums", "bass"…). */
   roles: {} as Record<number, string>,
+  /** On a desktop (ADR 0002): the file the project is bound to (null: none yet). */
+  file: null as string | null,
+  /** On a desktop: there are changes the file does not hold. */
+  dirty: false,
+  /** A newer release than this one, found by the desktop app at start. */
+  update: null as { version: string; url: string } | null,
 });
 
 /** The picture of the signal: not reactive, the screen reads it every frame. */
@@ -92,6 +103,39 @@ export const signal: { scope: Float32Array; level: number } = { scope: new Float
 
 let revision = 0;
 let unsaved = false;
+/** A project brought back after a crash: unsaved until it is saved, whatever the engine says. */
+let held = false;
+
+/** On a desktop: the unsaved mark follows the engine's (changed since opened or saved), and the title follows it. */
+function follow(): void {
+  if (!desktop) return;
+  app.dirty = held || !!app.project?.session?.dirty;
+  desktop.dirty(app.dirty, label(), app.file);
+}
+
+/** What the window and the questions call the project: its file's name, else its own. */
+const label = () => (app.file ? app.file.split(/[\\/]/).pop()!.replace(/\.lf$/i, "") : app.project?.name || "Untitled");
+
+/** On a desktop: the project is now bound to `file` (or to none), and as clean as the engine says. */
+function bind(file: string | null, keepHeld = false): void {
+  app.file = file;
+  if (file) app.set = file;
+  held = keepHeld;
+  follow();
+}
+
+/**
+ * On a desktop, before another project replaces this one: the changes are
+ * saved, let go of, or the person stays. Answers whether to go on.
+ */
+async function mayLeave(): Promise<boolean> {
+  if (!desktop || !app.dirty) return true;
+  const answer = await desktop.ask(label());
+  if (answer === "cancel") return false;
+  if (answer === "save") return saveFile();
+  await desktop.projects.discard();
+  return true;
+}
 
 function adopt(reply: unknown): void {
   const r = reply as { tracks?: unknown; project?: Project } | null;
@@ -101,6 +145,7 @@ function adopt(reply: unknown): void {
     else if (r.project) app.project = r.project;
     else return;
     unsaved = true;
+    follow();
     const p = app.project!;
     if (app.track >= p.tracks.length) app.track = Math.max(0, p.tracks.length - 1);
     if (app.section >= p.scenes.length) app.section = Math.max(0, p.scenes.length - 1);
@@ -219,10 +264,49 @@ export async function start(): Promise<void> {
   try {
     await engine.boot();
     app.info = await engine.call<Info>({ type: "info" });
+    let project: Project | undefined;
+    if (desktop) project = await startOnDesktop();
+    else project = await startInBrowser();
+    safe(() => localStorage.setItem(CURRENT, app.set));
+    app.project = project ?? null;
+    if (desktop) {
+      follow();
+      void refreshSets();
+      desktop.updates.on((u) => (app.update = u));
+      void desktop.updates.latest().then((u) => u && (app.update = u));
+    }
+    // a set seen for the first time goes straight into the library
+    else if (unsaved) void keepNow();
+    else void refreshSets();
+    void listenMidi();
+    await refreshPads();
+    engine.onStatus((s, scope) => {
+      statusAt = performance.now();
+      streaming(() => {
+        app.status = s;
+        app.awake = true;
+      });
+      signal.scope = scope;
+      signal.level = s.master_level;
+      pushLevels(s.tracks.map((t) => t.level), s.master_level, s.lufs, s.lufs_short, s.true_peak);
+      if (s.revision !== revision) {
+        revision = s.revision;
+        void engine.call<Project>({ type: "get_project" }).then(adopt);
+      }
+    });
+    setInterval(keep, 4000);
+    addEventListener("pagehide", keep);
+    app.ready = true;
+  } catch (e) {
+    app.failed = String(e);
+  }
+}
+
+/** The project that was open last time, in this browser's library; older versions kept a single copy elsewhere. */
+async function startInBrowser(): Promise<Project | undefined> {
+    let project: Project | undefined;
     // the library's sets from before 0.5.0 become projects, once (the old rows stay)
     await library.carryOver((json) => engine.call<library.FileInfo>({ type: "convert_set", json, written: now() })).catch(() => 0);
-    // the project that was open last time; older versions kept a single copy elsewhere
-    let project: Project | undefined;
     app.set = safe(() => localStorage.getItem(CURRENT)) ?? "";
     let saved = app.set ? await library.loadSet(app.set) : null;
     const old = safe(() => localStorage.getItem(RECOVERY));
@@ -250,33 +334,60 @@ export async function start(): Promise<void> {
       project ??= await engine.call<Project>({ type: "get_project" });
       unsaved = true;
     }
-    safe(() => localStorage.setItem(CURRENT, app.set));
-    app.project = project;
-    // a set seen for the first time goes straight into the library
-    if (unsaved) void keepNow();
-    else void refreshSets();
-    void listenMidi();
-    await refreshPads();
-    engine.onStatus((s, scope) => {
-      statusAt = performance.now();
-      streaming(() => {
-        app.status = s;
-        app.awake = true;
-      });
-      signal.scope = scope;
-      signal.level = s.master_level;
-      pushLevels(s.tracks.map((t) => t.level), s.master_level, s.lufs, s.lufs_short, s.true_peak);
-      if (s.revision !== revision) {
-        revision = s.revision;
-        void engine.call<Project>({ type: "get_project" }).then(adopt);
-      }
-    });
-    setInterval(keep, 4000);
-    addEventListener("pagehide", keep);
-    app.ready = true;
-  } catch (e) {
-    app.failed = String(e);
+    return project;
+}
+
+/** The very first time, the first thing heard is a finished piece; afterwards an empty project. */
+async function firstProject(): Promise<Project> {
+  const first = !safe(() => localStorage.getItem(CURRENT));
+  const demo = first
+    ? await fetch(new URL("demos/shadow-walk.lf", document.baseURI).href)
+        .then((r) => (r.ok ? r.arrayBuffer() : null))
+        .catch(() => null)
+    : null;
+  app.welcome = first && !safe(() => localStorage.getItem("mjolnir.welcomed"));
+  const project = demo ? await engine.call<Project>({ type: "open_project", lf: library.toBase64(new Uint8Array(demo)), minutes: minutes() }).catch(() => undefined) : undefined;
+  return project ?? (await engine.call<Project>({ type: "new_project" }));
+}
+
+/**
+ * On a desktop (ADR 0002): what a crash left, else the file open last time,
+ * else a first project bound to no file. The browser's storage of an earlier
+ * version is carried into the library folder as files, once.
+ */
+async function startOnDesktop(): Promise<Project | undefined> {
+  const d = desktop!;
+  if (!safe(() => localStorage.getItem(CARRIED))) {
+    await library.carryOver((json) => engine.call<library.FileInfo>({ type: "convert_set", json, written: now() })).catch(() => 0);
+    for (const s of await library.listSets()) {
+      const lf = await library.loadSet(s.id);
+      if (lf) await d.projects.add(s.name, lf).catch(() => null);
+    }
+    safe(() => localStorage.setItem(CARRIED, "1"));
   }
+  const open = (bytes: Uint8Array) => engine.call<Project>({ type: "open_project", lf: library.toBase64(bytes), minutes: minutes() }).catch(() => undefined);
+  const back = await d.projects.recovered().catch(() => null);
+  if (back) {
+    const project = await open(back.bytes);
+    if (project) {
+      app.set = back.file ?? library.newId();
+      app.file = back.file;
+      held = true;
+      app.note = "the changes not saved last time are back → save them, or close without saving";
+      return project;
+    }
+  }
+  const last = safe(() => localStorage.getItem(CURRENT));
+  if (last && /\.lf$/i.test(last)) {
+    const bytes = await d.projects.read(last).catch(() => null);
+    const project = bytes && (await open(bytes));
+    if (project) {
+      app.set = app.file = last;
+      return project;
+    }
+  }
+  app.set = library.newId();
+  return firstProject();
 }
 
 function safe<T>(f: () => T): T | null {
@@ -291,6 +402,7 @@ function safe<T>(f: () => T): T | null {
 async function keep(): Promise<void> {
   if (!unsaved || app.status?.playing) return;
   unsaved = false;
+  if (desktop) return recoverNow();
   const r = await snapshot().catch(() => null);
   if (!r) return;
   await library.saveSet(app.set, r).catch(() => (app.note = "this browser would not keep the project → save it to a file"));
@@ -298,7 +410,15 @@ async function keep(): Promise<void> {
 }
 
 export async function refreshSets(): Promise<void> {
-  app.sets = await library.listSets();
+  app.sets = desktop ? await desktop.projects.list().catch(() => []) : await library.listSets();
+}
+
+/** On a desktop, between saves: the recovery copy beside the file holds the changes; with none, it goes. */
+async function recoverNow(): Promise<void> {
+  const d = desktop!;
+  if (!app.dirty) return void (await d.projects.discard().catch(() => {}));
+  const r = await snapshot().catch(() => null);
+  if (r) await d.projects.recover(app.file, library.toBytes(r.lf)).catch(() => {});
 }
 
 /** What the engine is given to open: a project file's bytes, or an older set's text. */
@@ -316,15 +436,16 @@ const now = () => new Date().toISOString();
 const snapshot = (also: { genre?: string; row?: number } = {}) =>
   engine.call<library.FileInfo & { dirty: boolean }>({ type: "snapshot", written: now(), ...also });
 
-async function show(file: Opening | null, id: string): Promise<void> {
-  // what is on screen first goes to the library
+async function show(file: Opening | null, id: string, bound: string | null = null): Promise<boolean> {
+  // on a desktop, unsaved changes are saved or let go of first; elsewhere what is on screen goes to the library
+  if (!(await mayLeave())) return false;
   unsaved = true;
   const wasPlaying = app.status?.playing;
   if (wasPlaying) await act({ type: "stop" });
-  await keepNow();
+  if (!desktop) await keepNow();
   if (file) {
     const opened = await act<Project>(opening(file));
-    if (!opened) return;
+    if (!opened) return false;
     app.notice = opened.notice && (opened.notice.newer || opened.notice.things.length) ? opened.notice : null;
   } else await act({ type: "new_project" });
   app.set = id;
@@ -337,10 +458,20 @@ async function show(file: Opening | null, id: string): Promise<void> {
   app.face = "loops";
   unsaved = true;
   await refreshPads();
-  await keepNow();
+  if (desktop) {
+    bind(bound);
+    await desktop.projects.discard().catch(() => {});
+    await refreshSets();
+  } else await keepNow();
+  return true;
 }
 
 async function keepNow(): Promise<void> {
+  if (desktop) {
+    unsaved = false;
+    await recoverNow();
+    return refreshSets();
+  }
   const r = await snapshot().catch(() => null);
   if (r) await library.saveSet(app.set, r).catch(() => {});
   unsaved = false;
@@ -350,6 +481,15 @@ async function keepNow(): Promise<void> {
 /** Open another set from the library. */
 export async function openSet(id: string): Promise<void> {
   if (id === app.set) return;
+  if (desktop) {
+    const bytes = await desktop.projects.read(id).catch(() => null);
+    if (bytes) await show(bytes, id, /\.lf$/i.test(id) ? id : null);
+    else {
+      app.note = "that file is not there any more";
+      await refreshSets();
+    }
+    return;
+  }
   const file = await library.loadSet(id);
   if (file) await show(file, id);
 }
@@ -362,7 +502,7 @@ export const newSet = () => show(null, library.newId());
  * (the add menu then offers a bass and keys with the style's sounds).
  */
 export async function startStyle(style: Style): Promise<void> {
-  await newSet();
+  if (!(await newSet())) return;
   const p = app.project!;
   for (let t = p.tracks.length - 1; t > 0; t--) await act({ type: "remove_track", track: t });
   await act({ type: "swap", track: 0, instrument: { type: "drums", kit: style.kit } as InstrumentSpec });
@@ -390,6 +530,14 @@ export async function openBytes(bytes: Uint8Array): Promise<void> {
 }
 
 export async function duplicateSet(id: string): Promise<void> {
+  if (desktop) {
+    const name = app.sets.find((s) => s.id === id)?.name ?? "Untitled";
+    const bytes = await desktop.projects.read(id).catch(() => null);
+    const copy = bytes && (await engine.call<library.FileInfo>({ type: "rename_file", lf: library.toBase64(bytes), name: `${name} copy`, written: now() }).catch(() => null));
+    const done = copy ? await desktop.projects.add(copy.name, library.toBytes(copy.lf)) : null;
+    if (!done?.file) app.note = done?.error ?? "that project could not be copied";
+    return refreshSets();
+  }
   if (id === app.set) await keepNow();
   const file = await library.loadSet(id);
   if (!file) return;
@@ -404,6 +552,15 @@ export async function duplicateSet(id: string): Promise<void> {
 }
 
 export async function removeSet(id: string): Promise<void> {
+  if (desktop) {
+    // to the system's bin; the project on screen stays, now bound to no file
+    await desktop.projects.trash(id).catch(() => (app.note = "that file could not be moved to the bin"));
+    if (id === app.file) {
+      bind(null, true);
+      app.set = library.newId();
+    }
+    return refreshSets();
+  }
   await library.deleteSet(id);
   await refreshSets();
   if (id !== app.set) return;
@@ -818,19 +975,65 @@ export async function setInstrument(spec: import("./api").InstrumentSpec, octave
   await refreshPads();
 }
 
-export async function saveFile(): Promise<void> {
+/**
+ * Save: on a desktop, to the file the project is bound to (or, with none, to
+ * one chosen); `as` chooses another and binds to it, `copy` writes one without.
+ * Elsewhere the project file is handed over. Answers whether it was written.
+ */
+export async function saveFile(how?: "as" | "copy"): Promise<boolean> {
+  if (desktop) {
+    const name = label();
+    // the bytes first, the file next, and only once it is written is the project clean
+    const r = await snapshot().catch(() => null);
+    if (!r) return false;
+    const done = await desktop.projects.save(app.file, library.toBytes(r.lf), name, how);
+    if (!done) return false;
+    if (!done.file) {
+      app.note = done.error ?? "it could not be written";
+      return false;
+    }
+    if (how === "copy") say(`${tx("a copy is saved")}: ${done.file}`);
+    else {
+      await engine.call({ type: "save_project", written: now() }).catch(() => null);
+      adopt(await engine.call<Project>({ type: "get_project" }).catch(() => null));
+      bind(done.file);
+      safe(() => localStorage.setItem(CURRENT, done.file));
+      say(tx("saved"));
+    }
+    await refreshSets();
+    return true;
+  }
   const r = await act<library.FileInfo>({ type: "save_project", written: now() });
-  if (!r) return;
+  if (!r) return false;
   const name = fileName();
   await engine
     .deliver([{ name: `${name}.lf`, data: library.toBytes(r.lf), type: "application/zip" }], name)
     .then((where) => where && (app.note = where))
     .catch((e) => (app.note = String(e)));
+  return true;
 }
 
 export async function openFile(): Promise<void> {
+  if (desktop) {
+    if (!(await mayLeave())) return;
+    const picked = await desktop.projects.open();
+    if (picked) await openPicked(picked);
+    return;
+  }
   const file = await engine.pickFile(".lf,.mjolnir,.yggdrasil,.tinydaw,.json,application/zip,application/json");
   if (file) await openBytes(new Uint8Array(await file.arrayBuffer()));
+}
+
+/** On a desktop: a file picked, chosen from the menu or handed over by the system; a `.lf` is bound, an older set is not. */
+export async function openPicked({ file, bytes }: { file: string; bytes: Uint8Array }): Promise<void> {
+  const lf = /\.lf$/i.test(file) && isProjectFile(bytes);
+  await show(isProjectFile(bytes) ? bytes : new TextDecoder().decode(bytes), lf ? file : library.newId(), lf ? file : null);
+  if (lf && app.file === file) safe(() => localStorage.setItem(CURRENT, file));
+}
+
+/** On a desktop, when closing asked to save first: saved, then the window goes; cancelled, it stays. */
+export async function saveAndLeave(): Promise<void> {
+  if (await saveFile()) await desktop?.leave();
 }
 
 /** Open one of the sets that ship with the app. */
@@ -845,58 +1048,96 @@ export async function openDemo(file: string): Promise<void> {
 
 const fileName = () => (app.project?.name || "beat").replace(/[^\w\- ]+/g, "").trim() || "beat";
 
+/** What the export sheet gives, and how: the song, the section on screen as a loop, one file per track, MIDI or the project file; WAVs of 16 or 24 bits. */
+export type ExportWhat = "song" | "row" | "stems" | "midi" | "project";
 export interface ExportChoice {
-  /** The whole song, or the row on screen as one loop. */
-  scope: "song" | "row";
-  mix: boolean;
-  stems: boolean;
-  midi: boolean;
+  what: ExportWhat;
+  bits: 16 | 24;
+}
+const EXPORT_KEY = "mjolnir.export";
+const WHATS: ExportWhat[] = ["song", "row", "stems", "midi", "project"];
+
+/** The choices made last time, which the sheet opens on. */
+export function lastExport(): ExportChoice {
+  try {
+    const kept = JSON.parse(localStorage.getItem(EXPORT_KEY) ?? "{}") as Partial<ExportChoice>;
+    return { what: WHATS.includes(kept.what as ExportWhat) ? (kept.what as ExportWhat) : "song", bits: kept.bits === 16 ? 16 : 24 };
+  } catch {
+    return { what: "song", bits: 24 };
+  }
 }
 
-/** Bounce the song (or one row, as a loop) to audio and MIDI files. */
+let stopExport: (() => void) | null = null;
+
+/** Stop the export in progress: nothing is given. */
+export function cancelExport(): void {
+  stopExport?.();
+}
+
+/** Bounce what the sheet says into files and hand them over; several go as one zip. */
 export async function exportAudio(choice: ExportChoice): Promise<void> {
   const p = app.project;
-  if (!p) return;
-  if (choice.scope === "song" && !hasSong(p)) {
+  if (!p || app.busy) return;
+  try {
+    localStorage.setItem(EXPORT_KEY, JSON.stringify(choice));
+  } catch {
+    // Not kept: the sheet opens on the song next time.
+  }
+  const song = choice.what === "song" || choice.what === "stems" || choice.what === "midi";
+  if (song && !hasSong(p)) {
     app.note = "the timeline is empty → place loops on it first, or export the row";
     return;
   }
   app.busy = "rendering";
+  app.exportProgress = 0;
+  app.note = "";
   try {
     let name = fileName();
-    const row = choice.scope === "row" ? rowNow() : undefined;
+    const row = choice.what === "row" ? rowNow() : undefined;
     if (row !== undefined) {
       // a song made of just this row, as long as its longest loop
       if (!p.tracks.some((t, i) => t.slots[slotAt(i, row)])) throw "this row has no loops";
       name = `${name} ${(p.scenes[row]?.name ?? String(row + 1)).toLowerCase()}`;
     }
-    const file = library.toBytes((await snapshot(row === undefined ? {} : { row })).lf);
-    const tracks = choice.stems ? p.tracks.map((_, i) => i + 1) : [];
-    const what = [...(choice.mix ? [0] : []), ...(choice.midi ? [-1] : []), ...tracks];
-    if (!what.length) throw "choose something to export";
-    const out = await engine.render(file, what);
+    const info = await snapshot(row === undefined ? {} : { row });
+    if (choice.what === "project") {
+      const where = await engine.deliver([{ name: `${name}.lf`, data: library.toBytes(info.lf), type: "application/octet-stream" }], name);
+      app.note = where || "";
+      app.exporting = false;
+      return;
+    }
+    const what = choice.what === "midi" ? [-1] : choice.what === "stems" ? p.tracks.map((_, i) => i + 1) : [0];
+    const job = engine.exportFiles(library.toBytes(info.lf), what, choice.bits, (done) => (app.exportProgress = done));
+    stopExport = job.cancel;
+    const { out, lowered, preview } = await job.done;
     const files: engine.OutFile[] = [];
     what.forEach((w, i) => {
       const data = out[i];
       if (!data) return;
       if (w === 0) files.push({ name: `${name}.wav`, data, type: "audio/wav" });
       else if (w === -1) files.push({ name: `${name}.mid`, data, type: "audio/midi" });
-      else {
-        const t = p.tracks[w - 1];
-        files.push({ name: `${name} ${String(w).padStart(2, "0")} ${t.name.toLowerCase()}.wav`, data, type: "audio/wav" });
-      }
+      else files.push({ name: `${name} ${String(w).padStart(2, "0")} ${p.tracks[w - 1].name.toLowerCase()}.wav`, data, type: "audio/wav" });
     });
     if (!files.length) throw "there was nothing to render";
-    // several files travel as one zip
+    // The song's first thirty seconds: the project's preview, in its file from the next save.
+    if (choice.what === "song" && preview) {
+      await act({ type: "set_preview", wav: library.toBase64(preview) });
+      // kept in this browser's library at once, so the list can play it
+      if (app.set) await keepNow();
+    }
     const bundle: engine.OutFile[] =
       files.length > 1 ? [{ name: `${name}.zip`, data: new Uint8Array(await engine.zip(files).arrayBuffer()), type: "application/zip" }] : files;
     const where = await engine.deliver(bundle, name);
-    app.note = where || "";
-    app.exporting = false;
+    const most = Math.max(0, ...lowered);
+    app.note = [where || "", most > 0.05 ? `${tx("lowered so as not to clip by")} ${most.toFixed(1)} dB` : ""].filter(Boolean).join(" · ");
+    if (most <= 0.05) app.exporting = false;
   } catch (e) {
-    app.note = String(e);
+    app.note = e === "cancelled" ? "export cancelled" : String(e);
+  } finally {
+    stopExport = null;
+    app.busy = "";
+    app.exportProgress = null;
   }
-  app.busy = "";
 }
 
 /** Put the copied loop into the cell on screen. */

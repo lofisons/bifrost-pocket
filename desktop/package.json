@@ -9,7 +9,8 @@
   "homepage": "https://github.com/lofisons/mjolnir",
   "main": "main.cjs",
   "scripts": {
-    "start": "electron ."
+    "start": "electron .",
+    "test:units": "node --test projects.test.cjs"
   },
   "devDependencies": {
     "@electron/packager": "^18.3.6",
@@ -24,6 +25,9 @@
     "copyright": "MIT, lofisons",
     "files": [
       "main.cjs",
+      "preload.cjs",
+      "projects.cjs",
+      "updates.cjs",
       "app/**",
       "build/icon.png"
     ],
@@ -35,12 +39,15 @@
       {
         "ext": "lf",
         "name": "Project",
-        "role": "Editor"
+        "role": "Editor",
+        "rank": "Alternate",
+        "mimeType": "application/x-bifrost-project"
       },
       {
         "ext": "mjolnir",
         "name": "Mjolnir set",
-        "role": "Editor"
+        "role": "Editor",
+        "mimeType": "application/x-mjolnir-set"
       }
     ],
     "linux": {

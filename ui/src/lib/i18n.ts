@@ -4,6 +4,19 @@ import { reactive } from "./store";
 // English in every language; messages and actions are translated.
 
 const ES: Record<string, string> = {
+  // the desktop app's file
+  "saved": "guardado",
+  "a copy is saved": "se guardó una copia",
+  "save": "guardar",
+  "save as": "guardar como",
+  "show the folder": "mostrar la carpeta",
+  "a newer version is out": "hay una versión nueva",
+  "the changes not saved last time are back → save them, or close without saving": "los cambios que no se guardaron la última vez están de vuelta → guárdalos, o cierra sin guardar",
+  "that file is not there any more": "ese archivo ya no está",
+  "that file could not be moved to the bin": "ese archivo no se pudo llevar a la papelera",
+  "the disk is full → free some space, or save it on another disk with save as": "el disco está lleno → libera espacio, o guárdalo en otro disco con guardar como",
+  "that folder can't be written to → save it somewhere else with save as": "en esa carpeta no se puede escribir → guárdalo en otro sitio con guardar como",
+  "its folder is not there any more → save it somewhere else with save as": "su carpeta ya no está → guárdalo en otro sitio con guardar como",
   // effects
   "fx": "fx",
   "master fx": "fx del máster",
@@ -272,6 +285,17 @@ const ES: Record<string, string> = {
   "one file per track": "un archivo por pista",
   row: "fila",
   "as a loop": "como loop",
+  "the song": "la canción",
+  "this section as a loop": "esta sección como loop",
+  "the project as .lf": "el proyecto como .lf",
+  how: "cómo",
+  "16-bit wav": "wav de 16 bits",
+  "24-bit wav": "wav de 24 bits",
+  cancel: "cancelar",
+  "export cancelled": "exportación cancelada",
+  "lowered so as not to clip by": "bajado para no saturar",
+  "hear its preview": "escuchar su avance",
+  stop: "parar",
   // set
   projects: "proyectos",
   "new project": "proyecto nuevo",

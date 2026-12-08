@@ -121,6 +121,13 @@
     :is(:scope, :scope *):is(.sentence.warn) {
       color: var(--ink);
     }
+    :is(:scope, :scope *):is(.update) {
+      flex: none;
+      color: var(--ink);
+      text-decoration: underline;
+      text-underline-offset: 3px;
+      white-space: nowrap;
+    }
     :is(:scope, :scope *):is(.history) {
       display: flex;
       flex: none;

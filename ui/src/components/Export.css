@@ -45,4 +45,9 @@
     :is(:scope, :scope *):is(.note) {
       color: var(--soft);
     }
+    /* How far the bounce is: a hairline filled in ink. */
+    :is(:scope, :scope *):is(.bar) {
+      height: 2px;
+      background: linear-gradient(to right, var(--ink) calc(var(--done) * 100%), var(--edge) 0);
+    }
 }
