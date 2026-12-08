@@ -1,6 +1,7 @@
 // Hearing a loop before keeping it: its notes played live on the track, with
 // the track's own sound, at the song's tempo, round and round, without
-// writing anything into the project. The song plays on under it.
+// writing anything into the project. The song plays on under it, and the
+// loop comes in on its next bar (at once when the song is stopped).
 
 import type { Note } from "../api.ts";
 
@@ -18,8 +19,21 @@ export function stopAudition(): void {
   round++;
 }
 
-/** Play `notes` (Mjolnir's ticks, 96 to a quarter) over `bars` of `barTicks` at `bpm`, looping. */
-export function audition(notes: Note[], bars: number, barTicks: number, bpm: number, play: Play): void {
+/**
+ * Milliseconds from now to the start of the song's next bar, the song at
+ * `tick` (Mjolnir's ticks, 96 to a quarter) `since` milliseconds ago: 0 on a
+ * bar line, and a bar later when the next one has already gone by.
+ */
+export function untilBar(tick: number, barTicks: number, bpm: number, since = 0): number {
+  const msPerTick = 60000 / bpm / 96;
+  const bar = barTicks * msPerTick;
+  const into = ((tick % barTicks) + barTicks) % barTicks;
+  const left = (into === 0 ? 0 : barTicks - into) * msPerTick - since;
+  return ((left % bar) + bar) % bar;
+}
+
+/** Play `notes` (Mjolnir's ticks, 96 to a quarter) over `bars` of `barTicks` at `bpm`, looping, from `after` milliseconds (the song's next bar). */
+export function audition(notes: Note[], bars: number, barTicks: number, bpm: number, play: Play, after = 0): void {
   stopAudition();
   const mine = round;
   const msPerTick = 60000 / bpm / 96;
@@ -40,5 +54,6 @@ export function audition(notes: Note[], bars: number, barTicks: number, bpm: num
     }
     timers.push(window.setTimeout(pass, length));
   };
-  pass();
+  if (after > 0) timers.push(window.setTimeout(pass, after));
+  else pass();
 }

@@ -16,7 +16,7 @@ import Notice from "./components/Notice";
 import Tuner from "./components/Tuner";
 import { Icon } from "./components/lofisounds/react/Icon";
 import LoopShelf from "./components/LoopShelf";
-import { app, act, start, togglePlay, toggleRecord, playing, engine, openText, openBytes, undo, openFile, saveFile, newSet, addSample, run, type Face } from "./lib/app";
+import { app, act, start, togglePlay, toggleRecord, playing, engine, openText, openBytes, undo, openFile, saveFile, newSet, addSample, run, rowNow, type Face } from "./lib/app";
 import { toBytes } from "./lib/library";
 import { ACTIONS } from "./lib/api";
 import { raw, useStore } from "./lib/store";
@@ -141,7 +141,7 @@ export default function App() {
     if (s?.count_in) return `${tx("count in")} ${s.count_in}`;
     if (recording) return tx("recording · play the pads");
     if (s?.song_mode && playing()) return tx("playing the timeline");
-    if (playing()) return `${tx("playing")} · ${(scenes[app.section]?.name ?? "").toLowerCase()}`;
+    if (playing()) return `${tx("playing")} · ${(scenes[rowNow()]?.name ?? "").toLowerCase()}`;
     if (app.face === "loops" && !app.open) return tx(app.project?.tracks.some((t) => t.slots.some(Boolean)) ? "click: play · double: open · hold: more" : "touch + to begin");
     return tx("stopped");
   })();

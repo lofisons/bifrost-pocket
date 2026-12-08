@@ -136,6 +136,7 @@ const ES: Record<string, string> = {
   arp: "arpegio",
   lead: "melodía",
   "touch one to hear it": "toca uno para oírlo",
+  "over this section's chords": "sobre los acordes de esta sección",
   next: "otro",
   // controllers
   controllers: "controladores",

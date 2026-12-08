@@ -219,8 +219,8 @@ fn everything() -> (Controller, Engine) {
         }
     }
     p.scenes = vec![
-        Scene { name: "intro".into(), slots: p.tracks.iter().map(|_| Some(0)).collect() },
-        Scene { name: "drop".into(), slots: p.tracks.iter().enumerate().map(|(i, _)| if i % 2 == 0 { Some(2) } else { None }).collect() },
+        Scene { name: "intro".into(), slots: p.tracks.iter().map(|_| Some(0)).collect(), chords: Some(Chords { mode: "minor".into(), bars: vec!["i".into(), "bVI".into(), "bIII".into(), "bVII".into()] }) },
+        Scene { name: "drop".into(), slots: p.tracks.iter().enumerate().map(|(i, _)| if i % 2 == 0 { Some(2) } else { None }).collect(), chords: None },
     ];
     p.song.clips = vec![];
     for t in 0..p.tracks.len() as u32 {

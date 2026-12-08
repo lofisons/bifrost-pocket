@@ -59,3 +59,28 @@ test("a song that needs no notice opens without one, its recordings and markers 
   await expect(page.locator('[data-slot="timeline-ruler"] .mark[data-section]', { hasText: "drop" })).toBeVisible();
   await expect(page.getByRole("dialog")).toHaveCount(0);
 });
+
+test("a project with no sections opens with its markers as the rows, a loop through two sections in both", async ({ page }) => {
+  await open(page, "plays.lf");
+  const rows = page.locator('[data-mjolnir="loops-row"]');
+  await expect(rows.nth(0)).toHaveAttribute("aria-label", "section intro: play the row");
+  await expect(rows.nth(1)).toHaveAttribute("aria-label", "section drop: play the row");
+  // the kit and the keys play one loop each through the whole song: it is in both rows
+  for (const track of [0, 1])
+    for (const section of [0, 1]) {
+      const cell = page.locator(`[data-mjolnir="loops-cell"][data-track="${track}"][data-section="${section}"]`);
+      await expect(cell).toHaveAttribute("data-filled", "");
+      await expect(cell).toHaveAttribute("data-loop", "0");
+    }
+  // the recordings' track is on the timeline, not in the grid
+  await expect(page.locator('[data-mjolnir="loops-audio-cell"]')).toHaveCount(2);
+  // the drop's row plays the kit's loop, lit in both rows; stepping in from the drop is in the drop
+  const drop = page.locator('[data-mjolnir="loops-cell"][data-track="0"][data-section="1"]');
+  await rows.nth(1).click();
+  await expect(drop).toHaveAttribute("data-live", "", { timeout: 8000 });
+  await expect(page.locator('[data-mjolnir="loops-cell"][data-track="0"][data-section="0"]')).toHaveAttribute("data-live", "");
+  await expect(rows.nth(1)).toHaveAttribute("aria-pressed", "true");
+  await drop.dblclick();
+  await expect(page.locator('[data-mjolnir="track-section"]')).toHaveAttribute("aria-label", "section drop");
+  await expect(page.locator('[data-mjolnir="track"]')).toBeVisible();
+});

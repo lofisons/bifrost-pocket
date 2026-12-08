@@ -7,7 +7,7 @@ import Play from "./Play";
 import Melodic from "./Melodic";
 import Sound from "./Sound";
 import Menu, { type MenuItem } from "./kit/Menu";
-import { app, selectTrack, selectSection, trackStyle, track } from "../lib/app";
+import { app, selectTrack, selectSection, trackStyle, track, slotAt, rowNow } from "../lib/app";
 import { css, cx } from "../lib/dom";
 import "./Track.css";
 import { Button } from "./kit/Button";
@@ -34,8 +34,8 @@ export default function Track({ wide = false }: { wide?: boolean }) {
       items: scenes.map((_, i) => ({
         // a dot marks the sections where this track already has a loop
         label: letter(i),
-        note: t?.slots[i] ? tx("loop") : undefined,
-        on: i === app.section,
+        note: t?.slots[slotAt(app.track, i)] ? tx("loop") : undefined,
+        on: i === rowNow(),
         pick: () => void selectSection(i),
       })),
     });
@@ -68,9 +68,9 @@ export default function Track({ wide = false }: { wide?: boolean }) {
             }))}
             onChange={(v) => selectTrack(Number(v))}
           />
-          <Button data-mjolnir="track-section" className="sec" aria-haspopup="menu" aria-label={`section ${scenes[app.section]?.name ?? ""}`} onClick={sections}>
+          <Button data-mjolnir="track-section" className="sec" aria-haspopup="menu" aria-label={`section ${scenes[rowNow()]?.name ?? ""}`} onClick={sections}>
             <span className="label">{tx("section")}</span>
-            {letter(app.section)}
+            {letter(rowNow())}
           </Button>
           {!wide && (
             <Toggle name="pane-sound" className="pane" pressed={app.pane === "sound"} onPressed={(on) => (app.pane = on ? "sound" : "notes")}>

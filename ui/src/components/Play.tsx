@@ -3,7 +3,7 @@
 // loop uses, so a rhythm is read and written without paging through sounds.
 import { useEffect, useState } from "react";
 import { tx } from "../lib/i18n";
-import { app, act, live, pattern, playhead, toggleStep, setBars, pasteLoop, capture as keep } from "../lib/app";
+import { app, act, live, pattern, playhead, toggleStep, setBars, pasteLoop, capture as keep, rowNow } from "../lib/app";
 import NoteDetail from "./NoteDetail";
 import { TICKS_PER_STEP } from "../lib/api";
 import { cx } from "../lib/dom";
@@ -198,7 +198,7 @@ export default function Play() {
                     className="opt"
                     data-mjolnir="start-from-loop"
                     onClick={() => {
-                      app.shelf = { track: app.track, slot: app.section };
+                      app.shelf = { track: app.track, slot: app.section, row: rowNow() };
                       setSheet(null);
                     }}
                   >

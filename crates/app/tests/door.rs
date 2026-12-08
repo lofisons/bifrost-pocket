@@ -124,3 +124,26 @@ fn adding_moving_bypassing_and_removing_an_effect_are_each_a_step_of_undo_while_
     let info = send(&mut app, json!({ "type": "info" })).unwrap();
     assert_eq!(info["catalog"]["effects"].as_array().map(|a| a.len()), Some(4), "the three to add and the mix chain: {info}");
 }
+
+#[test]
+fn a_loop_of_chords_kept_in_a_section_keeps_its_chords_in_the_project_in_the_same_step() {
+    let (mut app, _engine) = app();
+    send(&mut app, json!({ "type": "new_project" })).unwrap();
+    let notes = json!([{ "start": 0, "length": 96, "pitch": 57, "velocity": 0.8 }]);
+    let chords = json!({ "mode": "major", "bars": ["I", "V", "vi", "IV"] });
+    let p = send(&mut app, json!({ "type": "write_loop", "track": 1, "slot": 1, "bars": 4, "notes": notes, "section": 1, "chords": chords })).unwrap();
+    assert_eq!(p["scenes"][1]["chords"], chords);
+    assert!(p["scenes"][0].get("chords").is_none(), "only that section");
+    // saved and opened again: the section still says them
+    let saved = send(&mut app, json!({ "type": "save_project" })).unwrap();
+    let opened = send(&mut app, json!({ "type": "open_project", "lf": saved["lf"] })).unwrap();
+    let opened = if opened.get("project").is_some() { opened["project"].clone() } else { opened };
+    assert_eq!(opened["scenes"][1]["chords"], chords, "kept in the file");
+    // one undo takes back the loop and the chords
+    send(&mut app, json!({ "type": "write_loop", "track": 1, "slot": 2, "bars": 4, "notes": [], "section": 2, "chords": { "mode": "minor", "bars": ["i"] } })).unwrap();
+    let p = send(&mut app, json!({ "type": "undo" })).unwrap();
+    let p = if p.get("project").is_some() { p["project"].clone() } else { p };
+    assert!(p["scenes"][2].get("chords").is_none());
+    assert!(p["tracks"][1]["slots"][2].is_null());
+    assert_eq!(p["scenes"][1]["chords"], chords);
+}

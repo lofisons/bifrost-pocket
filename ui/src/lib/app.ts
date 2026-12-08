@@ -5,6 +5,7 @@ import type { Action, Info, InstrumentSpec, Measure, Notice, PadInfo, Pattern, P
 import type { Style } from "./styles.ts";
 import { loopNamed } from "./loops/index.ts";
 import { place } from "./loops/place.ts";
+import { untilBar } from "./loops/audition.ts";
 import { bandCss, trackHue } from "./bands";
 import { pushLevels } from "./meters";
 import { connected as connectedMidi, heard as heardMidi, loadLayouts } from "./controllers/index";
@@ -31,7 +32,10 @@ export const app = reactive({
   open: false,
   pane: "notes" as Pane,
   track: 0,
+  /** The slot of the open loop (its section, in Mjolnir's own grid, where row N is slot N). */
   section: 0,
+  /** The row of the loops face last touched: it differs from `section` only in a grid built from a file's markers, where two rows can share one loop (`rowNow`). */
+  row: 0,
   pad: 0,
   /** The bar of the loop the step keys show. */
   page: 0,
@@ -67,10 +71,8 @@ export const app = reactive({
   hinting: false,
   /** The style the set was started in: the add menu offers its bass and keys first. */
   style: null as Style | null,
-  /** The shelf of ready-made loops is open for this cell. */
-  shelf: null as { track: number; slot: number } | null,
-  /** What each section plays under it, once a loop of chords was kept there: the shelf lists what agrees first. */
-  chords: {} as Record<number, string[]>,
+  /** The shelf of ready-made loops is open for this cell: its track, its slot and its row (whose chords it plays over). */
+  shelf: null as { track: number; slot: number; row: number } | null,
   /** The tuner is open over the face. */
   tuning: false,
   /** The first time: a choice between a blank set and a finished piece. */
@@ -102,6 +104,7 @@ function adopt(reply: unknown): void {
     const p = app.project!;
     if (app.track >= p.tracks.length) app.track = Math.max(0, p.tracks.length - 1);
     if (app.section >= p.scenes.length) app.section = Math.max(0, p.scenes.length - 1);
+    if (app.row >= p.scenes.length) app.row = Math.max(0, p.scenes.length - 1);
   }
 }
 
@@ -255,6 +258,7 @@ export async function start(): Promise<void> {
     void listenMidi();
     await refreshPads();
     engine.onStatus((s, scope) => {
+      statusAt = performance.now();
       streaming(() => {
         app.status = s;
         app.awake = true;
@@ -327,6 +331,7 @@ async function show(file: Opening | null, id: string): Promise<void> {
   safe(() => localStorage.setItem(CURRENT, id));
   app.track = 0;
   app.section = 0;
+  app.row = 0;
   app.open = false;
   // a set just opened is looked at from its loops
   app.face = "loops";
@@ -411,6 +416,7 @@ export async function removeSet(id: string): Promise<void> {
   else await act({ type: "new_project" });
   app.track = 0;
   app.section = 0;
+  app.row = 0;
   app.open = false;
   await refreshPads();
   await keepNow();
@@ -517,7 +523,7 @@ export async function addSample(
   }
   const before = app.project?.tracks.length ?? 0;
   await act({ type: "add_sample", wav: wavBase64(out, SAMPLE_RATE), mode, track: onTrack, name });
-  if (onTrack === undefined && (app.project?.tracks.length ?? 0) > before) await openCell(before, app.section);
+  if (onTrack === undefined && (app.project?.tracks.length ?? 0) > before) await openCell(before, slotAt(before, rowNow()));
   else await refreshPads();
 }
 
@@ -571,11 +577,48 @@ export async function refreshPads(): Promise<void> {
 export const track = () => app.project?.tracks[app.track] ?? null;
 export const pattern = (t = app.track, s = app.section): Pattern | null =>
   app.project?.tracks[t]?.slots[s] ?? null;
+
+/**
+ * The slot of track `t` that row `s` of the loops face holds: the row's own
+ * (a grid built from a file's markers gives two rows one loop when it runs
+ * through both sections), else slot `s`, Mjolnir's rule.
+ */
+export const slotAt = (t: number, s: number): number => app.project?.scenes[s]?.slots[t] ?? s;
+
+/** The first row of the loops face that holds slot `slot` of track `t` (slot `slot` when none does). */
+export function rowOf(t: number, slot: number): number {
+  const rows = app.project?.scenes.length ?? 0;
+  for (let s = 0; s < rows; s++) if (slotAt(t, s) === slot) return s;
+  return slot;
+}
+
+/** The row the open loop is in: the row last touched while it still holds that loop, else the first that does. */
+export function rowNow(): number {
+  const rows = app.project?.scenes.length ?? 1;
+  if (app.row < rows && slotAt(app.track, app.row) === app.section) return app.row;
+  const s = rowOf(app.track, app.section);
+  return Math.max(0, Math.min(s, rows - 1));
+}
+
+// When the last status arrived: its tick is that old.
+let statusAt = 0;
+
+/** Milliseconds to the song's next bar while it plays; 0 when it is stopped. */
+export function nextBarIn(): number {
+  const st = app.status;
+  const p = app.project;
+  if (!st?.playing || !p) return 0;
+  return untilBar(st.tick, barTicks(p.meter), p.bpm, performance.now() - statusAt);
+}
 export const padPitch = () => app.pads[app.pad]?.pitches[0] ?? 36;
 export const playing = () => app.status?.playing ?? false;
 
-export async function selectTrack(i: number): Promise<void> {
+/** Another track, in the row on screen (or at `slot`). */
+export async function selectTrack(i: number, slot?: number): Promise<void> {
+  const row = rowNow();
   app.track = i;
+  app.section = slot ?? slotAt(i, row);
+  if (slot === undefined) app.row = row;
   app.pick = null;
   app.pad = 0;
   app.page = 0;
@@ -583,11 +626,12 @@ export async function selectTrack(i: number): Promise<void> {
   await refreshPads();
 }
 
-/** Step into a loop: its track, its section, ready to play and write. */
-export async function openCell(t: number, s: number): Promise<void> {
+/** Step into a loop: its track, its slot (and the row it was touched in), ready to play and write. */
+export async function openCell(t: number, s: number, row?: number): Promise<void> {
+  if (row !== undefined) app.row = row;
   app.section = s;
   app.page = 0;
-  if (app.track !== t) await selectTrack(t);
+  if (app.track !== t) await selectTrack(t, s);
   app.face = "loops";
   app.pane = "notes";
   app.open = true;
@@ -596,8 +640,10 @@ export async function openCell(t: number, s: number): Promise<void> {
 /** The style that draws an element and what is in it in a track's colour (`--tone`, `--tone-ink`, `--tone-fill`). */
 export const trackStyle = (t: Track | null | undefined): string => (t ? bandCss(trackHue(t)) : "");
 
+/** Another section (row) for the open track: its loop there, and the row launched while the song plays. */
 export async function selectSection(s: number): Promise<void> {
-  app.section = s;
+  app.row = s;
+  app.section = slotAt(app.track, s);
   app.pick = null;
   app.page = 0;
   if (playing() && !app.status?.song_mode) await act({ type: "launch_scene", scene: s });
@@ -690,10 +736,11 @@ export async function startCell(t: number, s: number): Promise<void> {
   if (!playing()) await act({ type: "play" });
 }
 
-/** Start or stop one loop from the grid. Answers whether it is now on. */
-export async function toggleCell(t: number, s: number): Promise<boolean> {
+/** Start or stop one loop (slot `s`, touched in `row`) from the grid. Answers whether it is now on. */
+export async function toggleCell(t: number, s: number, row?: number): Promise<boolean> {
+  if (row !== undefined) app.row = row;
   app.section = s;
-  if (app.track !== t) await selectTrack(t);
+  if (app.track !== t) await selectTrack(t, s);
   // a loop already told to stop is waiting for the bar: a second touch stops it now
   if (leaving(t) === s) {
     asked.set(t, { slot: null, at: performance.now() });
@@ -712,7 +759,8 @@ export async function toggleCell(t: number, s: number): Promise<boolean> {
 
 /** Play a whole row. */
 export async function playRow(s: number): Promise<void> {
-  app.section = s;
+  app.row = s;
+  app.section = slotAt(app.track, s);
   app.page = 0;
   if (app.status?.song_mode) await act({ type: "set_song_mode", on: false });
   await act({ type: "launch_scene", scene: s });
@@ -749,7 +797,7 @@ export async function togglePlay(): Promise<void> {
   }
   const song = app.face === "song" && !app.open && hasSong(app.project);
   await act({ type: "set_song_mode", on: song });
-  if (!song) await act({ type: "launch_scene", scene: app.section });
+  if (!song) await act({ type: "launch_scene", scene: rowNow() });
   await act({ type: "play" });
 }
 
@@ -816,10 +864,10 @@ export async function exportAudio(choice: ExportChoice): Promise<void> {
   app.busy = "rendering";
   try {
     let name = fileName();
-    const row = choice.scope === "row" ? app.section : undefined;
+    const row = choice.scope === "row" ? rowNow() : undefined;
     if (row !== undefined) {
       // a song made of just this row, as long as its longest loop
-      if (!p.tracks.some((t) => t.slots[row])) throw "this row has no loops";
+      if (!p.tracks.some((t, i) => t.slots[slotAt(i, row)])) throw "this row has no loops";
       name = `${name} ${(p.scenes[row]?.name ?? String(row + 1)).toLowerCase()}`;
     }
     const file = library.toBytes((await snapshot(row === undefined ? {} : { row })).lf);

@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { tx } from "../lib/i18n";
 // The export sheet: what to bounce, and into which files.
-import { app, exportAudio, hasSong, type ExportChoice } from "../lib/app";
+import { app, exportAudio, hasSong, rowNow, type ExportChoice } from "../lib/app";
 import Sheet from "./kit/Sheet";
 import Setting from "./kit/Setting";
 import "./Export.css";
@@ -15,7 +15,7 @@ export default function Export() {
   useEffect(() => {
     if (!filled) setChoice((o) => (o.scope === "row" ? o : { ...o, scope: "row" }));
   }, [filled]);
-  const row = (app.project?.scenes[app.section]?.name ?? "").toLowerCase();
+  const row = (app.project?.scenes[rowNow()]?.name ?? "").toLowerCase();
 
   return (
     <Sheet name="export" label={tx("export")} part="Export" onClose={() => (app.exporting = false)}>

@@ -14,7 +14,7 @@
 //! `key`, `octave`, `chords`, `humanize`, `parts`, `mixLock`, `mixed`,
 //! `mix.resonance`, `mix.saturation`, `mix.filter`, a pattern's `slot` and
 //! `automation`, a lane's `pad`, a note's `fine`, a clip's `slot`, a sound's
-//! `patch`, `pads`, `mode`; the project's `mixGenre`, `mixMarks`,
+//! `patch`, `pads`, `mode`; a scene's `slots` and `chords`; the project's `mixGenre`, `mixMarks`,
 //! `compareGain`, `nextTrack`, `volume`.
 
 use std::collections::{BTreeMap, HashMap, HashSet};
@@ -1040,17 +1040,42 @@ fn grid_of(p: &Obj, tracks: &[Track]) -> Vec<Scene> {
                         mine.first().map(|c| c.slot)
                     })
                     .collect();
-                Scene { name: name.clone(), slots }
+                Scene { name: name.clone(), slots, chords: None }
             })
             .collect();
         if rows.iter().any(|r| r.slots.iter().any(Option::is_some)) {
+            let mut rows = rows;
+            own_empty_slots(&mut rows, tracks);
             return rows;
         }
     }
     let rows = tracks.iter().filter_map(|t| t.slots.iter().rposition(Option::is_some)).max().map_or(1, |r| r + 1);
     (0..rows)
-        .map(|r| Scene { name: ((b'A' + (r % 26) as u8) as char).to_string(), slots: vec![Some(r); tracks.len()] })
+        .map(|r| Scene { name: ((b'A' + (r % 26) as u8) as char).to_string(), slots: vec![Some(r); tracks.len()], chords: None })
         .collect()
+}
+
+/// A built row where a track plays nothing gets an empty slot of its own (its
+/// row's when that is free, else the first no row uses), so the loops face
+/// draws every row from the row's own slots and a loop written into that cell
+/// is the row's. Launching an empty slot is silence, as no slot is.
+fn own_empty_slots(rows: &mut [Scene], tracks: &[Track]) {
+    for (t, track) in tracks.iter().enumerate() {
+        for r in 0..rows.len() {
+            if rows[r].slots[t].is_some() {
+                continue;
+            }
+            let taken = |j: usize| track.slots.get(j).is_some_and(Option::is_some) || rows.iter().any(|s| s.slots[t] == Some(j));
+            rows[r].slots[t] = std::iter::once(r).chain(0..SLOTS_PER_TRACK).find(|&j| j < SLOTS_PER_TRACK && !taken(j));
+        }
+    }
+}
+
+/// A scene's chords (extra field `chords`: `{mode, bars}`).
+fn chords_read(v: Option<&Value>) -> Option<Chords> {
+    let o = v?.as_object()?;
+    let bars: Vec<String> = list(o.get("bars")).iter().filter_map(|b| b.as_str().map(str::to_string)).collect();
+    (!bars.is_empty()).then(|| Chords { mode: str_at(o.get("mode")).unwrap_or("major").to_string(), bars })
 }
 
 fn scenes_read(p: &Obj, tracks: &[Track]) -> Vec<Scene> {
@@ -1073,7 +1098,7 @@ fn scenes_read(p: &Obj, tracks: &[Track]) -> Vec<Scene> {
                     }
                 })
                 .collect();
-            Scene { name: str_at(s.get("name")).unwrap_or("").to_string(), slots }
+            Scene { name: str_at(s.get("name")).unwrap_or("").to_string(), slots, chords: chords_read(s.get("chords")) }
         })
         .collect()
 }
@@ -1724,6 +1749,10 @@ pub fn project_write(project: &Project, kept: &Kept, samples: &HashMap<SampleId,
                 }
                 o.insert("patterns".into(), Value::Object(patterns));
                 o.insert("slots".into(), Value::Object(slots));
+                match &s.chords {
+                    Some(c) => o.insert("chords".into(), json!({ "mode": c.mode, "bars": c.bars })),
+                    None => o.remove("chords"),
+                };
                 Value::Object(o)
             })
             .collect();

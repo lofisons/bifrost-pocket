@@ -12,6 +12,17 @@
       padding: var(--s3) var(--s4);
       background: var(--ground);
     }
+    /* the switch for the section's chords takes a row of its own */
+    :is(:scope, :scope *):is(.shelf[data-over]) {
+      grid-template-rows: auto auto auto auto auto minmax(0, 1fr) auto;
+    }
+    :is(:scope, :scope *):is(.over) {
+      display: flex;
+      align-items: center;
+      min-width: 0;
+      overflow: hidden;
+      white-space: nowrap;
+    }
     :is(:scope, :scope *):is(header),
     :is(:scope, :scope *):is(footer) {
       display: flex;

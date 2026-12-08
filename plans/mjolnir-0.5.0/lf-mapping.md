@@ -173,7 +173,9 @@ Known difference: Bifrost's reverb is not Mjolnir's plate. The room will sound a
 
 One per section, in order; `patterns` says which pattern of each track sits in that row. Where a row holds an empty slot, or a pattern whose place `patterns` cannot say, the extra field `slots` (`{trackId: slot | null}`) says it, and wins on reading. A track or pattern that no longer exists is dropped on reading.
 
-A project with no `scenes` (made in Bifrost): the grid is built when it opens. Markers give the rows where there are any (a row per section, holding for each track the pattern its first clip in that section plays); otherwise the n-th pattern of each track goes to row n. Patterns that fit in no row are still in the track and reachable from the timeline. Launching a row plays what the row says; the loops face draws row N from each track's slot N, so a row whose loop sits at another slot shows it only while it plays.
+A section's chords (a ready-made loop of harmony kept in it) are the extra field `chords` on its scene: `{"mode": "major" | "minor", "bars": ["I", "V", "vi", "IV"]}`, degrees counted on the major scale from the tonic as the loop library writes them, one entry a bar (`"I V"` is two chords in a bar), so they follow the song's key. A scene written with them is written even when its slots alone would not need it.
+
+A project with no `scenes` (made in Bifrost): the grid is built when it opens. Markers give the rows where there are any (a row per section, holding for each track the pattern its first clip in that section plays, and, where a track plays nothing in the section, an empty slot of the row's own: its row's slot when free, else the first no row uses); otherwise the n-th pattern of each track goes to row n. Patterns that fit in no row are still in the track and reachable from the timeline. Launching a row plays what the row says, and the loops face draws each row from the row's own slots: a loop that runs through two sections is in both rows, one loop (what is done to it in one row is done in both). Opened and saved with no change, the built grid is not written.
 
 ## Old sets
 
@@ -197,6 +199,7 @@ Additions only; a `lf/1.0` reader ignores and keeps them.
 | `fine` | note | time finer than the file's ticks |
 | `sound.patch`, `sound.pads`, `sound.mode` | sound | Mjolnir's older synth patch, a custom kit, grains |
 | `slots` | scene | the slot of each track in the row, where `patterns` cannot say it |
+| `chords` | scene | the section's chords, `{mode, bars}`: what the loops kept in it are played over |
 | `slot` | pattern, clip | a pattern's slot in the grid; a clip of an empty slot |
 | `mix.filter`, `parts` | track | a cutoff below what `tone` says; part levels no lane says |
 | `nextTrack`, `volume`, `mixGenre`, `mixMarks`, `compareGain` | project | the session's numbering, Mjolnir's master past Bifrost's 100, what *mix it* knows |

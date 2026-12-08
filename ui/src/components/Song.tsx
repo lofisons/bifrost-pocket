@@ -9,7 +9,7 @@
 import { useEffect, useRef, useState } from "react";
 import { tx } from "../lib/i18n";
 import NotePreview from "./NotePreview";
-import { app, act, openCell, trackStyle } from "../lib/app";
+import { app, act, openCell, trackStyle, slotAt, rowOf, rowNow } from "../lib/app";
 import { barTicks, type AudioClip, type SongClip } from "../lib/api";
 import { css } from "../lib/dom";
 import { Timeline } from "./lofisounds/react/Timeline";
@@ -74,17 +74,17 @@ export default function Song() {
     if (!markers.some((x) => x.bar === at)) markers.push({ bar: at, name: m.name.toLowerCase() });
   }
   for (const c of [...clips].sort((a, b) => a.start - b.start)) {
-    const name = scenes[c.slot]?.name;
+    const name = scenes[rowOf(laneOf(c.track), c.slot)]?.name;
     if (name && !markers.some((m) => m.name === name.toLowerCase()) && !markers.some((m) => m.bar === c.start)) markers.push({ bar: c.start, name: name.toLowerCase() });
   }
-  const used = scenes.map((sc, i) => ({ i, name: sc.name })).filter((s) => tracks.some((t) => t.slots[s.i]));
+  const used = scenes.map((sc, i) => ({ i, name: sc.name })).filter((s) => tracks.some((t, ti) => t.slots[slotAt(ti, s.i)]));
 
   // ---- one section in hand: a touch on a lane places that track's loop of it,
   // and "add" lays the whole section at the end
   const [chosen, setChosen] = useState<number | null>(null);
   const hand = (() => {
     if (chosen != null && used.some((u) => u.i === chosen)) return chosen;
-    if (used.some((u) => u.i === app.section)) return app.section;
+    if (used.some((u) => u.i === rowNow())) return rowNow();
     return used[0]?.i ?? null;
   })();
   const [more, setMore] = useState(false);
@@ -99,12 +99,13 @@ export default function Song() {
       app.note = "an audio lane plays its recordings from Bifrost → place loops on another lane";
       return;
     }
-    const slot = hand;
-    if (slot == null || !tracks[ti].slots[slot]) {
+    // the loop the track plays in the section in hand
+    const slot = hand == null ? null : slotAt(ti, hand);
+    if (hand == null || slot == null || !tracks[ti].slots[slot]) {
       app.note =
-        slot == null
+        hand == null
           ? "there are no loops yet → make one in loops"
-          : `${tracks[ti].name.toLowerCase()} has no loop in section ${letter(slot)} → choose another section, or write one`;
+          : `${tracks[ti].name.toLowerCase()} has no loop in section ${letter(hand)} → choose another section, or write one`;
       return;
     }
     app.track = ti;
@@ -182,7 +183,7 @@ export default function Song() {
             name: t.name.toLowerCase(),
             style: css(trackStyle(t)),
             picked: app.track === ti,
-            dim: !!t.silent || (t.kind !== "audio" && (hand == null || !t.slots[hand])),
+            dim: !!t.silent || (t.kind !== "audio" && (hand == null || !t.slots[slotAt(ti, hand)])),
           })),
           ...unplayed.map((u) => ({ name: u.name.toLowerCase(), dim: true })),
         ]}
@@ -196,7 +197,7 @@ export default function Song() {
         isPicked={(c) => !c.audio && !!picked && c.track === picked.track && c.at === picked.start}
         isGhost={(c) => !!why(c, tracks[c.lane]?.silent)}
         clipLabel={(c) =>
-          c.audio ? `recording ${c.audio.name || c.audio.audio}, bar ${+(c.start + 1).toFixed(2)}` : `loop ${letter(c.slot)}, bar ${+(c.start + 1).toFixed(2)}, ${+c.bars.toFixed(2)} bars`
+          c.audio ? `recording ${c.audio.name || c.audio.audio}, bar ${+(c.start + 1).toFixed(2)}` : `loop ${letter(rowOf(c.lane, c.slot))}, bar ${+(c.start + 1).toFixed(2)}, ${+c.bars.toFixed(2)} bars`
         }
         corner={<span className="label">{songBars} bars</span>}
         head={(ti) =>
@@ -221,7 +222,7 @@ export default function Song() {
         onSeek={(bar) => void act({ type: "seek", bar })}
         onPick={(c) => !c.audio && setPicked({ track: c.track, start: c.at })}
         onMove={(c, to) => void moved(c, to)}
-        onOpen={(c) => !c.audio && openCell(c.lane, c.slot)}
+        onOpen={(c) => !c.audio && openCell(c.lane, c.slot, rowOf(c.lane, c.slot))}
       >
         {(c, v) => {
           const reason = why(c, tracks[c.lane]?.silent);
@@ -236,7 +237,7 @@ export default function Song() {
           return (
             <>
               {p && <NotePreview pattern={p} drums={tracks[c.lane].kind === "drums"} repeat={v.bars / p.bars} />}
-              <span className="tag">{letter(c.slot)}</span>
+              <span className="tag">{letter(rowOf(c.lane, c.slot))}</span>
               {reason && <span className="hatch" data-mjolnir={reason} />}
             </>
           );

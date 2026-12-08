@@ -611,11 +611,25 @@ impl Track {
     }
 }
 
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 pub struct Scene {
     pub name: String,
     /// Index = track position, value = slot to launch (None = stop that track).
     pub slots: Vec<Option<usize>>,
+    /// The chords the section plays, once a ready-made loop of harmony was
+    /// kept in it: the loops kept after it are played over them.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub chords: Option<Chords>,
+}
+
+/// A section's chords as the loop library writes a progression: degrees
+/// counted on the major scale from the tonic (`"ii9"`, `"bVII"`), one entry a
+/// bar (two chords in a bar are one entry, `"I V"`), and the mode they are
+/// written in (`"major"` or `"minor"`), so they follow the song's key.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Chords {
+    pub mode: String,
+    pub bars: Vec<String>,
 }
 
 /// A loop placed on the song timeline: plays pattern `slot` of the track
@@ -1459,6 +1473,7 @@ impl Project {
         self.scenes.push(Scene {
             name: name.into(),
             slots: vec![slot; self.tracks.len()],
+            chords: None,
         });
         self.scenes.len() - 1
     }

@@ -6,7 +6,7 @@ import Roll from "./kit/Roll";
 import Keys from "./kit/Keys";
 import Pads from "./kit/Pads";
 import NoteDetail from "./NoteDetail";
-import { app, act, refreshPads, track, pattern, setBars, pasteLoop, capture as keep } from "../lib/app";
+import { app, act, refreshPads, track, pattern, setBars, pasteLoop, capture as keep, rowNow } from "../lib/app";
 import { INTERVALS, intervalFrom, shiftInKey, type ChordKind, type Note } from "../lib/api";
 import "./Melodic.css";
 import { Button } from "./kit/Button";
@@ -234,7 +234,7 @@ export default function Melodic() {
                       className="opt"
                       data-mjolnir="start-from-loop"
                       onClick={() => {
-                        app.shelf = { track: app.track, slot: app.section };
+                        app.shelf = { track: app.track, slot: app.section, row: rowNow() };
                         setSheet(null);
                       }}
                     >

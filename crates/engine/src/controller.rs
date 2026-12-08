@@ -1474,7 +1474,7 @@ impl Controller {
             })
             .collect();
         let name = format!("Section {}", self.project.scenes.len() + 1);
-        self.project.scenes.push(Scene { name, slots });
+        self.project.scenes.push(Scene { name, slots, chords: None });
         self.project.scenes.len() - 1
     }
 
@@ -1489,6 +1489,12 @@ impl Controller {
 
     pub fn delete_scene(&mut self, scene: usize) -> Result<(), String> {
         self.delete_section(scene)
+    }
+
+    /// The chords section `scene` plays (a harmony loop kept in it says them).
+    pub fn set_chords(&mut self, scene: usize, chords: Option<Chords>) -> Result<(), String> {
+        self.project.scenes.get_mut(scene).ok_or("invalid section")?.chords = chords;
+        Ok(())
     }
 
     pub fn set_scene_slot(

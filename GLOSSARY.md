@@ -30,7 +30,7 @@ _Avoid_: Clip (that is a place on the timeline), slot (the cell's position, in o
 A piece from the app's library (a beat, a bass line, chords, an arp, a lead), outside any project, that is placed into a **Loop** in the song's key. Bifrost calls these *loops* and the thing in a track a *pattern*; in Mjolnir's interface the library's are always "ready-made" or reached through *start from a loop*.
 
 **Section**:
-A row of the loops grid, lettered a to h: the loop each track plays in one part of the song. In the code, a **Scene**.
+A row of the loops grid, lettered a to h: the loop each track plays in one part of the song. In the code, a **Scene**. A section can have **chords** (the section's chords), set by a ready-made loop of harmony kept in it: the bass lines, chords and arps kept after it are played over them.
 
 **Clip**:
 A stretch of the timeline on one track that plays a loop (or, from Bifrost, a recording).

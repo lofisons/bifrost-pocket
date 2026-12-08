@@ -166,7 +166,15 @@ export interface EffectSpec {
 }
 export interface Scene {
   name: string;
+  /** The slot of each track the row launches (a row is its own slot in Mjolnir's grid; one built from a file's markers may share a loop with another row). */
   slots: (number | null)[];
+  /** The chords the section plays, once a loop of harmony was kept in it. */
+  chords?: Chords | null;
+}
+/** A section's chords as the loop library writes them: degrees on the major scale from the tonic, one entry a bar, in a mode. */
+export interface Chords {
+  mode: "major" | "minor";
+  bars: string[];
 }
 export interface SongClip {
   track: number; // track id
@@ -468,7 +476,7 @@ export type Action =
   | { type: "set_mix_lock"; track: number; locked: boolean }
   | { type: "tuner"; on: boolean; instrument?: number; string?: number | null; a4?: number; tone?: boolean; level?: number }
   | { type: "tunings" }
-  | { type: "write_loop"; track: number; slot: number; bars: number; notes: Note[] };
+  | { type: "write_loop"; track: number; slot: number; bars: number; notes: Note[]; section?: number; chords?: Chords };
 
 /** Every action's name: the one door, as `window.mjolnir.actions` lists it. A missing or stale name fails the types. */
 const ACTION_SET: Record<Action["type"], true> = {

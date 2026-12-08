@@ -4,7 +4,7 @@
 import { useState } from "react";
 import Knob from "./kit/Knob";
 import Fader from "./kit/Fader";
-import { app, act, live, openCell, trackStyle, measureSong } from "../lib/app";
+import { app, act, live, openCell, trackStyle, measureSong, slotAt, rowNow } from "../lib/app";
 import type { Echo, Effect, MacroParam, Measure } from "../lib/api";
 import { effectState, fromKnob, toKnob, valueWords } from "../lib/effects";
 import Effects from "./Effects";
@@ -80,7 +80,7 @@ export default function Mix() {
       <MixIt />
       {tracks.map((t, i) => (
         <div key={i} className={cx("strip", { sel: app.track === i, open: more === i })} data-mjolnir="mix-strip" data-picked={app.track === i ? "" : undefined} style={css(trackStyle(t))}>
-          <Button variant="ghost" data-mjolnir="mix-open" data-at={i} className={cx("plain name", { off: t.mute })} onClick={() => openCell(i, app.section)} title="open">
+          <Button variant="ghost" data-mjolnir="mix-open" data-at={i} className={cx("plain name", { off: t.mute })} onClick={() => openCell(i, slotAt(i, rowNow()), rowNow())} title="open">
             <span className="chip"></span>
             <span className="called">{t.name.toLowerCase()}</span>
             {app.roles[t.id] && (

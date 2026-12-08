@@ -2,10 +2,16 @@
 // placeLoop puts it in the song's key and meter, then its pattern becomes
 // Mjolnir's notes (96 ticks to a quarter, Bifrost's 48; a kit's lanes on the
 // pads Bifrost plays Mjolnir's kits with; levels 1–100 as 0–1).
+//
+// Over a section's chords: a loop of harmony (chords, a bass line, an
+// arpeggio) is re-voiced onto them, played in its own style, so the bass
+// follows their roots and the chords and the arpeggio take them; a lead is a
+// melody written over chords of its own and stays as written, in the key; a
+// beat has no chords.
 
-import { placeLoop, type MidiLoop } from "./index.ts";
+import { chordsOf, placeLoop, type MidiLoop } from "./index.ts";
 import type { DrumKey } from "./host.ts";
-import type { Note } from "../api.ts";
+import type { Chords, Note } from "../api.ts";
 
 /** The pad of a Mjolnir kit each of the library's drums is (Bifrost's table, engine/src/sounds.rs). */
 export const DRUM_PAD: Record<DrumKey, number> = { kick: 0, snare: 1, clap: 2, hat: 3, open: 4, tom: 5, rim: 8, perc: 9 };
@@ -28,10 +34,25 @@ export function libraryScale(kind: string): string {
   return "major";
 }
 
-/** `fits`: the loop fills whole bars of the song; one that does not is shown greyed, with `said` as the reason. */
-export type Placed = { notes: Note[]; bars: number; chords: string[]; said: string; fits: boolean; why: string };
+/** `fits`: the loop fills whole bars of the song; one that does not is shown greyed, with `said` as the reason. `over`: it was re-voiced onto a section's chords. */
+export type Placed = { notes: Note[]; bars: number; chords: string[]; said: string; fits: boolean; why: string; over: boolean };
 
-export function place(loop: MidiLoop, song: Song): Placed {
+/** The chords a loop sets in the section it is kept in: a loop of harmony's (a lead's and a beat's: none). */
+export const harmonyOf = (loop: MidiLoop): Chords | null => (loop.body.kind === "harmony" ? { mode: loop.body.mode, bars: [...loop.body.chords] } : null);
+
+/** A loop of harmony re-voiced onto `chords`, in its own style; any other loop as it is. */
+export function onto(loop: MidiLoop, chords: Chords | null | undefined): MidiLoop {
+  if (!chords?.bars.length || loop.body.kind !== "harmony") return loop;
+  return { ...loop, tags: { ...loop.tags, bars: chords.bars.length }, body: { ...loop.body, mode: chords.mode, chords: [...chords.bars] } };
+}
+
+/** A section's chords by name in the song's key ("Am F C G"). */
+export const chordNames = (chords: Chords, song: Song): string[] =>
+  chordsOf({ id: "", name: "", meter: 4, tags: { genre: "", role: "chords", feel: "", part: "", bars: chords.bars.length, bpm: [0, 999], mood: [] }, body: { kind: "harmony", mode: chords.mode, chords: chords.bars, style: "whole" } }, { root: song.root, scale: libraryScale(song.scale) });
+
+/** Place `loop` in `song`; given a section's chords (`over`), a loop of harmony is re-voiced onto them. */
+export function place(original: MidiLoop, song: Song, over?: Chords | null): Placed {
+  const loop = onto(original, over);
   const q = quarters(song);
   const p = placeLoop(loop, { beats: q, unit: song.unit === 8 ? 8 : 4, bpm: song.bpm, key: { root: song.root, scale: libraryScale(song.scale) } });
   const notes: Note[] = [];
@@ -54,5 +75,5 @@ export function place(loop: MidiLoop, song: Song): Placed {
     : Math.abs(whole - Math.round(whole)) < 1e-6
       ? `it lasts ${Math.round(whole)} bars of this song; a loop here is 1, 2, 4 or 8`
       : `written in another time signature, it does not fill whole bars of this one`;
-  return { notes, bars, chords: p.chords ?? [], said: p.said, fits, why };
+  return { notes, bars, chords: p.chords ?? [], said: p.said, fits, why, over: loop !== original };
 }

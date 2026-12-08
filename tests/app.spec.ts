@@ -635,6 +635,49 @@ test("a ready-made loop is heard without changing the song, then kept as ordinar
   await expect.poll(async () => (await project()).tracks[keys].slots[0]).toBeNull();
 });
 
+test("a section keeps the chords of a loop kept in it, and a bass line kept after is played over them", async ({ page }) => {
+  type P = { tracks: { kind: string; slots: ({ notes: { start: number; pitch: number }[] } | null)[] }[]; scenes: { chords?: { mode: string; bars: string[] } | null }[] };
+  const project = () => page.evaluate(() => (window as unknown as { mjolnir: { project: () => P } }).mjolnir.project());
+  await page.evaluate(() => (window as unknown as { mjolnir: { run: (n: string, a?: unknown) => Promise<unknown> } }).mjolnir.run("new_project"));
+  const melodic = (await project()).tracks.flatMap((t, i) => (t.kind === "melodic" ? [i] : []));
+  const [keys, bass] = [melodic[melodic.length - 1], melodic[0]];
+  const shelfOn = async (t: number) => {
+    await page.locator(`[data-mjolnir="loops-cell"][data-section="0"][data-track="${t}"]`).click({ button: "right" });
+    await page.getByRole("menuitem", { name: "start from a loop" }).click();
+  };
+  const shelf = page.locator('[data-mjolnir="loop-shelf"]');
+  // the axis progression's chords, kept in the first section: the project says them
+  await shelfOn(keys);
+  await expect(shelf.locator('[data-mjolnir="loop-over"]')).toHaveCount(0);
+  await page.locator('[data-mjolnir="loop-role"]', { hasText: "chords" }).click();
+  await page.locator('[data-mjolnir="loop-search"]').fill("axis");
+  await page.locator('[data-mjolnir="loop-item"]').first().click();
+  await page.locator('[data-mjolnir="loop-keep"]').click();
+  await expect.poll(async () => (await project()).scenes[0].chords).toEqual({ mode: "major", bars: ["I", "V", "vi", "IV"] });
+  // a bass line of another progression, in the same section: played over those chords
+  await shelfOn(bass);
+  const over = shelf.locator('[data-mjolnir="loop-over"]');
+  await expect(over).toHaveAttribute("aria-checked", "true");
+  await expect(shelf).toContainText("C G Am F");
+  await page.locator('[data-mjolnir="loop-role"]', { hasText: "bass" }).click();
+  await page.locator('[data-mjolnir="loop-search"]').fill("epic minor");
+  await page.locator('[data-mjolnir="loop-item"]').first().click();
+  await expect(shelf.locator('[data-mjolnir="loop-said"]')).toHaveText("C G Am F");
+  // as written, it plays its own
+  await over.click();
+  await expect(shelf.locator('[data-mjolnir="loop-said"]')).toHaveText("Am F C G");
+  await over.click();
+  await page.locator('[data-mjolnir="loop-keep"]').click();
+  await expect(shelf).toHaveCount(0);
+  // its first bar starts on the section's first chord, C
+  const notes = (await project()).tracks[bass].slots[0]!.notes;
+  const first = notes.filter((n) => n.start < 96);
+  expect(Math.min(...first.map((n) => n.pitch)) % 12).toBe(0);
+  // one undo takes the bass back; the section keeps its chords
+  await page.getByRole("button", { name: "undo" }).click();
+  await expect.poll(async () => (await project()).tracks[bass].slots[0]).toBeNull();
+  expect((await project()).scenes[0].chords?.bars).toEqual(["I", "V", "vi", "IV"]);
+});
 
 test("from a fresh install to a playing beat is two touches", async ({ page }) => {
   await page.evaluate(() => {

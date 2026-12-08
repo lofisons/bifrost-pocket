@@ -8,7 +8,7 @@ use mjolnir_engine::engine::EngineEndpoints;
 use mjolnir_engine::effects::{EffectKind, FxTarget};
 use mjolnir_engine::grooves::GrooveId;
 use mjolnir_engine::model::{
-    AutoPoint, DrumKitId, InstrumentSpec, MacroParam, Master, Note, SynthPreset, TextureKind,
+    AutoPoint, Chords, DrumKitId, InstrumentSpec, MacroParam, Master, Note, SynthPreset, TextureKind,
     TrackKind,
 };
 use mjolnir_engine::session::Session;
@@ -349,6 +349,12 @@ pub enum Action {
         slot: usize,
         bars: u32,
         notes: Vec<Note>,
+        /// A loop of harmony kept in a section: the section (its row) and the
+        /// chords it now plays, in the same step.
+        #[serde(default)]
+        section: Option<usize>,
+        #[serde(default)]
+        chords: Option<Chords>,
     },
     SetBars {
         track: usize,
@@ -675,17 +681,23 @@ fn file_info(p: &mjolnir_engine::model::Project, bytes: &[u8]) -> Value {
     json!({ "lf": B64.encode(bytes), "name": p.name, "bpm": p.bpm, "tracks": p.tracks.len() })
 }
 
-/// A song made of one section alone, as long as its longest loop.
+/// A song made of one section alone (the loops its row launches), as long as its longest loop.
 fn only_row(p: &mut mjolnir_engine::model::Project, row: usize) {
     let bar = p.bar_ticks();
-    let loops: Vec<(u32, u32)> = p
+    let scene = p.scenes.get(row).cloned().unwrap_or_default();
+    let loops: Vec<(u32, usize, u32)> = p
         .tracks
         .iter()
-        .filter_map(|t| t.slots.get(row).and_then(Option::as_ref).map(|l| (t.id, l.length_ticks(bar) / bar)))
+        .enumerate()
+        .filter_map(|(i, t)| {
+            // a row launches its own slots (a grid built from a file's markers), else slot `row`
+            let slot = scene.slots.get(i).copied().flatten().unwrap_or(row);
+            t.slots.get(slot).and_then(Option::as_ref).map(|l| (t.id, slot, l.length_ticks(bar) / bar))
+        })
         .collect();
-    let bars = loops.iter().map(|(_, b)| *b).max().unwrap_or(1);
+    let bars = loops.iter().map(|(_, _, b)| *b).max().unwrap_or(1);
     p.song = mjolnir_engine::model::Song {
-        clips: loops.iter().map(|(track, _)| mjolnir_engine::model::SongClip { track: *track, slot: row, start: 0, bars, ..Default::default() }).collect(),
+        clips: loops.iter().map(|(track, slot, _)| mjolnir_engine::model::SongClip { track: *track, slot: *slot, start: 0, bars, ..Default::default() }).collect(),
         ..Default::default()
     };
 }
@@ -1099,7 +1111,12 @@ impl App {
             } => {
                 c.remove_note(track, slot, start, pitch)?;
             }
-            Action::WriteLoop { track, slot, bars, notes } => c.write_loop(track, slot, bars, notes)?,
+            Action::WriteLoop { track, slot, bars, notes, section, chords } => {
+                c.write_loop(track, slot, bars, notes)?;
+                if let (Some(row), Some(chords)) = (section, chords) {
+                    c.set_chords(row, Some(chords))?;
+                }
+            }
             Action::SetBars { track, slot, bars } => c.set_pattern_bars(track, slot, bars)?,
             Action::Quantize { track, slot } => c.quantize_pattern(track, slot)?,
             Action::SetNotes { track, slot, notes } => c.set_pattern_notes(track, slot, notes)?,

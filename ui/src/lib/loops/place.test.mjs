@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { MIDI_LOOPS } from "./index.ts";
-import { DRUM_PAD, place, quarters } from "./place.ts";
+import { DRUM_PAD, chordNames, harmonyOf, place, quarters } from "./place.ts";
 import { seedIds, SCALES } from "./host.ts";
 
 const MJOLNIR_SCALES = ["major", "minor", "dorian", "phrygian", "lydian", "mixolydian", "locrian", "harmonic_minor", "melodic_minor", "major_pentatonic", "minor_pentatonic", "blues", "chromatic"];
@@ -58,4 +58,34 @@ test("a bass line and a chords loop of one progression play the same chords", ()
   const bass = MIDI_LOOPS.find((l) => l.tags.role === "bass" && JSON.stringify(l.body.chords) === prog && l.body.mode === chords.body.mode);
   assert.ok(bass, "a bass line on the same progression");
   assert.deepEqual(place(bass, song).chords, place(chords, song).chords);
+});
+
+test("kept over a section's chords, a bass line follows their roots and chords and arpeggios take them; a lead stays as written", () => {
+  const song = { beats: 4, unit: 4, root: 9, scale: "minor", bpm: 100 };
+  // the section plays the axis progression (C G Am F, the relative major of A minor)
+  const section = harmonyOf(MIDI_LOOPS.find((l) => l.id === "axis-chords"));
+  const names = chordNames(section, song);
+  assert.deepEqual(names, ["C", "G", "Am", "F"]);
+  const bar = quarters(song) * 96;
+  const ROOT = { C: 0, G: 7, A: 9, F: 5 };
+  for (const loop of MIDI_LOOPS.filter((l) => ["bass", "chords", "arp"].includes(l.tags.role))) {
+    const p = place(loop, song, section);
+    assert.ok(p.over, `${loop.id}: re-voiced`);
+    assert.deepEqual(p.chords, names, `${loop.id}: the section's chords`);
+    assert.ok(p.fits, `${loop.id}: four bars of the song`);
+    assert.equal(p.bars, 4);
+    if (loop.tags.role !== "bass") continue;
+    // the lowest note of each bar's first beat is the chord's root
+    names.forEach((name, b) => {
+      const first = p.notes.filter((n) => n.start >= b * bar && n.start < b * bar + 96);
+      assert.ok(first.length, `${loop.id}: bar ${b + 1} starts with a note`);
+      const low = Math.min(...first.map((n) => n.pitch));
+      assert.equal(low % 12, ROOT[name[0]], `${loop.id}: bar ${b + 1} on ${name}`);
+    });
+  }
+  for (const loop of MIDI_LOOPS.filter((l) => l.tags.role === "lead" || l.tags.role === "drums")) {
+    const p = place(loop, song, section);
+    assert.ok(!p.over, `${loop.id}: as written`);
+    assert.deepEqual(p.notes, place(loop, song).notes);
+  }
 });

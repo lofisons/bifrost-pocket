@@ -1,11 +1,13 @@
 // The loops face, where everything starts: tracks across, sections down.
 // A cell is a loop in its track's colour. One click plays it, another
 // stops it; a double click steps inside. An empty cell has nothing to
-// play, so one click steps in.
+// play, so one click steps in. A row shows the loops it launches: in a grid
+// built from a file's markers, a loop that runs through two sections is in
+// both rows (one loop: what is done to it in one row is done in both).
 import { useRef, useState } from "react";
 import type { InstrumentSpec } from "../lib/api";
 import { tx } from "../lib/i18n";
-import { app, act, selectSection, selectTrack, openCell, toggleCell, startCell, sounding, playRow, playing, pattern, pasteLoop, trackStyle } from "../lib/app";
+import { app, act, selectSection, selectTrack, openCell, toggleCell, startCell, sounding, playRow, playing, pattern, pasteLoop, trackStyle, slotAt, rowNow } from "../lib/app";
 import NotePreview from "./NotePreview";
 import Menu, { type MenuItem } from "./kit/Menu";
 import { hold } from "../lib/hold";
@@ -26,29 +28,34 @@ export default function Loops() {
   const tracks = app.project?.tracks ?? [];
   const scenes = app.project?.scenes ?? [];
 
+  // the loop of track `t` in row `s`
+  const at = (t: number, s: number) => pattern(t, slotAt(t, s));
+  const row = rowNow();
+
   const last = useRef({ t: -1, s: -1, at: 0 });
   async function cell(t: number, s: number) {
-    if (!pattern(t, s)) return openCell(t, s);
+    const j = slotAt(t, s);
+    if (!pattern(t, j)) return openCell(t, j, s);
     const now = performance.now();
     const double = last.current.t === t && last.current.s === s && now - last.current.at < 350;
     if (double) {
       // the first click of the pair already answered: if it stopped the
       // loop, bring it back, then step in with it playing
       last.current = { t: -1, s: -1, at: 0 };
-      if (sounding(t) !== s) await startCell(t, s);
-      return openCell(t, s);
+      if (sounding(t) !== j) await startCell(t, j);
+      return openCell(t, j, s);
     }
     last.current = { t, s, at: now };
-    await toggleCell(t, s);
+    await toggleCell(t, j, s);
   }
 
   // ---- only the rows in use show, and one more to grow into: an empty set is one quiet row
   let lastUsed = -1;
   scenes.forEach((_, s) => {
-    if (tracks.some((t) => t.slots[s])) lastUsed = s;
+    if (tracks.some((_, t) => at(t, s))) lastUsed = s;
   });
   const empty = lastUsed < 0;
-  const shown = Math.min(scenes.length, Math.max(lastUsed + 2, app.section + 1, 1));
+  const shown = Math.min(scenes.length, Math.max(lastUsed + 2, row + 1, 1));
   const [renaming, setRenaming] = useState(-1);
   function rename(s: number, name: string) {
     setRenaming(-1);
@@ -58,41 +65,45 @@ export default function Loops() {
   // ---- a long press, or the right button: what can be done with this loop or this track
   const [menu, setMenu] = useState<{ x: number; y: number; title: string; items: MenuItem[] } | null>(null);
 
+  /** Track `t` in row `s`: its loop there is the open one. */
   async function choose(t: number, s: number) {
-    app.section = s;
-    if (app.track !== t) await selectTrack(t);
+    app.row = s;
+    app.section = slotAt(t, s);
+    if (app.track !== t) await selectTrack(t, app.section);
   }
-  function cellMenu(t: number, s: number, at: At) {
-    const filled = !!pattern(t, s);
+  function cellMenu(t: number, s: number, where: At) {
+    const j = slotAt(t, s);
+    const filled = !!pattern(t, j);
     const c = app.clip;
-    const here = c?.track === t && c?.slot === s;
+    const here = c?.track === t && c?.slot === j;
     void choose(t, s);
+    const below = freeBelow(t, s);
     setMenu({
-      ...at,
+      ...where,
       title: `${tracks[t]?.name.toLowerCase() ?? ""} · ${(scenes[s]?.name ?? "").toLowerCase()}`,
       items: [
-        { label: tx("open"), pick: () => void openCell(t, s) },
-        { label: tx("start from a loop"), pick: () => (app.shelf = { track: t, slot: s }) },
-        { label: tx("copy"), disabled: !filled, pick: () => (app.clip = { track: t, slot: s }) },
+        { label: tx("open"), pick: () => void openCell(t, j, s) },
+        { label: tx("start from a loop"), pick: () => (app.shelf = { track: t, slot: j, row: s }) },
+        { label: tx("copy"), disabled: !filled, pick: () => (app.clip = { track: t, slot: j }) },
         { label: tx("paste"), disabled: !c || here || !pattern(c.track, c.slot), pick: () => void choose(t, s).then(pasteLoop) },
         {
           label: tx("copy to the next free row"),
-          disabled: !filled || freeBelow(t, s) < 0,
-          pick: () => void act({ type: "duplicate_pattern", track: t, from: s, to: freeBelow(t, s) }),
+          disabled: !filled || below < 0,
+          pick: () => void act({ type: "duplicate_pattern", track: t, from: j, to: slotAt(t, below) }),
         },
-        { label: tx("delete loop"), disabled: !filled, danger: true, pick: () => void act({ type: "delete_pattern", track: t, slot: s }) },
+        { label: tx("delete loop"), disabled: !filled, danger: true, pick: () => void act({ type: "delete_pattern", track: t, slot: j }) },
       ],
     });
   }
-  function trackMenu(t: number, at: At) {
+  function trackMenu(t: number, where: At) {
     const tr = tracks[t];
     if (!tr) return;
-    void choose(t, app.section);
+    void choose(t, row);
     setMenu({
-      ...at,
+      ...where,
       title: tr.name.toLowerCase(),
       items: [
-        { label: tx("open"), pick: () => void openCell(t, app.section) },
+        { label: tx("open"), pick: () => void openCell(t, slotAt(t, row), row) },
         { label: tr.mute ? tx("unmute") : "mute", pick: () => void act({ type: "set_mute", track: t, mute: !tr.mute }) },
         { label: tx("remove track"), disabled: tracks.length < 2, danger: true, pick: () => void act({ type: "remove_track", track: t }) },
       ],
@@ -104,7 +115,8 @@ export default function Loops() {
     const t = (app.project?.tracks.length ?? 1) - 1;
     if (sound) await act({ type: "swap", track: t, instrument: sound });
     if (name) await act({ type: "rename_track", track: t, name });
-    await openCell((app.project?.tracks.length ?? 1) - 1, app.section);
+    const n = (app.project?.tracks.length ?? 1) - 1;
+    await openCell(n, slotAt(n, row), row);
     // the first thing a new track wants is its sound
     app.pane = "sound";
   }
@@ -130,17 +142,17 @@ export default function Loops() {
 
   /** The next section down where this track has no loop yet. */
   function freeBelow(t: number, s: number): number {
-    for (let k = s + 1; k < scenes.length; k++) if (!pattern(t, k)) return k;
+    for (let k = s + 1; k < scenes.length; k++) if (!at(t, k)) return k;
     return -1;
   }
   async function clearRow(s: number) {
-    for (let t = 0; t < tracks.length; t++) if (pattern(t, s)) await act({ type: "delete_pattern", track: t, slot: s });
+    for (let t = 0; t < tracks.length; t++) if (at(t, s)) await act({ type: "delete_pattern", track: t, slot: slotAt(t, s) });
   }
   /** Copy a whole row into the next empty one (or a new one), to vary it there. */
   async function copyRow(from: number) {
     let to = -1;
     for (let k = from + 1; k < scenes.length; k++)
-      if (!tracks.some((_, t) => pattern(t, k))) {
+      if (!tracks.some((_, t) => at(t, k))) {
         to = k;
         break;
       }
@@ -152,14 +164,15 @@ export default function Loops() {
       await act({ type: "add_section" });
       to = (app.project?.scenes.length ?? 1) - 1;
     }
-    for (let t = 0; t < tracks.length; t++) if (pattern(t, from)) await act({ type: "duplicate_pattern", track: t, from, to });
+    for (let t = 0; t < tracks.length; t++) if (at(t, from)) await act({ type: "duplicate_pattern", track: t, from: slotAt(t, from), to: slotAt(t, to) });
     await selectSection(to);
   }
-  function rowMenu(s: number, at: At) {
-    const any = tracks.some((_, t) => pattern(t, s));
-    app.section = s;
+  function rowMenu(s: number, where: At) {
+    const any = tracks.some((_, t) => at(t, s));
+    app.row = s;
+    app.section = slotAt(app.track, s);
     setMenu({
-      ...at,
+      ...where,
       title: `${tx("section")} ${(scenes[s]?.name ?? "").toLowerCase()}`,
       items: [
         { label: tx("play the row"), disabled: !any, pick: () => void playRow(s) },
@@ -185,7 +198,7 @@ export default function Loops() {
             style={css(trackStyle(t))}
             aria-label={`${t.name}: open`}
             // an audio track's recordings are on the timeline
-            onClick={() => (t.kind === "audio" ? ((app.track = i), (app.face = "song")) : openCell(i, app.section))}
+            onClick={() => (t.kind === "audio" ? ((app.track = i), (app.face = "song")) : openCell(i, slotAt(i, row), row))}
             onhold={(at) => trackMenu(i, at)}
           >
             <span className="tname" data-mjolnir="loops-track-name">{t.name.toLowerCase()}</span>
@@ -220,7 +233,7 @@ export default function Loops() {
               key={`h${s}`}
               data-mjolnir="loops-row" data-at={s}
               className="row"
-              aria-pressed={app.section === s}
+              aria-pressed={row === s}
               aria-label={`section ${scene.name}: play the row`}
               onClick={() => playRow(s)}
               onhold={(at) => rowMenu(s, at)}
@@ -231,22 +244,24 @@ export default function Loops() {
           ...tracks.map((t, i) => {
             if (t.kind === "audio")
               return <span key={`c${s}-${i}`} className="cell kept" data-mjolnir="loops-audio-cell" style={css(trackStyle(t))} />;
-            const p = t.slots[s];
+            const j = slotAt(i, s);
+            const p = t.slots[j];
             const st = app.status?.tracks[i];
-            const live = playing() && !app.status?.song_mode && st?.active === s;
-            const queued = playing() && st?.queued === s;
+            const live = playing() && !app.status?.song_mode && st?.active === j;
+            const queued = playing() && st?.queued === j;
             const leaving = live && !!st?.queued_stop;
             return (
               <HoldButton
                 key={`c${s}-${i}`}
                 data-mjolnir="loops-cell"
                 data-section={s}
+                data-loop={j}
                 data-track={i}
                 data-filled={p ? "" : undefined}
                 data-live={live ? "" : undefined}
                 data-queued={queued ? "" : undefined}
-                data-picked={app.track === i && app.section === s ? "" : undefined}
-                className={cx("cell", { filled: !!p, silent: !!t.silent, invite: empty, sel: app.track === i && app.section === s, live, queued, leaving })}
+                data-picked={app.track === i && row === s ? "" : undefined}
+                className={cx("cell", { filled: !!p, silent: !!t.silent, invite: empty, sel: app.track === i && row === s, live, queued, leaving })}
                 style={css(trackStyle(t))}
                 aria-label={`${t.name}, section ${scene.name}${p ? (leaving ? ", stopping" : live ? ", playing" : "") : ", empty"}`}
                 title={p ? (leaving ? "stops at the bar · click: stop now" : "click: play or stop · double click: open · right click: more") : "open"}

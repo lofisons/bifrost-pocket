@@ -390,8 +390,15 @@ fn a_project_with_no_scenes_opens_with_a_grid_from_its_markers_or_its_patterns()
         { "id": "c3", "trackId": "t3", "start": 20, "length": 12, "pattern": "p3" }
     ]);
     let p = lf::open(with_tree(&bytes, &tree)).unwrap().project;
-    assert_eq!(p.scenes[0].slots, vec![Some(0), None], "before the drop: the kit's first loop, no keys");
+    assert_eq!(p.scenes[0].slots, vec![Some(0), Some(1)], "before the drop: the kit's first loop; no keys, an empty slot of the row's own");
+    assert!(p.tracks[1].slots[1].is_none());
     assert_eq!(p.scenes[1].slots, vec![Some(1), Some(0)], "the drop: the kit's second loop and the keys");
+    // a loop through two sections is in both rows
+    let p = lf::open(fixture("plays.lf")).unwrap().project;
+    let names: Vec<&str> = p.scenes.iter().map(|s| s.name.as_str()).collect();
+    assert_eq!(names, vec!["intro", "drop"]);
+    assert_eq!(p.scenes[0].slots[..2], [Some(0), Some(0)]);
+    assert_eq!(p.scenes[1].slots[..2], [Some(0), Some(0)]);
 }
 
 #[test]

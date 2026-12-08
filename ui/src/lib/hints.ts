@@ -107,6 +107,7 @@ export const HINTS: Record<string, Hint> = {
   "loop-role": { en: "loops that play one role: bass, chords, lead", es: "loops con un papel: bajo, acordes, melodía" },
   "loop-item": { en: "a ready-made loop: touch to hear it here", es: "un loop hecho: toca para oírlo aquí" },
   "loop-next": { en: "the next loop of this kind", es: "el siguiente loop de este tipo" },
+  "loop-over": { en: "play bass, chords and arpeggios over this section's chords", es: "toca bajos, acordes y arpegios sobre los acordes de esta sección" },
   "loop-said": { en: "the chords the loop plays in your key", es: "los acordes que toca el loop en tu tonalidad" },
   "loop-keep": { en: "keep it as notes of your own, one undo", es: "guárdalo como notas tuyas, un solo deshacer" },
 
