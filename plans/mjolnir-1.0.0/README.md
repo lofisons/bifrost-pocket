@@ -56,7 +56,7 @@ widths and of both sheets · lofisounds 1.1's interface parts in place of the ap
 |---|---|---|
 | [11 four knobs](../mjolnir-0.5.0/issues/11-sound-knobs.md) | 10 | The XY pad is a lofisounds proposal: draw it there first. |
 | [24 lessons](../mjolnir-0.5.0/issues/24-lessons.md) | 11 | The nine words are in `lib/hints.ts`. |
-| [26 Android and installed web](../mjolnir-0.5.0/issues/26-android-and-installed-web.md) | — | `android/build.sh` could not reach Maven Central (429) from the session. |
+| [26 Android and installed web](../mjolnir-0.5.0/issues/26-android-and-installed-web.md) | a phone | Built (the APK, SEND and VIEW, the share sheet, the cache `mjolnir-v2`); the checks need a phone, and the release APK the owner's signing key. |
 | [28 controllers on Android](../mjolnir-0.5.0/issues/28-android-midi.md) | 27, a phone | |
 | [30 release](../mjolnir-0.5.0/issues/30-release.md) | all | As 1.0.0. |
 

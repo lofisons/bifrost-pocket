@@ -1008,7 +1008,11 @@ export async function saveFile(how?: "as" | "copy"): Promise<boolean> {
   const name = fileName();
   await engine
     .deliver([{ name: `${name}.lf`, data: library.toBytes(r.lf), type: "application/zip" }], name)
-    .then((where) => where && (app.note = where))
+    .then((where) => {
+      if (where) app.note = where;
+      // on Android the copy in Downloads/Mjolnir is offered to another app too
+      (window as { MjolnirHost?: { share?: () => boolean } }).MjolnirHost?.share?.();
+    })
     .catch((e) => (app.note = String(e)));
   return true;
 }

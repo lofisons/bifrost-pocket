@@ -6,6 +6,8 @@
 - **Nothing is lost in a crash** on a desktop: the changes are kept beside the file a moment after each one and offered back at the next start; a clean close leaves nothing behind.
 - **The projects folder**: on a desktop the set face lists the `.lf` files in Documents/Mjolnir and the files opened lately from elsewhere, with *show the folder*. Projects kept by an earlier desktop version are carried into the folder once.
 - `mjolnir song.lf`, a double click or *open with* opens the file in the one window, also when Mjolnir is already running. Mjolnir opens `.lf` as an editor without taking it from Bifrost.
+- **On Android** a project shared from another app opens in Mjolnir, as one tapped in a file manager does, and *save this project to a file* offers the copy to another app through the share sheet as well as keeping it in Downloads/Mjolnir.
+- **Offline**: the installed web app keeps the instrument, the workers and the demos from its first visit, and opens `.lf` files from the system.
 - **A newer version** is looked for at start: one line on the status bar with a link to its page. Nothing is downloaded.
 - **One export sheet**, from the timeline, the set face and ctrl e: the song; this section as a loop; one file per track; MIDI; or the project as `.lf`, in WAV of 16 or 24 bits. It opens on the choices made last time, says how far it is, can be cancelled (nothing is given), and hands several files over as one zip. A bounce that would clip is lowered as a whole, and the sheet says by how many dB. The song's first thirty seconds become the project's preview, which plays from the list of projects.
 

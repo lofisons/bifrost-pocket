@@ -91,12 +91,24 @@ public class MainActivity extends Activity {
         take(intent);
     }
 
-    /** A set opened from a file manager or a message becomes a set in the library. */
+    /**
+     * A project opened from a file manager (VIEW) or shared from another app
+     * (SEND) becomes a project in the library.
+     */
     private void take(Intent intent) {
-        if (intent == null || !Intent.ACTION_VIEW.equals(intent.getAction()) || intent.getData() == null) {
+        if (intent == null) {
             return;
         }
-        try (InputStream in = getContentResolver().openInputStream(intent.getData())) {
+        Uri from = null;
+        if (Intent.ACTION_VIEW.equals(intent.getAction())) {
+            from = intent.getData();
+        } else if (Intent.ACTION_SEND.equals(intent.getAction())) {
+            from = intent.getParcelableExtra(Intent.EXTRA_STREAM);
+        }
+        if (from == null) {
+            return;
+        }
+        try (InputStream in = getContentResolver().openInputStream(from)) {
             if (in == null) {
                 return;
             }
@@ -305,6 +317,9 @@ public class MainActivity extends Activity {
         private ByteArrayOutputStream pending;
         private String name;
         private String type;
+        /** The last file saved into Downloads/Mjolnir, to hand to another app. */
+        private Uri saved;
+        private String savedType;
 
         @JavascriptInterface
         public synchronized void begin(String fileName, String mimeType) {
@@ -346,6 +361,8 @@ public class MainActivity extends Activity {
                         }
                         out.write(bytes);
                     }
+                    saved = uri;
+                    savedType = type;
                     return "Downloads/Mjolnir/" + name;
                 }
                 File dir = new File(getExternalFilesDir(null), "Mjolnir");
@@ -356,10 +373,38 @@ public class MainActivity extends Activity {
                 try (FileOutputStream out = new FileOutputStream(file)) {
                     out.write(bytes);
                 }
+                saved = null;
                 return file.getAbsolutePath();
             } catch (IOException | RuntimeException e) {
                 return "";
             }
+        }
+
+        /**
+         * The file just saved, offered to another app through the share
+         * sheet. Says whether the sheet opened (Android 10 and later, where
+         * the copy in Downloads can be lent to another app).
+         */
+        @JavascriptInterface
+        public synchronized boolean share() {
+            if (saved == null) {
+                return false;
+            }
+            final Intent send = new Intent(Intent.ACTION_SEND);
+            send.setType(savedType == null || savedType.isEmpty() ? "application/octet-stream" : savedType);
+            send.putExtra(Intent.EXTRA_STREAM, saved);
+            send.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    try {
+                        startActivity(Intent.createChooser(send, "share"));
+                    } catch (RuntimeException e) {
+                        Toast.makeText(MainActivity.this, "nothing here can take that file", Toast.LENGTH_SHORT).show();
+                    }
+                }
+            });
+            return true;
         }
     }
 
