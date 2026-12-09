@@ -2,7 +2,9 @@ import { createRoot } from "react-dom/client";
 // The typefaces travel with the app: it opens with no network.
 import "@fontsource-variable/geist-mono";
 import "@fontsource-variable/geist";
-import "@fontsource/dela-gothic-one";
+// the loud word's face, in the scripts the app speaks (its katakana is not used here)
+import "@fontsource/dela-gothic-one/latin.css";
+import "@fontsource/dela-gothic-one/latin-ext.css";
 // The theme, its scale and the bands' colours; then lofisounds' sheets, once.
 import "./theme/theme-plain.css";
 import "./theme/scale.css";

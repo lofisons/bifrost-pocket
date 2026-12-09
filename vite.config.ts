@@ -7,6 +7,7 @@ export default defineConfig({
   root: "ui",
   base: "./",
   plugins: [react()],
-  build: { outDir: "../dist", emptyOutDir: true, target: "es2022" },
+  // a face is never inlined: the page's policy takes fonts from its own files only
+  build: { outDir: "../dist", emptyOutDir: true, target: "es2022", assetsInlineLimit: (file) => (/\.(woff2?|ttf|otf)$/.test(file) ? false : undefined) },
   server: { port: 5173, strictPort: true, host: true },
 });
