@@ -14,6 +14,22 @@ import Choose from "./kit/Choose";
 
 const KEY = "mjolnir.tuner";
 const name = (midi: number) => NOTE_NAMES[midi % 12].replace("#", "♯").toLowerCase();
+// the pitch the engine hears, read again each frame while the tuner is open
+const PITCH = {
+  getSnapshot: () => {
+    const r = app.status?.tuner;
+    return { hz: r && r.hz > 0 ? r.hz : null };
+  },
+  subscribe: (wake: () => void) => {
+    let raf = 0;
+    const tick = () => {
+      wake();
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  },
+};
 
 type Settings = { instrument: number; string: number | null; a4: number; tone: boolean; level: number };
 
@@ -97,12 +113,11 @@ export default function Tuner() {
       {refused && <p className="refused">{refused}</p>}
 
       <div className="reading" data-pocket="tuner-reading" data-in-tune={inTune ? "" : undefined} data-heard={heard ? "" : undefined}>
-        <LofiTuner
-          reading={heard ? { note: reading!.note, cents: reading!.cents } : null}
-          a4={a4 || 440}
-          name={name}
-          words={{ idle: tx("play a string"), inTune: tx("in tune"), low: tx("tighten"), high: tx("loosen") }}
-        />
+        <LofiTuner source={PITCH} reference={a4 || 440} idle={tx("play a string")} inTuneText={tx("in tune")} />
+        {/* which way to turn the peg: the app's words under the part */}
+        <p className="turn" aria-hidden="true">
+          {heard ? (inTune ? tx("in tune") : reading!.cents < 0 ? tx("tighten") : tx("loosen")) : "\u00a0"}
+        </p>
       </div>
 
       <div className="strings" role="group" aria-label={tx("string")}>

@@ -1,5 +1,6 @@
-/* One scale for the whole app: spaces, heights, type and the app's own
-   names for the theme's colours. Put it on :root (not on the app's element):
+/* One scale for the whole app (lofisounds 2.0, "ultramar print"): spaces,
+   heights, type, the two weights of line, the lift, the paper, and the app's
+   own names for the theme's colours. Put it on :root (not on the app's element):
    menus and dialogs are drawn outside the app and read these too.
    Every colour here is a theme token from theme.css: never a raw colour. */
 :root {
@@ -19,19 +20,34 @@
   --t-body: 13px;
   --t-title: 16px;
   --t-hero: 24px;
+  /* Display: a view's one loud word (a disc's title, a section of the site), in Dela Gothic One. */
+  --t-display: clamp(40px, 6vw, 92px);
   /* What a colour is for, said once; the theme says what it is. */
   --mono: var(--font-mono);
+  /* Reading: a paragraph somebody reads (a dialog's text, a help text), in Geist. */
+  --head: var(--font-heading);
+  --display: var(--font-display);
+  --pixel: var(--font-pixel);
   --ground: var(--background);
   --raise: var(--card);
   --screen: color-mix(in oklab, var(--muted) 55%, var(--background));
   --ink: var(--foreground);
-  --soft: color-mix(in oklab, var(--foreground) 68%, var(--background));
+  /* soft text: the ink mostly, so it reads at 4.5:1 or more in both prints
+     (68 % measured 3.8:1 on paper; 78 % is 4.8:1, and 5.7:1 in the dark) */
+  --soft: color-mix(in oklab, var(--foreground) 78%, var(--background));
   --faint: var(--muted-foreground);
   --line: var(--border);
-  /* An edge a key, a field or a switch is drawn with (stronger than a line),
-     and the washes of ink under a pointer, a selection and a press:
-     Bifrost Pocket's, the standard's since lofisounds 1.1 (ui.css reads them). */
-  --edge: color-mix(in oklab, var(--foreground) 38%, var(--background));
+  /* Two weights of line, and only two (2.0). An outline: what a key, a field,
+     a switch, a panel or a part is drawn with, 2 px of ink. A hairline: what
+     parts a row from the next, a grid, a tick, 1 px of --line. The washes of
+     ink under a pointer, a selection and a press are Bifrost Pocket's (1.1). */
+  --edge: var(--foreground);
+  /* the ultramarine itself, the same in both themes: for a word printed on a band */
+  --ultramarine: var(--piano-key-black);
+  /* the flat shade of a drawn thing (a knob's cap): the ink, mostly paper */
+  --shade: oklch(0.84 0.05 262);
+  --edge-w: 2px;
+  --hair-w: 1px;
   --hover: color-mix(in oklab, var(--foreground) 7%, transparent);
   --selected: color-mix(in oklab, var(--foreground) 12%, transparent);
   --pressed: color-mix(in oklab, var(--foreground) 20%, transparent);
@@ -40,6 +56,19 @@
   --warn: var(--warning);
   --stop: var(--destructive);
   --note: var(--info);
+  /* What the keyboard is on: a ring that is not ink, since every edge is. */
+  --focus: var(--destructive);
+  /* The lift (2.0): a hollow, hard shadow, the part's own outline printed
+     again down and to the right. Only on what floats over the page (a menu,
+     a dialog, a toast) and on a view's one primary key. Never soft, never grey. */
+  --lift: 4px 4px 0 calc(var(--edge-w) * -1) var(--ground), 4px 4px 0 var(--ink);
+  --lift-big: 6px 6px 0 calc(var(--edge-w) * -1) var(--ground), 6px 6px 0 var(--ink);
+  /* A display word printed slightly off register, in peach. */
+  --misprint: 0.05em 0.05em 0 var(--peach);
+  /* The paper: a grain over the ground, warm in the light, deep in the dark. */
+  --paper: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='320' height='320'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .25  0 0 0 0 .18  0 0 0 0 .35  0 0 0 .55 -.17'/></filter><rect width='100%25' height='100%25' filter='url(%23n)'/></svg>");
+  /* The sheet darkens a little toward its edges, as a print does (the light only). */
+  --paper-edge: radial-gradient(130% 100% at 50% 40%, transparent 62%, oklch(0.8 0.07 72 / 0.38));
   --legend: 500 var(--t-legend) / 1 var(--mono);
   /* A control's type, and a tick's (a number on a ruler, a key's name). */
   --ui: 400 var(--t) / 18px var(--mono);
@@ -51,6 +80,27 @@
   --dur-base: 220ms;
   --ease: cubic-bezier(0.23, 1, 0.32, 1); /* a strong ease-out: it answers at once, then settles (Emil Kowalski) */
   --ease-settle: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.dark {
+  --shade: oklch(0.5 0.2 269);
+  --paper: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='320' height='320'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .05  0 0 0 0 .02  0 0 0 0 .3  0 0 0 .6 -.2'/></filter><rect width='100%25' height='100%25' filter='url(%23n)'/></svg>");
+  --paper-edge: none;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not(.light) {
+    --shade: oklch(0.5 0.2 269);
+    --paper: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='320' height='320'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .05  0 0 0 0 .02  0 0 0 0 .3  0 0 0 .6 -.2'/></filter><rect width='100%25' height='100%25' filter='url(%23n)'/></svg>");
+    --paper-edge: none;
+  }
+}
+
+/* The app is printed on paper: the ground with its grain. */
+[data-app] {
+  background-color: var(--ground);
+  background-image: var(--paper), var(--paper-edge);
+  background-attachment: scroll, fixed;
+  color: var(--ink);
 }
 
 /* fingers need more than a pointer does */
@@ -66,11 +116,11 @@
   border-radius: 0;
 }
 
-/* A ring of ink around what the keyboard is on, and only then. */
+/* A ring around what the keyboard is on, and only then: vermilion, since every edge is ink. */
 [data-app] :is(button, [role="tab"], [role="spinbutton"], [role="option"], [tabindex]):focus {
   outline: none;
 }
 [data-app] :is(button, [role="tab"], [role="spinbutton"], [role="option"], a, summary):focus-visible {
-  outline: 2px solid var(--ink);
+  outline: 2px solid var(--focus);
   outline-offset: 2px;
 }

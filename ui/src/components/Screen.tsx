@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { tx } from "../lib/i18n";
 // The screen: the signal itself, drawn as sand. Every point is a real
 // sample of what is sounding; older frames fade like a long exposure.
-import { toneColor, trackHue } from "../lib/bands";
+import { bandStyle, trackHue } from "../lib/bands";
 import { app, act, signal, track, playing, tapTempo } from "../lib/app";
 import { DEFAULT_METER, NOTE_NAMES } from "../lib/api";
 import KeyPicker from "./KeyPicker";
@@ -11,10 +11,25 @@ import { Readout } from "./lofisounds/react/Readout";
 import { clock } from "./lofisounds/core/geometry";
 import { cx } from "../lib/dom";
 import "./Screen.css";
-import { Led } from "./lofisounds/react/ui";
+import { Display, Led } from "./lofisounds/react/ui";
 import { Button } from "./kit/Button";
 
-export default function Screen() {
+// the last samples heard, read again each frame while the page is shown
+const SCOPE = {
+  getSnapshot: () => signal.scope,
+  subscribe: (wake: () => void) => {
+    let raf = 0;
+    const tick = () => {
+      wake();
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  },
+};
+
+/** `loud`: the track's name is the view's one loud word (when no sound panel shows it). */
+export default function Screen({ loud = false }: { loud?: boolean }) {
 
   const s = app.status;
   const position = s ? `${s.bar + 1}.${s.beat + 1}` : "1.1";
@@ -74,29 +89,45 @@ export default function Screen() {
   return (
     <>
       <div className="screen" data-s="Screen" data-pocket="screen">
-        <Scope
-          rootProps={{ "data-pocket": "screen-scope" }}
-          className="sand"
-          read={() => signal.scope}
-          // inside a track the trace is drawn in the track's colour
-          tone={() => {
-            const t = app.open ? track() : null;
-            return t ? toneColor(trackHue(t), document.documentElement.classList.contains("dark")) : null;
-          }}
-        />
-        <div className="tl">
-          <Readout label={String(app.track + 1).padStart(2, "0")} value={sound.toLowerCase()} rootProps={{ "data-pocket": "screen-track" }} />
-        </div>
-        <div className="tr">
-          <Readout label="bar" value={position} sub={on ? clock(seconds) : undefined} rootProps={{ "data-pocket": "screen-position" }} />
-        </div>
-        <div className="bl">
-          <Led signal={on ? (rec ? "stop" : "go") : "off"} />
-          <span className={cx({ quiet: !on })}>{rec && on ? tx("recording") : on ? tx("playing") : tx("stopped")}</span>
-        </div>
-        <div className="br">
-          <Readout value={keyName} ariaLabel={`key: ${keyName}`} open={!!keyOpen} onPress={openKey} rootProps={{ "data-pocket": "screen-key" }} />
-          <Readout value={bpm} unit="bpm" ariaLabel={`tempo: ${bpm} bpm`} open={!!tempo} onPress={openTempo} rootProps={{ "data-pocket": "screen-tempo" }} />
+        <div className="sand" data-pocket="screen-scope" style={app.open && track() ? bandStyle(trackHue(track()!)) : undefined}>
+          {/* inside a track the line's register is printed in the track's band;
+              the four readings are the screen's own, in its corners */}
+          <Scope
+            source={SCOPE}
+            label="the sound as it plays"
+            style={{ height: "100%" }}
+            topLeft={
+              <div className="tl">
+                {loud ? (
+                  <span className="lofi-readout" data-slot="readout" data-pocket="screen-track">
+                    <span data-slot="readout-label">{String(app.track + 1).padStart(2, "0")}</span>
+                    <Display as="span" size="title" className="loud">
+                      {sound.toLowerCase()}
+                    </Display>
+                  </span>
+                ) : (
+                  <Readout label={String(app.track + 1).padStart(2, "0")} value={sound.toLowerCase()} rootProps={{ "data-pocket": "screen-track" }} />
+                )}
+              </div>
+            }
+            topRight={
+              <div className="tr">
+                <Readout label="bar" value={position} sub={on ? clock(seconds) : undefined} rootProps={{ "data-pocket": "screen-position" }} />
+              </div>
+            }
+            bottomLeft={
+              <div className="bl">
+                <Led signal={on ? (rec ? "stop" : "go") : "off"} />
+                <span className={cx({ quiet: !on })}>{rec && on ? tx("recording") : on ? tx("playing") : tx("stopped")}</span>
+              </div>
+            }
+            bottomRight={
+              <div className="br">
+                <Readout value={keyName} ariaLabel={`key: ${keyName}`} open={!!keyOpen} onPress={openKey} rootProps={{ "data-pocket": "screen-key" }} />
+                <Readout value={bpm} unit="bpm" ariaLabel={`tempo: ${bpm} bpm`} open={!!tempo} onPress={openTempo} rootProps={{ "data-pocket": "screen-tempo" }} />
+              </div>
+            }
+          />
         </div>
       </div>
 

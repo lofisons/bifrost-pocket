@@ -54,7 +54,7 @@ async function fromFile(page: Page, file: Buffer, name: string) {
   await chooser.setFiles({ name: `${name}.wav`, mimeType: "audio/wav", buffer: file });
   await expect(page.locator('[data-pocket="sampler-wave"]')).toBeVisible();
 }
-const handle = (page: Page, h: "start" | "loop" | "end") => page.locator(`[data-slot="slider-thumb"]:has([data-pocket="sampler-wave-handle"][data-handle="${h}"])`);
+const handle = (page: Page, h: "start" | "loop" | "end") => page.locator(`[data-pocket="sampler-wave-handle"][data-handle="${h}"]`);
 
 test("a recording opens in the sampler; a handle's move and the loop are each one step of undo", async ({ page, isMobile }) => {
   await yours(page, isMobile, 4);
@@ -64,14 +64,14 @@ test("a recording opens in the sampler; a handle's move and the loop are each on
   await expect(page.locator('[data-pocket="sampler-wave-handle"]')).toHaveCount(2);
 
   // the arrows move the start; it lands on a zero crossing
-  await handle(page, "start").locator("input").focus();
+  await handle(page, "start").focus();
   await page.keyboard.press("ArrowRight");
   await expect.poll(async () => (await sampler(page))?.settings?.start ?? 0).toBeGreaterThan(0);
   const start = (await sampler(page))!.settings!.start;
 
   await page.locator('[data-pocket="sampler-loop"]').click();
   await expect(page.locator('[data-pocket="sampler-wave-handle"][data-handle="loop"]')).toHaveCount(1);
-  await expect(page.locator('[data-pocket="sampler-wave"] [data-slot="waveform-loop"]')).toHaveCount(1);
+  await expect(page.locator('[data-pocket="sampler-wave"] [data-slot="wave-loop"]')).toHaveCount(1);
   await page.locator('[data-pocket="sampler-reverse"]').click();
   await expect.poll(async () => (await sampler(page))?.settings?.reverse).toBe(true);
 
@@ -103,7 +103,7 @@ test("a drum break plays a hit per pad, and its hits and its part are kept as fi
   await fromFile(page, brk(), "break");
   await expect(page.locator('[data-pocket="sampler"]')).toHaveAttribute("data-mode", "hits");
   await expect.poll(async () => (await sampler(page))?.cuts?.length ?? 0).toBe(6);
-  await expect(page.locator('[data-pocket="sampler-wave"] [data-slot="waveform-hit"]')).toHaveCount(6);
+  await expect(page.locator('[data-pocket="sampler-wave"] [data-slot="wave-hit"]')).toHaveCount(6);
 
   const [zip] = await Promise.all([page.waitForEvent("download"), page.locator('[data-pocket="sampler-keep-hits"]').click()]);
   expect(zip.suggestedFilename()).toMatch(/hits\.zip$/);
@@ -153,7 +153,8 @@ test("works with a thumb at 360 wide", async ({ page, isMobile }) => {
   expect(box.x + box.width).toBeLessThanOrEqual(360);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
   // each handle is a finger wide, each key a finger tall
-  for (const h of ["start", "end"] as const) expect((await handle(page, h).boundingBox())!.width).toBeGreaterThanOrEqual(40);
+  // (2.0 draws a handle as a hairline with its square at the foot: its target is the 44 px square round it)
+  for (const h of ["start", "end"] as const) expect(await handle(page, h).evaluate((e) => parseFloat(getComputedStyle(e, "::before").width))).toBeGreaterThanOrEqual(40);
   for (const k of ["sampler-keep", "sample-record", "sample-tune"]) expect((await page.locator(`[data-pocket="${k}"]`).boundingBox())!.height).toBeGreaterThanOrEqual(40);
 
   // the thumb drags the end in, as one step of undo

@@ -36,7 +36,7 @@ test("every part on screen, face by face, has a hint in both languages", async (
       await tryDo(async () => { await page.locator(`[data-pocket="${b}"]`).first().click({ timeout: 1500 }); await page.waitForTimeout(150); await grab(page); await page.keyboard.press("Escape"); });
     }
     await tryDo(async () => { await page.locator('[data-slot="step"][aria-pressed="true"]').first().click({ button: "right", timeout: 1500 }); await grab(page); });
-    await tryDo(async () => { await page.locator('[data-slot="roll-note"]').first().click({ timeout: 1500 }); await grab(page); });
+    await tryDo(async () => { await page.locator('[data-slot="piano-roll-note"]').first().click({ timeout: 1500 }); await grab(page); });
     await tryDo(async () => { await page.locator('[data-pocket="pane-sound"]').click({ timeout: 1500 }); await grab(page); });
     await tryDo(async () => { await page.locator('[data-pocket="sound-shelf"]').last().click({ timeout: 1500 }); await grab(page); });
     await tryDo(async () => { await page.locator('[data-pocket="track-section"]').click({ timeout: 1500 }); await grab(page); await page.keyboard.press("Escape"); });
@@ -79,7 +79,7 @@ test("in hint mode a touch on a pad says what it does and plays nothing", async 
   // leaving the mode gives every gesture back
   await page.locator('[data-pocket="hint-mode"]').click();
   await pad.dispatchEvent("pointerdown", { pointerId: 1 });
-  await expect(pad).toHaveAttribute("data-lit", "");
+  await expect(pad).toHaveAttribute("data-lit", /.+/);
   await pad.dispatchEvent("pointerup", { pointerId: 1 });
 });
 

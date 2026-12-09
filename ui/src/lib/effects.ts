@@ -64,6 +64,55 @@ export function mixBands(values: number[]): { bands: Band[]; cuts: { low: number
   };
 }
 
+// ---- the response its filters make, for the curve: the mixing engine's own
+// (the cookbook's biquads), summed over the bands and the cuts
+
+type Coefs = [number, number, number, number, number];
+const SR = 48000;
+const angle = (hz: number) => {
+  const w = (2 * Math.PI * Math.min(Math.max(hz, 5), SR * 0.49)) / SR;
+  return [Math.cos(w), Math.sin(w)];
+};
+const norm = (b0: number, b1: number, b2: number, a0: number, a1: number, a2: number): Coefs => [b0 / a0, b1 / a0, b2 / a0, a1 / a0, a2 / a0];
+function coefs(b: Band): Coefs | null {
+  if (Math.abs(b.db) < 0.01) return null;
+  const [c, s] = angle(b.hz);
+  const a = Math.pow(10, b.db / 40);
+  if (b.kind === "bell") {
+    const al = s / (2 * Math.max(0.1, b.q ?? 1));
+    return norm(1 + al * a, -2 * c, 1 - al * a, 1 + al / a, -2 * c, 1 - al / a);
+  }
+  const t = 2 * Math.sqrt(a) * ((s / 2) * Math.SQRT2);
+  return b.kind === "low"
+    ? norm(a * (a + 1 - (a - 1) * c + t), 2 * a * (a - 1 - (a + 1) * c), a * (a + 1 - (a - 1) * c - t), a + 1 + (a - 1) * c + t, -2 * (a - 1 + (a + 1) * c), a + 1 + (a - 1) * c - t)
+    : norm(a * (a + 1 + (a - 1) * c + t), -2 * a * (a - 1 + (a + 1) * c), a * (a + 1 + (a - 1) * c - t), a + 1 - (a - 1) * c + t, 2 * (a - 1 - (a + 1) * c), a + 1 - (a - 1) * c - t);
+}
+const pass = (hz: number, q: number, high: boolean): Coefs => {
+  const [c, s] = angle(hz);
+  const al = s / (2 * q);
+  return high ? norm((1 + c) / 2, -(1 + c), (1 + c) / 2, 1 + al, -2 * c, 1 - al) : norm((1 - c) / 2, 1 - c, (1 - c) / 2, 1 + al, -2 * c, 1 - al);
+};
+function gain([b0, b1, b2, a1, a2]: Coefs, hz: number): number {
+  const w = (2 * Math.PI * hz) / SR;
+  const [c1, s1, c2, s2] = [Math.cos(w), Math.sin(w), Math.cos(2 * w), Math.sin(2 * w)];
+  const nr = b0 + b1 * c1 + b2 * c2, ni = -(b1 * s1 + b2 * s2);
+  const dr = 1 + a1 * c1 + a2 * c2, di = -(a1 * s1 + a2 * s2);
+  return 10 * Math.log10(Math.max(1e-12, (nr * nr + ni * ni) / Math.max(1e-12, dr * dr + di * di)));
+}
+
+/** What the bands and the cuts do to the sound at `hz`, in dB. */
+export function mixResponse(bands: readonly Band[], cuts: { low?: number; high?: number }, hz: number): number {
+  let db = 0;
+  for (const b of bands) {
+    const k = coefs(b);
+    if (k) db += gain(k, hz);
+  }
+  // the cuts as the engine makes them: two high-passes (24 dB an octave), one low-pass
+  if (cuts.low && cuts.low > 0) db += gain(pass(cuts.low, 0.541, true), hz) + gain(pass(cuts.low, 1.307, true), hz);
+  if (cuts.high && cuts.high > 0) db += gain(pass(cuts.high, 0.707, false), hz);
+  return db;
+}
+
 /** What a band's move changes on a mix chain: each value's place and its new value. */
 export function bandValues(index: number, band: Band): [number, number][] {
   const at = MIX_BANDS[index];

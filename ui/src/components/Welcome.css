@@ -25,8 +25,8 @@
     }
     :is(:scope, :scope *):is(.say) {
       margin: 0 0 8px;
-      font: var(--title);
-      max-width: 16ch;
+      font-size: clamp(32px, 9vw, 48px);
+      max-width: 14ch;
     }
     :is(:scope, :scope *):is(.ways) {
       display: grid;

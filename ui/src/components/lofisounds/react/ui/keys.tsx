@@ -6,8 +6,9 @@ import { Button as UiButton } from "@ui-sdk/react/button";
 import { Toggle as UiToggle, ToggleGroup as UiToggleGroup, ToggleIcon } from "@ui-sdk/react/toggle";
 
 /** default: Bifrost Pocket's outlined key · primary: inverted, one to a view · ghost: an edge only under the pointer · destructive: said in its word and edge · link */
-export type KeyVariant = "default" | "primary" | "ghost" | "destructive" | "link";
-/** sm: 24 (dense) · default: 32 · lg: 40 (a transport) · icon*: square */
+/** `add` (2.0) is the dashed key that adds a thing. */
+export type KeyVariant = "default" | "primary" | "ghost" | "destructive" | "link" | "add";
+/** sm: 24 (dense) · default: 32, set at 11 px · lg: 40, set at 12 px (board 02's key, and every key under a finger) · icon*: square (icon 32, icon-lg 40) */
 export type KeySize = "sm" | "default" | "lg" | "icon" | "icon-sm" | "icon-lg";
 
 export type ButtonProps = ComponentProps<typeof UiButton> & { variant?: KeyVariant; size?: KeySize };
@@ -24,7 +25,7 @@ export function Toggle({ variant = "outline", size = "default", ...props }: Togg
   return <UiToggle data-variant={variant} data-size={size} {...props} />;
 }
 
-/** Keys of one choice side by side, sharing their edges: give each Toggle a `value`. */
+/** Keys of one choice, one thing: one outline round them all, a hairline of ink between each, the one on in ink. Give each Toggle a `value`. */
 export function ToggleGroup(props: ComponentProps<typeof UiToggleGroup>) {
   return <UiToggleGroup {...props} />;
 }
@@ -36,9 +37,10 @@ export function ButtonGroup({ "aria-label": label, ...props }: ComponentProps<"d
   return <div role="group" aria-label={label} data-slot="button-group" {...props} />;
 }
 
-export type Signal = "off" | "go" | "warn" | "stop" | "ink";
+/** `peach` (2.0): what plays, on a tag. */
+export type Signal = "off" | "go" | "warn" | "stop" | "ink" | "peach";
 
-/** Six points of a signal colour, always beside the word it lights. A blink is a step, never a fade. */
+/** Eight points ringed in ink, filled with a signal colour when lit, always beside the word it lights. A blink is a step, never a fade. */
 export function Led({ signal = "off", blink = false }: { signal?: Signal; blink?: boolean }) {
   return <span data-slot="led" data-signal={signal === "off" ? undefined : signal} data-blink={blink ? "" : undefined} aria-hidden="true" />;
 }

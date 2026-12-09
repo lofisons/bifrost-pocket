@@ -79,3 +79,15 @@ test("a mix chain's cuts sit on a log travel, off at the end", () => {
   assert.equal(mixWords(cut, 0), "off");
   assert.equal(mixWords(cut, 12500), "12.5 kHz");
 });
+
+test("the mix chain's curve is what its filters make: flat when they do nothing, up at a bell, down past a cut", async () => {
+  const { mixResponse } = await import("./effects.ts");
+  const flat = [{ kind: "low", hz: 100, db: 0 }, { kind: "bell", hz: 1000, db: 0, q: 1 }];
+  assert.ok(Math.abs(mixResponse(flat, {}, 1000)) < 0.01);
+  const bell = [{ kind: "bell", hz: 1000, db: 6, q: 1 }];
+  assert.ok(Math.abs(mixResponse(bell, {}, 1000) - 6) < 0.2, "a bell gives its gain at its frequency");
+  assert.ok(mixResponse(bell, {}, 100) < 1, "and little far from it");
+  assert.ok(mixResponse([], { low: 200 }, 50) < -12, "a low cut takes the lows away, 24 dB an octave");
+  assert.ok(Math.abs(mixResponse([], { low: 200 }, 5000)) < 0.1);
+  assert.ok(mixResponse([], { high: 5000 }, 15000) < -6, "a high cut the highs");
+});

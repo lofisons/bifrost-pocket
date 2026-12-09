@@ -8,15 +8,15 @@ export default function Keys() {
   const t = track();
   const scale = t?.scale ?? app.project?.scale ?? { root: 0, kind: "minor" };
   const low = ((t?.octave ?? 4) + 1) * 12;
-  const inKey = new Set(scalePitches(scale, 0, 127));
+  // the key's notes as steps above its root
+  const intervals = [...new Set(scalePitches(scale, 0, 127).map((p) => (((p - scale.root) % 12) + 12) % 12))];
   return (
     <div className="keys" data-pocket="keys" style={{ height: "100%" }}>
       <LofiKeys
         low={low}
         octaves={2}
-        inKey={(p) => inKey.has(p)}
-        root={scale.root}
-        computerKeys
+        scale={{ root: scale.root, intervals }}
+        computerKeyboard
         onNoteOn={(pitch, velocity) => live({ type: "note_on", track: app.track, pitch, velocity })}
         onNoteOff={(pitch) => live({ type: "note_off", track: app.track, pitch })}
       />

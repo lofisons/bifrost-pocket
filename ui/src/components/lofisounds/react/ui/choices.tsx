@@ -1,4 +1,4 @@
-// Choices: the switch (square), the checkbox and the radio (both square).
+// Choices: the switch and the checkbox (square), the radio (round, as board 02 draws it).
 // A setting that acts at once is a switch; one that waits for a save is a
 // checkbox. Wrap each with its word in a <label> (or a horizontal Field).
 import type { ComponentProps } from "react";
@@ -9,7 +9,7 @@ import { ICONS } from "../../core/icons";
 
 export type SwitchProps = Omit<ComponentProps<typeof UiSwitch>, "children"> & { size?: "sm" | "default" };
 
-/** A hairline box with a square slider: left in the edge colour when off, the box ink and the slider right when on. */
+/** A box of 38 × 20 outlined in ink with a 12 px square slider: ink at the left when off; the box ink and the slider, in the paper's colour, at the right when on. */
 export function Switch({ size = "default", ...props }: SwitchProps) {
   return (
     <UiSwitch data-size={size} {...props}>
@@ -20,7 +20,7 @@ export function Switch({ size = "default", ...props }: SwitchProps) {
 
 export type CheckboxProps = Omit<ComponentProps<typeof UiCheckbox>, "children">;
 
-/** Square, 16 with a 40 px target; checked, inverted with a tick. */
+/** Square, 18 with a 40 px target; checked, ink with its tick in the paper's colour. */
 export function Checkbox(props: CheckboxProps) {
   return (
     <UiCheckbox {...props}>
@@ -35,7 +35,7 @@ export function Checkbox(props: CheckboxProps) {
 
 export type RadioProps = Omit<ComponentProps<typeof UiRadio>, "children">;
 
-/** Square too: chosen, an 8 × 8 square of ink inside it. */
+/** Round, 18: chosen, an 8 px dot of ink inside it. */
 export function Radio(props: RadioProps) {
   return (
     <UiRadio {...props}>

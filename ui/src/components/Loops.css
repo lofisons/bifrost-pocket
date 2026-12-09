@@ -36,7 +36,7 @@
     :is(:scope, :scope *):is(.th.muted .tname) {
       color: var(--faint);
     }
-    /* the track's colour sits under its name; the level grows along it */
+    /* the track's band is a rule under its name; the level grows along it in ink */
     :is(:scope, :scope *):is(.th)::after {
       content: "";
       position: absolute;
@@ -44,7 +44,7 @@
       right: 0;
       bottom: 0;
       height: 2px;
-      background: color-mix(in srgb, var(--tone, transparent) 35%, transparent);
+      background: var(--tone, transparent);
     }
     :is(:scope, :scope *):is(.th.add)::after {
       display: none;
@@ -76,7 +76,7 @@
       right: 0;
       bottom: 0;
       height: 2px;
-      background: var(--tone);
+      background: var(--ink);
       transform-origin: left;
       transform: scaleX(0);
       z-index: 1;
@@ -84,11 +84,6 @@
     :is(:scope, :scope *):is(.row) {
       height: auto;
       padding: 0;
-      border-color: var(--line);
-      color: var(--soft);
-    }
-    :is(:scope, :scope *):is(.row[aria-pressed="true"]) {
-      color: var(--ground);
     }
     :is(:scope, :scope *):is(.cell),
     :is(:scope, :scope *):is(.th) {
@@ -100,30 +95,29 @@
       position: relative;
       height: auto;
       padding: 6px;
-      border-color: var(--line);
       overflow: hidden;
     }
-    /* an empty place is quiet: no frame, no sign, until the hand is over it.
-       Only a set with nothing in it says where to begin. */
+    /* an empty place is quiet: a dashed hairline, no sign until the hand is
+       over it. Only a set with nothing in it says where to begin. */
     :is(:scope, :scope *):is(.cell:not(.filled)) {
-      border-color: transparent;
-      background: color-mix(in srgb, var(--ink) 3%, transparent);
+      border: var(--hair-w) dashed var(--line);
+      background: none;
     }
     :is(:scope, :scope *):is(.cell:not(.filled):focus-visible),
     :is(:scope, :scope *):is(.cell:not(.filled).sel) {
-      border-color: var(--line);
+      border-color: var(--edge);
     }
     /* a hand over it only where there is a hand that hovers: a tap leaves no frame behind */
     @media (hover: hover) and (pointer: fine) {
       :is(:scope, :scope *):is(.cell:not(.filled):hover) {
-        border-color: var(--line);
+        border-color: var(--edge);
       }
       :is(:scope, :scope *):is(.cell:hover .plus) {
         opacity: 1;
       }
     }
     :is(:scope, :scope *):is(.cell .plus) {
-      color: var(--faint);
+      color: var(--ink);
       opacity: 0;
     }
     :is(:scope, :scope *):is(.cell.invite .plus),
@@ -137,34 +131,35 @@
       padding: 0 4px;
       text-align: center;
     }
+    /* a loop is a thing: printed the same on paper and on ultramarine, its
+       band over the cream, its notes in the ultramarine, outlined in ink */
     :is(:scope, :scope *):is(.cell.filled) {
-      border-color: color-mix(in srgb, var(--tone) 45%, transparent);
-      background: color-mix(in srgb, var(--tone) 9%, transparent);
+      border: var(--edge-w) solid var(--edge);
+      background: color-mix(in oklch, var(--tone, var(--peach)) 55%, var(--piano-key-white));
     }
+    /* the loop in hand: its outline printed twice as heavy, inside */
     :is(:scope, :scope *):is(.cell.sel) {
-      border-color: var(--ink);
+      box-shadow: inset 0 0 0 var(--edge-w) var(--edge);
     }
-    :is(:scope, :scope *):is(.cell.live) {
-      background: color-mix(in srgb, var(--tone) 26%, transparent);
+    /* told to stop, playing out its bar: its outline in dashes */
+    :is(:scope, :scope *):is(.cell.leaving) {
+      border-style: dashed;
     }
-    /* told to stop, playing out its bar */
-    :is(:scope, :scope *):is(.cell.leaving .notes) {
-      opacity: 0.45;
-    }
+    /* told to start at the bar: dashed until it does */
     :is(:scope, :scope *):is(.cell.queued) {
       border-style: dashed;
-      border-color: var(--warn);
+      border-color: var(--edge);
     }
     :is(:scope, :scope *):is(.notes) {
       position: absolute;
       inset: 0;
-      color: var(--tone);
+      color: var(--ultramarine);
     }
-    /* the part of the loop already played, as a wash that grows with it */
+    /* the part of the loop already played: its band, flat, growing with it */
     :is(:scope, :scope *):is(.sweep) {
       position: absolute;
       inset: 0;
-      background: color-mix(in srgb, var(--tone) 22%, transparent);
+      background: var(--tone, var(--peach));
       transform-origin: left;
       pointer-events: none;
     }
@@ -175,12 +170,11 @@
     }
     /* an audio track's row: its recordings are on the timeline, not in loops */
     :is(:scope, :scope *):is(.cell.kept) {
-      border: 1px dashed var(--line);
+      border: var(--hair-w) dashed var(--edge);
       background: none;
     }
-    /* a track kept and not heard (a plugin, takes): hatched over */
+    /* a track kept and not heard (a plugin, takes): hatched over in the paper */
     :is(:scope, :scope *):is(.cell.silent.filled) {
-      background-image: repeating-linear-gradient(135deg, var(--ground) 0 1px, transparent 1px 6px);
-      opacity: 0.6;
+      background-image: repeating-linear-gradient(135deg, var(--ground) 0 2px, transparent 2px 6px);
     }
 }

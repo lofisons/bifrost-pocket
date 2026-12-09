@@ -20,7 +20,6 @@
       height: 32px;
       padding: 0 8px;
       min-width: 0;
-      border-color: var(--line);
     }
     @media (pointer: coarse) {
       :is(:scope, :scope *):is(button) {

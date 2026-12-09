@@ -57,7 +57,7 @@
 }
 /* the ring of ink only for the keyboard */
 .lofi-knob [data-slot="knob-thumb"]:has(:focus-visible) {
-  outline: 2px solid var(--ink);
+  outline: 2px solid var(--focus, var(--ink));
   outline-offset: 2px;
 }
 .lofi-knob-name {
@@ -156,7 +156,7 @@
   inset: -12px -20px;
 }
 .lofi-fader [data-slot="fader-thumb"]:has(:focus-visible) {
-  outline: 2px solid var(--ink);
+  outline: 2px solid var(--focus, var(--ink));
   outline-offset: 2px;
 }
 /* the fader's readout stays at its end, clear of the cap and of the row above */
@@ -208,6 +208,26 @@
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
+/* marks: a short tick over the groove and its value over it, written short (the level is under it) */
+.lofi-fader [data-slot="fader-mark"] {
+  top: calc(50% - 9px);
+  width: 1px;
+  height: 4px;
+  background: var(--edge);
+}
+.lofi-fader [data-slot="fader-mark"] > span {
+  position: absolute;
+  bottom: 6px;
+  left: 0;
+  translate: -50% 0;
+  font: var(--legend);
+  font-variant-numeric: tabular-nums;
+  color: var(--faint);
+  white-space: nowrap;
+}
+.lofi-fader[data-marks]:not([data-orientation="vertical"]) {
+  padding-top: 12px;
+}
 
 /* ---------------------------------------------------------------- level */
 .lofi-level {
@@ -215,6 +235,8 @@
   display: block;
   height: 2px;
   margin: 0 9px;
+  /* its run, a hairline, so that a level at rest still reads as one */
+  background: var(--line);
 }
 /* full scale (0 dBFS) on the meter's curve: levelShare(0) = 0.9 */
 .lofi-level::after {
@@ -273,6 +295,79 @@
   transform: scaleX(0);
 }
 
+/* upright, beside a fader: it rises from the bottom; a reduction falls from the top */
+.lofi-level[data-orientation="vertical"] {
+  width: 2px;
+  height: auto;
+  margin: 0;
+}
+.lofi-level[data-orientation="vertical"]::after {
+  left: -2px;
+  top: auto;
+  bottom: 90%;
+  width: calc(100% + 4px);
+  height: 1px;
+}
+.lofi-level[data-orientation="vertical"][data-from="right"]::after {
+  right: auto;
+  bottom: auto;
+  top: 90%;
+}
+@media (pointer: coarse) {
+  .lofi-level[data-orientation="vertical"] {
+    width: 3px;
+    height: auto;
+  }
+}
+.lofi-level[data-orientation="vertical"] > .bar {
+  position: absolute;
+  inset: 0;
+  height: auto;
+  transform-origin: bottom;
+  transform: scaleY(0);
+}
+.lofi-level[data-orientation="vertical"][data-from="right"] > .bar {
+  transform-origin: top;
+}
+.lofi-level[data-orientation="vertical"] > .peak {
+  top: auto;
+  left: 0;
+  width: 100%;
+  height: 1px;
+}
+.lofi-level[data-orientation="vertical"] > .clip {
+  right: auto;
+  left: -2px;
+  top: -9px;
+}
+
+/* ---- level (2.0) */
+/* upright, beside a fader in a mixer's strip (board 03, "02 · fader · level"):
+   a thin column outlined in 1 px of ink, 5 px across, that fills with ink
+   from the bottom; the peak held is a vermilion tick across the column,
+   outline and all. No mark at full scale: the column's top is it. */
+.lofi-level[data-orientation="vertical"] {
+  box-sizing: border-box;
+  width: 5px;
+  border: var(--hair-w) solid var(--ink);
+  background: none;
+}
+.lofi-level[data-orientation="vertical"]::after {
+  display: none;
+}
+.lofi-level[data-orientation="vertical"] > .bar {
+  background: var(--ink);
+}
+.lofi-level[data-orientation="vertical"] > .peak {
+  left: calc(-1 * var(--hair-w));
+  width: calc(100% + 2 * var(--hair-w));
+  height: 1.5px;
+  background: var(--stop);
+}
+.lofi-level[data-orientation="vertical"] > .clip {
+  left: -1.5px;
+  top: -10px;
+}
 
 /* ---------------------------------------------------------------- icon */
 .lofi-icon {
@@ -281,32 +376,1150 @@
   vertical-align: -3px;
 }
 
+/* ---------------------------------------------------------------- fader, up */
+/* a drawbar, a wheel: the groove up, the cap across, the word under it */
+.lofi-fader[data-orientation="vertical"] {
+  width: auto;
+  min-width: 32px;
+  min-height: 0;
+  align-items: center;
+  gap: 4px;
+}
+.lofi-fader[data-orientation="vertical"] [data-slot="fader"] {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.lofi-fader[data-orientation="vertical"] [data-slot="fader-control"] {
+  width: 32px;
+  height: var(--lofi-fader, 96px);
+  margin: 9px 0;
+  cursor: ns-resize;
+}
+/* the primitive keeps the track in the flow (position: relative): it is the control's full height */
+.lofi-fader[data-orientation="vertical"] [data-slot="fader-track"] {
+  left: 15px;
+  right: auto;
+  top: 0;
+  width: 1px;
+  height: 100%;
+}
+.lofi-fader[data-orientation="vertical"] [data-slot="fader-indicator"] {
+  top: auto;
+  left: -1px;
+  width: 2px;
+}
+.lofi-fader[data-orientation="vertical"] [data-slot="fader-thumb"] {
+  top: auto;
+  width: 20px;
+  height: 3px;
+}
+.lofi-fader[data-orientation="vertical"] [data-slot="fader-thumb"]::before {
+  inset: -12px -12px;
+}
+.lofi-fader[data-orientation="vertical"] [data-slot="fader-track"]::after {
+  left: -4px;
+  top: auto;
+  bottom: calc(var(--lofi-unity, 0) * 100%);
+  width: 9px;
+  height: 1px;
+}
+.lofi-fader[data-orientation="vertical"] [data-slot="fader-value"] {
+  right: auto;
+  top: auto;
+  bottom: calc(100% + 2px);
+  left: 50%;
+  translate: -50% 0;
+}
+.lofi-fader-name {
+  font: var(--legend);
+  color: var(--soft);
+  white-space: nowrap;
+}
+
+/* ---------------------------------------------------------------- wavetable */
+/* a screen: the frames one behind the other, the one that plays in front */
+.lofi-wavetable {
+  position: relative;
+  height: 112px;
+  overflow: hidden;
+  background: var(--screen);
+  font: 400 var(--t)/18px var(--mono);
+  font-variant-numeric: tabular-nums;
+}
+.lofi-wavetable svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.lofi-wavetable .frame {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1;
+  stroke-linejoin: round;
+}
+.lofi-wavetable .zero {
+  fill: var(--faint);
+}
+.lofi-wavetable .wash {
+  fill: var(--tone-fill, var(--line));
+  opacity: 0.8;
+}
+.lofi-wavetable .now {
+  fill: none;
+  stroke: var(--tone, var(--ink));
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.lofi-wavetable .where {
+  position: absolute;
+  top: 6px;
+  right: 8px;
+  font: var(--legend);
+  color: var(--soft);
+}
+
+/* ---- wavetable (2.0) */
+/* the print: the scope's hairline frame; the frame that plays a 2 px line of
+   ink over a flat fill (the thing's colour, peach without one) down to its
+   foot, the other frames hairlines of ink behind it; the table's name top
+   left and "n / N" top right, in capitals. Its height is the picture's. */
+.lofi-wavetable {
+  box-sizing: content-box;
+  height: 120px;
+  border: var(--hair-w) solid var(--edge);
+  background: none;
+}
+.lofi-wavetable .frame {
+  stroke: var(--ink);
+  stroke-width: var(--hair-w);
+  stroke-opacity: 0.35;
+}
+.lofi-wavetable .zero {
+  display: none;
+}
+.lofi-wavetable .wash {
+  fill: color-mix(in oklab, var(--tone, var(--peach)) 50%, transparent);
+  opacity: 1;
+}
+.lofi-wavetable .now {
+  stroke: var(--ink);
+  stroke-width: var(--edge-w);
+}
+.lofi-wavetable :is(.name, .where) {
+  position: absolute;
+  top: 6px;
+  font: 600 var(--t-legend) / 1.2 var(--mono);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ink);
+}
+.lofi-wavetable .name {
+  left: 8px;
+}
+.lofi-wavetable .where {
+  right: 8px;
+}
+
+/* ---------------------------------------------------------------- plot */
+.lofi-plot {
+  position: relative;
+  height: 64px;
+  background: var(--screen);
+  overflow: hidden;
+}
+.lofi-plot svg {
+  position: absolute;
+  inset: 0;
+  display: block;
+}
+.lofi-plot .grid {
+  stroke: var(--line);
+  stroke-width: 1;
+}
+.lofi-plot .zero {
+  stroke: var(--edge);
+  stroke-width: 1;
+}
+.lofi-plot .wash {
+  fill: var(--tone-fill, var(--line));
+  opacity: 0.6;
+}
+.lofi-plot .curve {
+  fill: none;
+  stroke: var(--tone, var(--ink));
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+}
+
+/* the plot as an EQ: the screen holds a field the bands move in (inset so a
+   band at 20 Hz or at the top is whole), the decades along its foot, the band
+   in hand said in its corner */
+.lofi-plot[data-bands] {
+  height: 140px;
+  padding: 8px 8px 18px;
+  overflow: visible;
+  touch-action: none;
+  user-select: none;
+}
+.lofi-plot[data-bands] > .field {
+  position: relative;
+  height: 100%;
+}
+.lofi-plot[data-bands] svg {
+  overflow: visible;
+}
+/* one handle: an 8 × 8 square of ink on the ground, filled while dragged, a 44 px target */
+.lofi-plot .band {
+  position: absolute;
+  width: 8px;
+  height: 8px;
+  margin: -4px 0 0 -4px;
+  box-sizing: border-box;
+  border: 1.5px solid var(--ink);
+  background: var(--ground);
+  cursor: grab;
+  outline: none;
+  z-index: 1;
+}
+.lofi-plot .band::before {
+  content: "";
+  position: absolute;
+  inset: -18px;
+}
+.lofi-plot .band[data-off] {
+  border-color: var(--faint);
+}
+.lofi-plot .band[data-held] {
+  background: var(--ink);
+  border-color: var(--ink);
+  cursor: grabbing;
+}
+.lofi-plot .band:focus-visible {
+  outline: 2px solid var(--focus, var(--ink));
+  outline-offset: 2px;
+}
+.lofi-plot .ruler {
+  position: absolute;
+  inset: auto 8px 3px;
+  height: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font: var(--legend);
+  color: var(--faint);
+  pointer-events: none;
+}
+.lofi-plot .ruler li {
+  position: absolute;
+  bottom: 0;
+  translate: -50% 0;
+}
+.lofi-plot .read {
+  position: absolute;
+  top: 6px;
+  left: 10px;
+  margin: 0;
+  font: var(--legend);
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+  pointer-events: none;
+}
+.lofi-plot .read .legend {
+  color: var(--soft);
+}
+
+/* ---- plot (2.0) */
+/* the filter curve, as a print: a frame outlined in ink with a grid of
+   hairlines, the response as a 2 px line of ink (the thing's own colour when
+   it has one) over a flat shade of it, the grid showing through. One handle:
+   a square outlined in ink on the ground, solid ink in the hand */
+.lofi-plot {
+  box-sizing: border-box;
+  height: auto;
+  aspect-ratio: 300 / 90;
+  border: var(--edge-w) solid var(--edge);
+  background: none;
+}
+.lofi-plot :is(.grid, .zero) {
+  stroke: var(--line);
+  stroke-width: var(--hair-w);
+}
+.lofi-plot .wash {
+  fill: color-mix(in oklab, var(--tone, var(--ink)) 10%, transparent);
+  opacity: 1;
+}
+/* where the response is under the floor or over the top it is the frame's
+   edge: the line stops there, it does not run along it */
+.lofi-plot .curve {
+  stroke-width: var(--edge-w);
+  clip-path: inset(1px 0) view-box;
+}
+/* with bands, the frame is the field the bands move in: the curve reaches its
+   edges; the decades are said under it, the band in hand in its corner */
+.lofi-plot[data-bands] {
+  display: grid;
+  gap: 4px;
+  height: auto;
+  aspect-ratio: auto;
+  padding: 0;
+  border: 0;
+}
+.lofi-plot[data-bands] > .field {
+  box-sizing: border-box;
+  height: auto;
+  aspect-ratio: 300 / 90;
+  border: var(--edge-w) solid var(--edge);
+}
+.lofi-plot[data-bands] svg {
+  overflow: hidden;
+}
+.lofi-plot .band {
+  width: 10px;
+  height: 10px;
+  margin: -5px 0 0 -5px;
+  border: var(--edge-w) solid var(--ink);
+}
+.lofi-plot .band[data-off] {
+  border-color: var(--soft);
+}
+.lofi-plot[data-bands] .ruler {
+  position: relative;
+  inset: auto;
+  margin: 0 var(--edge-w);
+  color: var(--soft);
+}
+.lofi-plot[data-bands] .read {
+  top: 8px;
+  left: 10px;
+}
+
+/* ---------------------------------------------------------------- waveform */
+/* a recording drawn as the screen is: the peaks' shape in tone over a wash of
+   it for what plays, the rest in the edge colour, the zero line dotted, hits
+   as dots on the top edge, the readings in the corners */
+.lofi-waveform {
+  position: relative;
+  min-height: 120px;
+  padding: 22px 16px 24px;
+  background: var(--ground);
+  font: var(--legend);
+  font-variant-numeric: tabular-nums;
+  touch-action: none;
+  user-select: none;
+}
+.lofi-waveform > .field {
+  position: relative;
+  height: 100%;
+  min-height: 74px;
+}
+.lofi-waveform svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.lofi-waveform .rest {
+  fill: none;
+  stroke: var(--edge);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+.lofi-waveform .played {
+  fill: var(--tone-fill, var(--line));
+  stroke: var(--tone, var(--ink));
+  stroke-width: 1;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+.lofi-waveform .zero {
+  position: absolute;
+  inset: 50% 0 auto;
+  height: 1px;
+  background: repeating-linear-gradient(to right, var(--faint) 0 1px, transparent 1px 8px);
+}
+.lofi-waveform .hit {
+  position: absolute;
+  top: -6px;
+  width: 2px;
+  height: 2px;
+  margin-left: calc(var(--edge-w) * -1);
+  background: var(--ink);
+  pointer-events: none;
+}
+/* the loop: a hairline bracket under the shape */
+.lofi-waveform .loop {
+  position: absolute;
+  bottom: 0;
+  height: 4px;
+  box-sizing: border-box;
+  border: 1px solid var(--soft);
+  border-top: 0;
+  pointer-events: none;
+}
+/* a start or end: an ink hairline down the screen, the one handle at its foot */
+.lofi-waveform .handle {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 9px;
+  margin-left: -4px;
+  outline: none;
+  cursor: ew-resize;
+  z-index: 1;
+}
+.lofi-waveform .handle[data-kind="edge"] {
+  background: linear-gradient(var(--ink), var(--ink)) 4px 0 / 1px 100% no-repeat;
+}
+.lofi-waveform .handle::after {
+  content: "";
+  position: absolute;
+  left: 0.5px;
+  bottom: -12px;
+  width: 8px;
+  height: 8px;
+  box-sizing: border-box;
+  border: 1.5px solid var(--ink);
+  background: var(--ground);
+}
+/* a 44 px target round the square */
+.lofi-waveform .handle::before {
+  content: "";
+  position: absolute;
+  left: -17.5px;
+  width: 44px;
+  bottom: -30px;
+  height: 44px;
+}
+.lofi-waveform .handle[data-kind="loop"] {
+  top: auto;
+  bottom: 0;
+  height: 0;
+}
+.lofi-waveform .handle[data-kind="loop"]::after {
+  bottom: 0;
+}
+.lofi-waveform .handle[data-kind="loop"]::before {
+  bottom: -18px;
+}
+.lofi-waveform .handle[data-held]::after {
+  background: var(--ink);
+}
+.lofi-waveform .handle:focus-visible::after {
+  outline: 2px solid var(--focus, var(--ink));
+  outline-offset: 2px;
+}
+.lofi-waveform .reading {
+  position: absolute;
+  display: flex;
+  gap: 6px;
+  align-items: baseline;
+  line-height: 14px;
+  color: var(--ink);
+  pointer-events: none;
+}
+.lofi-waveform .reading .legend {
+  color: var(--soft);
+}
+.lofi-waveform .reading[data-corner="tl"] { top: 4px; left: 16px; }
+.lofi-waveform .reading[data-corner="tr"] { top: 4px; right: 16px; }
+.lofi-waveform .reading[data-corner="bl"] { bottom: 4px; left: 16px; }
+.lofi-waveform .reading[data-corner="br"] { bottom: 4px; right: 16px; }
+
+/* ---------------------------------------------------------------- waveform (2.0) */
+/* a screen of the print, as board 03's scope: one frame of ink; the shape of
+   the recording a hairline of ink, what plays filled flat in its band (peach
+   without one); the zero line a hairline; each hit a short tick of ink on
+   the top edge; start and end lines of ink with the square handle at their
+   foot; the loop a bracket of ink; legends in capitals in the corners, their
+   numerals in the pixel face */
+.lofi-waveform {
+  border: var(--hair-w) solid var(--edge);
+  font: 600 var(--t-legend) / 1 var(--mono);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.lofi-waveform .rest {
+  stroke: var(--edge);
+}
+.lofi-waveform .played {
+  fill: color-mix(in oklch, var(--tone, var(--peach)) 55%, var(--piano-key-white));
+  stroke: var(--edge);
+  stroke-linejoin: miter;
+}
+.lofi-waveform .zero {
+  background: var(--line);
+}
+.lofi-waveform .hit {
+  top: -2px;
+  width: 1px;
+  height: 5px;
+  margin-left: 0;
+}
+.lofi-waveform .loop {
+  border-color: var(--edge);
+}
+/* the square hangs at the foot of its line, clear of the readings under it */
+.lofi-waveform .handle::after {
+  bottom: -4px;
+  border-width: var(--edge-w);
+}
+.lofi-waveform .handle::before {
+  bottom: -22px;
+}
+.lofi-waveform .handle[data-kind="loop"]::after {
+  bottom: 0;
+}
+.lofi-waveform .handle[data-kind="loop"]::before {
+  bottom: -18px;
+}
+.lofi-waveform .reading {
+  font: 400 var(--t) / 14px var(--pixel, var(--mono));
+  letter-spacing: 0.04em;
+}
+.lofi-waveform .reading .legend {
+  font: 600 var(--t-legend) / 14px var(--mono);
+  letter-spacing: 0.1em;
+  color: var(--ink);
+}
+.lofi-waveform .reading[data-corner="tl"] { top: 5px; left: 8px; }
+.lofi-waveform .reading[data-corner="tr"] { top: 5px; right: 8px; }
+.lofi-waveform .reading[data-corner="bl"] { bottom: 5px; left: 8px; }
+.lofi-waveform .reading[data-corner="br"] { bottom: 5px; right: 8px; }
+/* the loupe: a piece of the sound round the handle under a finger, four
+   times as wide, on the page's paper outlined in ink above the screen, with
+   the handle's place as a hairline of ink */
+.lofi-waveform [data-slot="waveform-loupe"] {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  width: min(240px, 70%);
+  height: 64px;
+  translate: -50% 0;
+  background: var(--ground);
+  border: var(--edge-w) solid var(--edge);
+  box-shadow: var(--float, 5px 5px 0 var(--ink));
+  pointer-events: none;
+  z-index: 3;
+}
+.lofi-waveform [data-slot="waveform-loupe"] svg {
+  position: absolute;
+  inset: 4px 0;
+  width: 100%;
+  height: calc(100% - 8px);
+}
+.lofi-waveform [data-slot="waveform-loupe"] path {
+  fill: color-mix(in oklch, var(--tone, var(--peach)) 55%, var(--piano-key-white));
+  stroke: var(--edge);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+.lofi-waveform [data-slot="waveform-loupe"] i {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: var(--ink);
+}
+
+/* ---------------------------------------------------------------- gain reduction */
+/* the stereo meter's line, drawn from the right in ink on its hairline run, its scale under it */
+.lofi-reduction {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) 8ch;
+  align-items: center;
+  gap: 8px;
+  padding-bottom: 12px;
+  font: var(--t) / 1 var(--mono);
+}
+.lofi-reduction > .legend {
+  font: var(--legend);
+  color: var(--soft);
+}
+.lofi-reduction > .run {
+  position: relative;
+  height: 2px;
+  background: var(--line);
+}
+.lofi-reduction > .run > .bar {
+  position: absolute;
+  inset: 0;
+  background: var(--ink);
+  transform: scaleX(0);
+  transform-origin: right;
+}
+.lofi-reduction > .run > i {
+  position: absolute;
+  top: 8px;
+  translate: 50% 0;
+  font: normal var(--t-legend) / 1 var(--mono);
+  color: var(--faint);
+}
+.lofi-reduction > output {
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+  white-space: nowrap;
+}
+
+/* ---------------------------------------------------------------- gain reduction (2.0) */
+/* the level's slot of board 03 laid down: a slot outlined in 1 px of ink
+   that fills with ink from the right; its scale under it, its word a legend
+   in capitals, the number in the pixel face */
+.lofi-reduction > .legend {
+  font: 600 var(--t-legend) / 1 var(--mono);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ink);
+}
+.lofi-reduction > .run {
+  height: 8px;
+  box-sizing: border-box;
+  border: var(--hair-w) solid var(--edge);
+  background: none;
+}
+.lofi-reduction > .run > i {
+  top: 11px;
+  color: var(--soft);
+}
+.lofi-reduction > output {
+  font-family: var(--pixel, var(--mono));
+  letter-spacing: 0.04em;
+}
+
+/* ---------------------------------------------------------------- envelope */
+.lofi-envelope {
+  position: relative;
+  height: 128px;
+  padding: 10px;
+  background: var(--ground);
+  cursor: crosshair;
+  touch-action: none;
+  user-select: none;
+}
+/* the baseline, at the level of nothing */
+.lofi-envelope [data-slot="envelope"] {
+  width: 100%;
+  height: 100%;
+  box-shadow: 0 1px 0 var(--edge);
+}
+.lofi-envelope [data-slot="envelope-graph"] {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.lofi-envelope [data-slot="envelope-fill"] {
+  fill: var(--tone-fill, var(--line));
+  stroke: none;
+}
+.lofi-envelope [data-slot="envelope-fill"] polyline {
+  fill: inherit;
+  stroke: inherit;
+}
+.lofi-envelope [data-slot="envelope-line"] {
+  stroke: var(--tone, var(--ink));
+  stroke-linejoin: round;
+}
+.lofi-envelope [data-slot="envelope-line"] polyline {
+  stroke: inherit;
+}
+/* one handle: an 8 × 8 square of ink on the ground, filled while dragged, a 44 px target */
+:is(.lofi-envelope, .lofi-xy) [data-slot="envelope-point"] {
+  width: 8px;
+  height: 8px;
+  box-sizing: border-box;
+  border: 1.5px solid var(--ink);
+  background: var(--ground);
+  cursor: grab;
+  outline: none;
+  z-index: 1;
+}
+:is(.lofi-envelope, .lofi-xy) [data-slot="envelope-point"]::before {
+  content: "";
+  position: absolute;
+  inset: -18px;
+}
+:is(.lofi-envelope, .lofi-xy) [data-slot="envelope-point"][data-dragging] {
+  background: var(--ink);
+  cursor: grabbing;
+}
+:is(.lofi-envelope, .lofi-xy) [data-slot="envelope-point"]:focus-visible {
+  outline: 2px solid var(--focus, var(--ink));
+  outline-offset: 2px;
+}
+:is(.lofi-envelope, .lofi-xy) [data-slot="envelope-point"] .value {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 6px);
+  translate: -50% 0;
+  padding: 1px 4px;
+  font: var(--legend);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  background: var(--ink);
+  color: var(--ground);
+  opacity: 0;
+  pointer-events: none;
+}
+:is(.lofi-envelope, .lofi-xy) [data-slot="envelope-point"] .value[data-below] {
+  bottom: auto;
+  top: calc(100% + 6px);
+}
+:is(.lofi-envelope, .lofi-xy) [data-slot="envelope-point"]:is([data-dragging], :focus-visible) .value {
+  opacity: 1;
+}
+@media (hover: hover) and (pointer: fine) {
+  :is(.lofi-envelope, .lofi-xy) [data-slot="envelope-point"]:hover .value {
+    opacity: 1;
+  }
+}
+
+/* ---- envelope (2.0) */
+/* as a print: a frame outlined in ink with a grid of hairlines at its
+   quarters, the shape as a 2 px line of ink with sharp corners over a flat
+   fill that lets the grid through (peach; the thing's own colour when it has
+   one), a handle for each stage and the readings under the frame */
+.lofi-envelope {
+  display: grid;
+  gap: 6px;
+  height: auto;
+  padding: 0;
+  background: none;
+}
+.lofi-envelope [data-slot="envelope-box"] {
+  display: grid;
+  box-sizing: border-box;
+  aspect-ratio: 300 / 104;
+  /* the shape keeps clear of the frame, so the handle at the peak is whole */
+  padding: 10px 10px 4px 4px;
+  border: var(--edge-w) solid var(--edge);
+  background:
+    linear-gradient(var(--line), var(--line)) 0 25% / 100% var(--hair-w),
+    linear-gradient(var(--line), var(--line)) 0 50% / 100% var(--hair-w),
+    linear-gradient(var(--line), var(--line)) 0 75% / 100% var(--hair-w),
+    linear-gradient(var(--line), var(--line)) 25% 0 / var(--hair-w) 100%,
+    linear-gradient(var(--line), var(--line)) 50% 0 / var(--hair-w) 100%,
+    linear-gradient(var(--line), var(--line)) 75% 0 / var(--hair-w) 100%;
+  background-repeat: no-repeat;
+}
+.lofi-envelope [data-slot="envelope"] {
+  box-shadow: none;
+}
+.lofi-envelope [data-slot="envelope-fill"] {
+  fill: color-mix(in oklab, var(--tone, var(--peach)) 45%, transparent);
+}
+.lofi-envelope [data-slot="envelope-line"] {
+  stroke-width: var(--edge-w);
+  stroke-linejoin: miter;
+  stroke-linecap: butt;
+}
+/* one handle (the plot's bands and the xy pad's point are the same): a square
+   outlined in ink on the ground, solid ink in the hand */
+:is(.lofi-envelope, .lofi-xy) [data-slot="envelope-point"] {
+  width: 10px;
+  height: 10px;
+  border: var(--edge-w) solid var(--ink);
+}
+/* the readings under the frame say every stage as it moves: no label on the handle */
+.lofi-envelope [data-slot="envelope-point"] .value {
+  display: none;
+}
+.lofi-envelope [data-slot="envelope-readings"] {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--s2, 8px);
+  font: 400 11px / 1.2 var(--mono);
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+  white-space: nowrap;
+}
+.lofi-envelope [data-slot="envelope-readings"] b {
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+/* ------------------------------------------------------------------ xy pad */
+/* a square ground framed by a hairline, its middle in the line colour, the
+   point's two lines in the thing's own colour; the handle is the envelope's */
+.lofi-xy {
+  display: grid;
+  gap: 6px;
+  width: 100%;
+  max-width: 320px;
+}
+.lofi-xy .pad {
+  position: relative;
+  aspect-ratio: 1;
+  background: var(--ground);
+  box-shadow: inset 0 0 0 var(--edge-w) var(--edge);
+  cursor: crosshair;
+  touch-action: none;
+  user-select: none;
+}
+/* the primitive's root is the pad's whole face (it places the point in it) */
+.lofi-xy [data-slot="envelope"] {
+  width: 100%;
+  height: 100%;
+}
+.lofi-xy [data-slot="envelope-graph"] {
+  width: 100%;
+  height: 100%;
+}
+.lofi-xy .lines {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+.lofi-xy [data-slot="xy-centre"] {
+  stroke: var(--line);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+.lofi-xy [data-slot="xy-cross"] {
+  stroke: var(--tone, var(--ink));
+  stroke-width: 1.5;
+  vector-effect: non-scaling-stroke;
+}
+.lofi-xy .axes {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--s2, 8px);
+  font: var(--legend);
+  color: var(--soft);
+}
+.lofi-xy .axes b {
+  font-weight: 500;
+  color: var(--ink);
+}
+.lofi-xy[data-disabled] {
+  opacity: 0.5;
+}
+.lofi-xy[data-disabled] .pad {
+  cursor: default;
+}
+
+/* ---- xy pad (2.0) */
+/* as a print: a ground outlined in ink, two hairlines of ink through the
+   point from edge to edge, and the quarter below and left of it printed with
+   dots (ink, 6 px apart): how much of each setting there is */
+.lofi-xy .pad {
+  background: none;
+}
+.lofi-xy [data-slot="xy-fill"] {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  background-image: radial-gradient(var(--ink) 1px, transparent 1.35px);
+  background-size: 6px 6px;
+  opacity: 0.3;
+  pointer-events: none;
+}
+.lofi-xy .lines {
+  overflow: hidden;
+}
+.lofi-xy [data-slot="xy-centre"] {
+  display: none;
+}
+.lofi-xy [data-slot="xy-cross"] {
+  stroke: var(--ink);
+  stroke-width: var(--hair-w);
+}
+
+/* ---------------------------------------------------------------- position */
+/* the groove, what has played in the thing's colour, the one handle; a
+   transport's playhead is a hairline with the handle at its foot, a player's
+   handle sits on the groove between a clock at each end (data-clocks) */
+.lofi-position {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-width: 64px;
+}
+.lofi-position > .lofi-clock {
+  flex: none;
+  min-width: 4ch;
+  font: 400 var(--t) / 1 var(--mono);
+  font-variant-numeric: tabular-nums;
+  color: var(--soft);
+}
+.lofi-position > .lofi-clock:first-child {
+  text-align: right;
+}
+.lofi-position[data-dragging] > .lofi-clock:first-child {
+  color: var(--ink);
+}
+.lofi-position [data-slot="fader"] {
+  flex: 1 1 0;
+  min-width: 0;
+}
+.lofi-position [data-slot="fader-control"] {
+  position: relative;
+  height: var(--row, var(--h, 32px));
+  margin: 0 4px;
+  cursor: pointer;
+  touch-action: none;
+}
+.lofi-position [data-slot="fader-track"] {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 1px;
+  background: var(--edge);
+}
+.lofi-position [data-slot="fader-indicator"] {
+  position: absolute;
+  top: -1px;
+  height: 2px;
+  background: var(--tone, var(--ink));
+}
+.lofi-position-mark {
+  position: absolute;
+  top: -5px;
+  width: 1px;
+  height: 5px;
+  background: var(--edge);
+}
+.lofi-position [data-slot="fader-thumb"] {
+  position: absolute;
+  top: 50%;
+  translate: -50% -50%;
+  outline: none;
+}
+/* the playhead: a hairline of ink, with the one handle at its foot */
+.lofi-position:not([data-clocks]) [data-slot="fader-thumb"] {
+  width: 1px;
+  height: 20px;
+  background: var(--ink);
+}
+.lofi-position:not([data-clocks]) [data-slot="fader-thumb"]::after {
+  content: "";
+  position: absolute;
+  left: -4px;
+  bottom: -4px;
+  width: 8px;
+  height: 8px;
+  box-sizing: border-box;
+  border: 1.5px solid var(--ink);
+  background: var(--ground);
+}
+.lofi-position:not([data-clocks]) [data-slot="fader-thumb"][data-dragging]::after {
+  background: var(--ink);
+}
+/* a player's: the handle on the groove */
+.lofi-position[data-clocks] [data-slot="fader-thumb"] {
+  width: 8px;
+  height: 8px;
+  box-sizing: border-box;
+  background: var(--ground);
+  border: 1.5px solid var(--ink);
+}
+.lofi-position[data-clocks] [data-slot="fader-thumb"][data-dragging] {
+  background: var(--ink);
+}
+/* a 44 px target for a finger */
+.lofi-position [data-slot="fader-thumb"]::before {
+  content: "";
+  position: absolute;
+  inset: -12px -22px;
+}
+.lofi-position[data-clocks] [data-slot="fader-thumb"]::before {
+  inset: -18px;
+}
+.lofi-position [data-slot="fader-thumb"]:has(:focus-visible) {
+  outline: 2px solid var(--focus, var(--ink));
+  outline-offset: 3px;
+}
+
+/* ---- position (2.0) */
+/* the print: the played time and the length in the pixel face at either end
+   of a hairline groove of ink, what has played a 2 px line, and one handle,
+   a small upright plate (8 × 16) outlined in ink, ink while it is held; the
+   same handle on a transport's bar */
+.lofi-position {
+  gap: 12px;
+}
+.lofi-position > .lofi-clock {
+  font: 400 20px / 1 var(--pixel, var(--mono));
+  color: var(--ink);
+}
+.lofi-position [data-slot="fader-track"] {
+  height: var(--hair-w);
+}
+.lofi-position [data-slot="fader-indicator"] {
+  height: var(--edge-w);
+}
+.lofi-position-mark {
+  background: var(--edge);
+}
+.lofi-position[data-clocks] [data-slot="fader-thumb"],
+.lofi-position:not([data-clocks]) [data-slot="fader-thumb"] {
+  width: 8px;
+  height: 16px;
+  box-sizing: border-box;
+  background: var(--ground);
+  border: var(--edge-w) solid var(--ink);
+}
+.lofi-position:not([data-clocks]) [data-slot="fader-thumb"]::after {
+  content: none;
+}
+.lofi-position[data-clocks] [data-slot="fader-thumb"][data-dragging],
+.lofi-position:not([data-clocks]) [data-slot="fader-thumb"][data-dragging],
+.lofi-position[data-dragging] [data-slot="fader-thumb"] {
+  background: var(--ink);
+}
+.lofi-position[data-clocks] [data-slot="fader-thumb"]::before,
+.lofi-position:not([data-clocks]) [data-slot="fader-thumb"]::before {
+  inset: -16px -20px;
+}
+.lofi-position [data-slot="fader-thumb"]:has(:focus-visible) {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+/* ---------------------------------------------------------------- transport (1.2) */
+.lofi-transport {
+  display: flex;
+  align-items: center;
+  gap: var(--s3, 12px);
+  min-width: 0;
+}
+.lofi-transport-keys {
+  display: flex;
+  align-items: center;
+  gap: var(--s1, 4px);
+  flex: none;
+}
+.lofi-transport > .lofi-position {
+  flex: 1;
+}
+.lofi-transport-pos {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--s2, 8px);
+  margin-left: var(--s2, 8px);
+  font: 400 var(--t-body, 13px) / 1 var(--mono);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.lofi-transport-pos b {
+  font-weight: 500;
+}
+.lofi-transport-pos .of {
+  color: var(--faint);
+}
+.lofi-transport-aside {
+  min-width: 0;
+  max-width: 36%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--soft);
+}
+/* a phone: the keys and the readout on one row, the bar under them, the aside under the bar */
+@media (max-width: 560px) {
+  .lofi-transport {
+    flex-wrap: wrap;
+    row-gap: 0;
+  }
+  .lofi-transport > .lofi-position {
+    order: 3;
+    flex-basis: 100%;
+  }
+  .lofi-transport-aside {
+    order: 4;
+    max-width: none;
+    flex-basis: 100%;
+  }
+}
+
+/* ---- transport (2.0) */
+/* its numerals are a screen's: the pixel face, in ink, the length fainter */
+.lofi-transport-pos {
+  font: 400 var(--t-title, 16px) / 1 var(--pixel, var(--mono));
+}
+.lofi-transport-pos b {
+  font-weight: 400;
+}
+.lofi-transport-pos .of {
+  color: var(--soft);
+}
+
 /* ================================================================ the surfaces
    Bifrost Pocket's keys, piano roll, timeline, pads and step lanes, tuner and scope,
    extracted as they were drawn (its 0.8.0). Buttons inside them are drawn
    here, whatever the app's own buttons look like. */
 
+/* ------------------------------------------------- keys · pads · step lanes
+   Bifrost Pocket's keyboard, pads and step lanes, found by their data-slot. Their
+   keys are drawn here whole (no app's button rule is assumed): square, a
+   hairline of --edge, a wash under a pointer, ink when pressed. Tokens only;
+   a thing's own colour is its --tone (a pad's hue, a lane's band). */
+
+:is([data-slot="keys"], [data-slot="pads"], [data-slot="step-lane"]) button {
+  appearance: none;
+  margin: 0;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: var(--edge-w) solid var(--edge);
+  border-radius: 0;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: background var(--dur-fast) var(--ease);
+}
+@media (hover: hover) and (pointer: fine) {
+  :is([data-slot="pads"], [data-slot="step-lane"]) button:hover,
+  [data-slot="keys"] [data-slot="keys-white"]:not([data-held]):hover {
+    background: var(--hover);
+  }
+}
+:is([data-slot="pads"], [data-slot="step-lane"]) button:active {
+  background: var(--pressed);
+}
+:is([data-slot="keys"], [data-slot="pads"], [data-slot="step-lane"]) button:disabled {
+  color: var(--faint);
+  border-color: var(--line);
+  cursor: default;
+}
+/* the ring of ink only for the keyboard, over its neighbours */
+:is([data-slot="keys"], [data-slot="pads"], [data-slot="step-lane"]) button:focus {
+  outline: none;
+}
+:is([data-slot="keys"], [data-slot="pads"], [data-slot="step-lane"]) button:focus-visible {
+  outline: 2px solid var(--focus, var(--ink));
+  outline-offset: 2px;
+  z-index: 3;
+}
+
 /* ---------------------------------------------------------------- keys */
-.lofi-keys {
+/* every key outlined in --edge, white keys on the ground, black keys on the
+   screen's ground (outlined, never solid), 0.64 of a white key wide and 58 %
+   of its height; a pressed key turns ink */
+[data-slot="keys"] {
   position: relative;
   display: flex;
   height: 100%;
   min-height: 96px;
   touch-action: none;
   user-select: none;
+  -webkit-user-select: none;
 }
-.lofi-keys > button {
-  font: inherit;
-  color: inherit;
-  border: 1px solid var(--edge);
-  border-radius: 0;
-  cursor: pointer;
-  touch-action: none;
-}
-.lofi-keys [data-slot="keys-white"] {
+[data-slot="keys"] [data-slot="keys-white"] {
+  position: relative;
   flex: 1 1 0;
   min-width: 0;
-  height: 100%;
+  /* the keyboard's whole height, even when that height is only its min-height
+     (a percentage of it would not resolve, and the white keys would shrink to
+     their names under the black ones) */
+  align-self: stretch;
   padding: 0 0 6px;
   margin-right: -1px;
   background: var(--ground);
@@ -315,307 +1528,74 @@
   justify-content: flex-end;
   align-items: center;
   gap: 2px;
-  transition: background var(--dur-base) var(--ease), color var(--dur-base) var(--ease);
+  transition:
+    background var(--dur-base) var(--ease),
+    color var(--dur-base) var(--ease);
+  touch-action: none;
 }
-.lofi-keys [data-slot="keys-black"] {
+/* a white key with the keyboard's focus keeps under the black keys: its ring inside it */
+[data-slot="keys"] [data-slot="keys-white"]:focus-visible {
+  z-index: 0;
+  outline-offset: -3px;
+}
+[data-slot="keys"] [data-slot="keys-black"] {
   position: absolute;
   top: 0;
   height: 58%;
   padding: 0 0 4px;
   background: var(--screen);
+  border-color: var(--edge);
   display: flex;
   align-items: flex-end;
   justify-content: center;
   z-index: 1;
   transition: background var(--dur-base) var(--ease);
+  touch-action: none;
 }
-.lofi-keys > button[data-lit] {
+[data-slot="keys"] [data-slot="keys-white"][data-held],
+[data-slot="keys"] [data-slot="keys-black"][data-held] {
   background: var(--ink);
   color: var(--ground);
   transition: none;
 }
-.lofi-keys .mark,
-.lofi-keys .n {
-  font: var(--tick);
+[data-slot="keys-mark"],
+[data-slot="keys-name"] {
+  font: 400 var(--t-legend) / 12px var(--mono);
   height: 12px;
+  pointer-events: none;
 }
-.lofi-keys .n {
+[data-slot="keys-name"] {
   color: var(--soft);
 }
-.lofi-keys [data-lit] .n {
+[data-slot="keys-white"][data-held] [data-slot="keys-name"] {
   color: var(--ground);
 }
-
-/* ---------------------------------------------------------------- piano roll */
-.lofi-roll {
-  display: flex;
-  flex-direction: column;
-  height: 100%;
-  min-height: 0;
-}
-.lofi-roll-scroll {
-  flex: 1;
-  min-height: 0;
-  overflow: auto;
-  overscroll-behavior: contain;
-}
-.lofi-roll-sheet {
-  display: flex;
-  min-width: 100%;
-}
-.lofi-roll-names {
-  position: sticky;
-  left: 0;
-  z-index: 3;
-  width: var(--names);
-  flex: none;
-  background: var(--ground);
-  border-right: 1px solid var(--line);
-}
-.lofi-roll-names > span {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  padding-right: 4px;
-  font: var(--tick);
-  color: var(--faint);
-}
-.lofi-roll-names > span[data-root] {
-  color: var(--ink);
-}
-.lofi-roll-names > span[data-out] {
-  opacity: 0.6;
-}
-.lofi-roll-grid {
-  position: relative;
-  flex: 1;
-  touch-action: pan-x pan-y;
-  cursor: crosshair;
-  /* a hairline under every row, a line on every beat, a stronger one on every bar */
-  background-image:
-    linear-gradient(to bottom, transparent calc(100% - 1px), var(--line) calc(100% - 1px)),
-    linear-gradient(to right, var(--line) 1px, transparent 1px),
-    linear-gradient(to right, var(--edge) 1px, transparent 1px);
-}
-/* a row outside the key, shaded */
-.lofi-roll-grid > .out {
-  position: absolute;
-  left: 0;
-  right: 0;
-  background: var(--hover);
-  pointer-events: none;
-}
-.lofi-roll-grid > .ghost {
-  position: absolute;
-  border: 1px solid var(--edge);
-  opacity: 0.5;
-  pointer-events: none;
-}
-.lofi-roll [data-slot="roll-note"] {
-  position: absolute;
-  z-index: 1;
-  /* how hard a note is played: how much of its colour shows */
-  background: color-mix(in oklab, var(--tone, var(--ink)) calc(var(--strength, 1) * 100%), var(--ground));
-  cursor: grab;
-  touch-action: none;
-  /* the right edge stretches */
-  border-right: 3px solid color-mix(in oklab, var(--tone, var(--ink)) 60%, var(--ground));
-}
-.lofi-roll [data-slot="roll-note"][data-picked] {
-  outline: 1px solid var(--ink);
-}
-.lofi-roll-grid > .head {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: 0;
-  width: 1px;
-  z-index: 2;
-  background: var(--ink);
-  pointer-events: none;
-}
-.lofi-roll-lane {
-  position: relative;
-  flex: none;
+/* a name longer than a key is wide (a kit's sound) is written up the key */
+[data-slot="keys-name"][data-long] {
+  height: auto;
+  max-height: 70%;
   overflow: hidden;
-  border-top: 1px solid var(--line);
-  margin-left: var(--names);
-}
-.lofi-roll-lane-bars {
-  position: relative;
-  height: 100%;
-}
-.lofi-roll [data-slot="roll-velocity"] {
-  position: absolute;
-  bottom: 0;
-  width: 3px;
-  background: var(--tone, var(--ink));
-  cursor: ns-resize;
-  touch-action: none;
-}
-/* a finger gets a wider grip on a bar */
-.lofi-roll [data-slot="roll-velocity"]::before {
-  content: "";
-  position: absolute;
-  inset: 0 -6px;
-}
-.lofi-roll [data-slot="roll-velocity"][data-picked] {
-  outline: 1px solid var(--ink);
-}
-@media (pointer: coarse) {
-  .lofi-roll [data-slot="roll-note"] {
-    border-right-width: 6px;
-  }
-  .lofi-roll-names > span {
-    font: var(--ui);
-  }
-}
-
-/* ---------------------------------------------------------------- timeline */
-.lofi-timeline {
-  display: grid;
-  grid-template-columns: 96px minmax(0, 1fr);
-  min-height: 0;
-  overflow-y: auto;
-  border: 1px solid var(--line);
-}
-.lofi-timeline-heads .corner {
-  display: flex;
-  align-items: center;
-  padding: 0 6px;
-  border-bottom: 1px solid var(--line);
-  font: var(--legend);
-}
-.lofi-timeline-heads .head {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  gap: 2px;
-  padding: 0 6px;
-  border-bottom: 1px solid var(--line);
-  border-left: 3px solid var(--tone, var(--ink));
-  min-width: 0;
-}
-.lofi-timeline-heads .head[data-picked] {
-  background: var(--hover);
-}
-.lofi-timeline-scroll {
-  overflow-x: auto;
-  overflow-y: hidden;
-  border-left: 1px solid var(--line);
-  overscroll-behavior-x: contain;
-}
-.lofi-timeline-canvas {
-  position: relative;
-}
-.lofi-timeline .ruler {
-  position: absolute;
-  inset: 0 0 auto 0;
-  border-bottom: 1px solid var(--line);
-  cursor: pointer;
-}
-.lofi-timeline .ruler .mark {
-  position: absolute;
-  bottom: 4px;
-  padding-left: 3px;
-  border-left: 1px solid var(--edge);
-  font: var(--legend);
-  color: var(--soft);
-}
-/* a section named where it starts */
-.lofi-timeline .ruler .mark[data-section] {
-  border-left-color: var(--ink);
-  color: var(--ink);
-  font-weight: 600;
-}
-/* where playing starts */
-.lofi-timeline .ruler .start {
-  position: absolute;
-  bottom: 0;
-  width: 7px;
-  height: 7px;
-  margin-left: -3px;
-  background: var(--ink);
-  clip-path: polygon(0 0, 100% 0, 50% 100%);
-}
-.lofi-timeline [data-slot="timeline-lane"] {
-  position: absolute;
-  left: 0;
-  right: 0;
-  border-bottom: 1px solid var(--line);
-  /* a hairline on every bar, a stronger one every four */
-  background-image: linear-gradient(to right, var(--line) 1px, transparent 1px), linear-gradient(to right, var(--edge) 1px, transparent 1px);
-  cursor: copy;
-}
-.lofi-timeline [data-slot="timeline-lane"][data-picked] {
-  background-color: var(--hover);
-}
-.lofi-timeline [data-slot="timeline-clip"] {
-  position: absolute;
-  background: color-mix(in oklab, var(--tone, var(--ink)) 82%, var(--ground));
-  color: var(--ground);
-  border: 1px solid var(--ground);
-  overflow: hidden;
-  cursor: grab;
-  touch-action: none;
-  user-select: none;
-}
-.lofi-timeline [data-slot="timeline-clip"][data-picked] {
-  outline: 1px solid var(--ink);
-  z-index: 1;
-}
-.lofi-timeline [data-slot="timeline-clip"][data-ghost] {
-  opacity: 0.6;
-}
-.lofi-timeline [data-slot="timeline-clip"] .handle {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  right: 0;
-  width: 9px;
-  cursor: ew-resize;
-  border-right: 3px solid color-mix(in oklab, var(--ground) 45%, transparent);
-  touch-action: none;
-}
-.lofi-timeline .fades {
-  position: absolute;
-  left: 0;
-  top: 0;
-  pointer-events: none;
-}
-.lofi-timeline .fades polygon {
-  fill: var(--ground);
-  opacity: 0.55;
-}
-/* the playhead, through every lane */
-.lofi-timeline .play {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: 0;
-  width: 1px;
-  background: var(--ink);
-  pointer-events: none;
-  z-index: 2;
+  writing-mode: vertical-rl;
+  rotate: 180deg;
 }
 
 /* ---------------------------------------------------------------- pads */
-.lofi-pads {
+/* a grid of pads, pad 1 at the bottom left; a pad lights as hard as it is
+   struck: in ink, or in its own colour's wash with its edge in --tone */
+[data-slot="pads"] {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  grid-template-rows: repeat(4, 1fr);
+  height: 100%;
+  grid-template-columns: repeat(var(--lofi-pad-columns, 4), minmax(0, 1fr));
+  grid-template-rows: repeat(var(--lofi-pad-rows, 4), minmax(40px, 1fr));
   gap: 4px;
   touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
 }
-.lofi-pads [data-slot="pad"] {
-  font: inherit;
-  color: inherit;
-  background: none;
-  border: 1px solid var(--edge);
-  border-radius: 0;
-  cursor: pointer;
+[data-slot="pads"] [data-slot="pad"] {
   height: auto;
-  min-height: 0;
+  min-width: 0;
+  min-height: 40px;
   padding: 8px;
   display: flex;
   flex-direction: column;
@@ -624,92 +1604,153 @@
   text-align: left;
   overflow: hidden;
   /* a hit lights at once and lets go over a moment */
-  transition: background var(--dur-base) var(--ease), color var(--dur-base) var(--ease);
+  transition:
+    background var(--dur-base) var(--ease),
+    color var(--dur-base) var(--ease),
+    border-color var(--dur-base) var(--ease);
   touch-action: none;
-  user-select: none;
 }
-.lofi-pads [data-slot="pad"] .n {
-  font: var(--tick);
+[data-slot="pad-number"] {
+  font: 400 var(--t-legend) / 12px var(--mono);
   color: var(--soft);
+  white-space: nowrap;
 }
-.lofi-pads [data-slot="pad"] .name {
-  font: var(--ui-strong);
+[data-slot="pad-name"] {
+  font: 600 var(--t) / 18px var(--mono);
   white-space: normal;
   overflow: hidden;
   max-height: 36px;
 }
-.lofi-pads [data-slot="pad"][data-root] .name::after {
+[data-slot="pad"][data-root] [data-slot="pad-name"]::after {
   content: " ·";
 }
-.lofi-pads [data-slot="pad"][data-picked] {
+[data-slot="pads"] [data-slot="pad"][data-selected] {
   border-color: var(--ink);
 }
-/* lit as hard as it was struck */
-.lofi-pads [data-slot="pad"][data-lit] {
-  background: color-mix(in oklab, var(--ink) calc(var(--strike, 1) * 100%), var(--ground));
-  color: var(--ground);
+/* lit, in ink: as strong as the strike */
+[data-slot="pads"] [data-slot="pad"][data-lit] {
+  background: color-mix(in oklab, var(--ink) calc(var(--lit) * 100%), transparent);
   border-color: var(--ink);
+}
+[data-slot="pads"] [data-slot="pad"][data-lit="strong"],
+[data-slot="pads"] [data-slot="pad"][data-lit="strong"] [data-slot="pad-number"] {
+  color: var(--ground);
+}
+/* lit, in its own colour: its wash as strong as the strike, its edge in --tone; the words stay ink */
+[data-slot="pads"] [data-slot="pad"][style*="--hue"][data-lit] {
+  background: color-mix(in oklab, var(--tone-fill) calc(var(--lit) * 100%), transparent);
+  border-color: var(--tone);
+}
+[data-slot="pads"] [data-slot="pad"][style*="--hue"][data-lit="strong"] {
+  color: var(--ink);
+}
+[data-slot="pads"] [data-slot="pad"][style*="--hue"][data-lit="strong"] [data-slot="pad-number"] {
+  color: var(--soft);
+}
+[data-slot="pads"] [data-slot="pad"][data-held] {
   transition: none;
 }
-.lofi-pads [data-slot="pad"][data-lit] .n {
-  color: var(--ground);
-}
 
-/* ---------------------------------------------------------------- step lanes */
-.lofi-steps {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-}
-.lofi-steps .lane {
+/* ----------------------------------------------------------- step lanes */
+/* a lane's name, then its steps: keys of 32 (40 under a finger), a breath
+   and an --edge before each beat; a lit step filled in --tone as high as its
+   level, a maybe as a dotted outline, repeats as a broken bar; the step
+   being played has a line of ink at its foot */
+[data-slot="step-lane"] {
   display: grid;
-  grid-template-columns: 64px repeat(var(--steps, 16), minmax(0, 1fr));
+  grid-template-columns: 64px repeat(var(--lofi-steps, 16), minmax(0, 1fr));
   gap: 2px;
   align-items: stretch;
+  user-select: none;
+  -webkit-user-select: none;
 }
-.lofi-steps button {
-  font: inherit;
-  color: inherit;
-  background: none;
-  border: 1px solid var(--line);
-  border-radius: 0;
-  cursor: pointer;
-  height: 32px;
+[data-slot="step-lane"] [data-slot="step-lane-label"] {
+  display: flex;
+  align-items: center;
   min-width: 0;
-}
-.lofi-steps .who {
+  height: var(--h);
   padding: 0 6px;
-  border-color: transparent;
+  border: 1px solid transparent;
   color: var(--soft);
   text-align: left;
+  white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  white-space: nowrap;
+}
+[data-slot="step-lane"] button[data-slot="step-lane-label"] {
+  border-color: transparent;
   touch-action: none;
 }
-.lofi-steps .who[aria-pressed="true"] {
+[data-slot="step-lane"] [data-slot="step-lane-label"][data-active] {
   background: none;
   color: var(--ink);
   border-color: var(--line);
 }
-.lofi-steps [data-slot="step"] {
+[data-slot="step-lane"] [data-slot="step"] {
   position: relative;
-  padding: 0;
+  height: var(--h);
+  min-width: 0;
 }
-.lofi-steps [data-slot="step"][aria-pressed="true"] {
-  background: var(--on, var(--ink));
-  border-color: var(--on, var(--ink));
+[data-slot="step-lane"] [data-slot="step"] {
+  border-color: var(--line);
 }
 /* the beats are told apart by their first step, and by a breath before it */
-.lofi-steps [data-slot="step"][data-beat] {
+[data-slot="step-lane"] [data-slot="step"][data-beat] {
   border-color: var(--edge);
   margin-left: 3px;
 }
-.lofi-steps .lane > [data-slot="step"]:nth-child(2) {
+[data-slot="step-lane"] > [data-slot="step"]:nth-child(2) {
   margin-left: 0;
 }
+[data-slot="step-lane"] [data-slot="step"][data-on] {
+  border-color: var(--tone, var(--on));
+}
+[data-slot="step-fill"] {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: calc(var(--level, 1) * 100%);
+  background: var(--tone, var(--on));
+  pointer-events: none;
+  /* a step is set hundreds of times a session, its level by a drag: it is
+     where the hand put it at once, never eased there (1.4) */
+}
+[data-slot="step"]:not([data-on]) [data-slot="step-fill"] {
+  display: none;
+}
+/* it may not play: an outline of dots, as high as its level */
+[data-slot="step"][data-maybe] [data-slot="step-fill"] {
+  background: none;
+  border: 1px dotted var(--tone, var(--on));
+}
+/* it plays again within its step: a broken bar, one piece a repeat */
+[data-slot="step"][data-repeat] [data-slot="step-fill"] {
+  background: repeating-linear-gradient(
+    to right,
+    var(--tone, var(--on)) 0 calc(100% / var(--repeat) - 2px),
+    transparent calc(100% / var(--repeat) - 2px) calc(100% / var(--repeat))
+  );
+}
+[data-slot="step"][data-repeat][data-maybe] [data-slot="step-fill"] {
+  background: none;
+}
+/* the step being played: a line at its foot, ink (the ground's colour on a full step) */
+[data-slot="step"][data-playing]::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2px;
+  background: var(--ink);
+  z-index: 1;
+}
+[data-slot="step"][data-playing][data-on]:not([data-maybe])::after {
+  background: var(--ground);
+}
 /* the step whose detail is on screen */
-.lofi-steps [data-slot="step"][data-picked]::after {
+[data-slot="step"][data-picked]::before {
   content: "";
   position: absolute;
   right: 2px;
@@ -718,109 +1759,1004 @@
   height: 4px;
   background: var(--ground);
   outline: 1px solid var(--ink);
-}
-/* the step being played: a line at its foot */
-.lofi-steps [data-slot="step"][data-head] {
-  box-shadow: inset 0 -2px 0 var(--ink);
-}
-.lofi-steps [data-slot="step"][data-head][aria-pressed="true"] {
-  box-shadow: inset 0 -2px 0 var(--ground);
+  z-index: 1;
 }
 @media (pointer: coarse) {
-  .lofi-steps button {
+  [data-slot="step-lane"] [data-slot="step-lane-label"],
+  [data-slot="step-lane"] [data-slot="step"] {
     height: var(--h-big);
+  }
+  [data-slot="pads"] {
+    grid-template-rows: repeat(var(--lofi-pad-rows, 4), minmax(44px, 1fr));
   }
 }
 @media (max-width: 420px) {
-  .lofi-steps .lane {
-    grid-template-columns: 52px repeat(var(--steps, 16), minmax(0, 1fr));
+  [data-slot="step-lane"] {
+    grid-template-columns: 52px repeat(var(--lofi-steps, 16), minmax(0, 1fr));
     gap: 1px;
   }
-  .lofi-steps .who {
+  [data-slot="step-lane"] [data-slot="step-lane-label"] {
     padding: 0 2px;
   }
 }
 
+/* ── piano roll, timeline ── */
+/* The piano roll and the timeline: Bifrost Pocket's, as they are. Hairlines and
+   ink, square, the track's own colour (--tone) only on its notes, clips and
+   edge. Every colour a token; selected by data-slot. (To be merged into
+   lofisounds.css.) */
+
+/* ---------------------------------------------------------------- piano roll */
+[data-slot="piano-roll"] {
+  height: 100%;
+  overflow: auto;
+  overscroll-behavior: contain;
+  background: var(--ground);
+  /* its layers (ruler, velocity, playhead) stay inside it: what the app lays over it stays over it */
+  isolation: isolate;
+}
+[data-slot="piano-roll-sheet"] {
+  display: flex;
+  min-width: 100%;
+}
+/* the names stay put while the notes scroll under them */
+[data-slot="piano-roll-names"] {
+  position: sticky;
+  left: 0;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  width: var(--lofi-names);
+  flex: none;
+  background: var(--ground);
+  border-right: 1px solid var(--line);
+}
+[data-slot="piano-roll-name"] {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex: none;
+  height: var(--lofi-row);
+  padding-right: 4px;
+  font: var(--legend);
+  font-weight: 400;
+  color: var(--faint);
+  white-space: nowrap;
+}
+[data-slot="piano-roll-name"][data-root] {
+  color: var(--ink);
+}
+[data-slot="piano-roll-name"][data-c] {
+  color: var(--ink);
+  font-weight: 700;
+}
+[data-slot="piano-roll-grid"] {
+  position: relative;
+  flex: none;
+  /* a finger scrolls the sheet; a note is held by its own touch-action */
+  touch-action: pan-x pan-y;
+  cursor: crosshair;
+  outline: none;
+}
+[data-slot="piano-roll-grid"]:focus-visible {
+  outline: 2px solid var(--focus, var(--ink));
+  outline-offset: -2px;
+}
+[data-slot="piano-roll"][data-disabled] [data-slot="piano-roll-grid"] {
+  cursor: default;
+}
+[data-slot="piano-roll-lines"] {
+  position: absolute;
+  inset: 0;
+  display: block;
+  pointer-events: none;
+}
+/* rows outside the key: shaded, as the showcase draws them */
+[data-slot="piano-roll-lines"] .shade {
+  fill: var(--faint);
+  fill-opacity: 0.12;
+}
+/* a hairline under every row, a line on every beat, a stronger one on every bar */
+[data-slot="piano-roll-lines"] :is(.row, .beat) {
+  stroke: var(--line);
+  stroke-width: 1;
+}
+[data-slot="piano-roll-lines"] .step {
+  stroke: var(--line);
+  stroke-width: 1;
+  stroke-opacity: 0.5;
+}
+[data-slot="piano-roll-lines"] .bar {
+  stroke: var(--edge);
+  stroke-width: 1;
+}
+/* other tracks' notes: faint, behind */
+[data-slot="piano-roll-ghost"] {
+  fill: var(--faint);
+  fill-opacity: 0.3;
+}
+/* a note: the track's colour as strong as its velocity, its stretching end darker */
+[data-slot="piano-roll-note"] {
+  position: absolute;
+  z-index: 1;
+  box-sizing: border-box;
+  background: color-mix(in oklab, var(--tone, var(--ink)) var(--lofi-velocity, 100%), transparent);
+  border-right: 3px solid color-mix(in oklab, var(--tone, var(--ink)) 55%, var(--ink));
+  cursor: grab;
+  touch-action: none;
+  outline: none;
+}
+[data-slot="piano-roll-note"][data-dragging] {
+  cursor: grabbing;
+  z-index: 2;
+}
+[data-slot="piano-roll-note"][data-mode="stretch"] {
+  cursor: ew-resize;
+}
+[data-slot="piano-roll-note"][data-selected] {
+  outline: 1px solid var(--ink);
+}
+[data-slot="piano-roll-note"]:focus-visible {
+  outline: 2px solid var(--focus, var(--ink));
+  outline-offset: 1px;
+}
+@media (pointer: coarse) {
+  [data-slot="piano-roll-note"] {
+    border-right-width: 6px;
+  }
+  [data-slot="piano-roll-name"] {
+    font-size: var(--t);
+  }
+}
+
+/* the playhead: a line through the whole drawing, never in the way (vermilion
+   in 2.0, below) */
+:is([data-slot="piano-roll-grid"], [data-slot="timeline-canvas"]) > [data-slot="playhead"] {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 4;
+  width: 1px;
+  background: var(--ink);
+  pointer-events: none;
+}
+
+/* ---------------------------------------------------------------- piano roll (2.0) */
+/* The roll as its board prints it: the side a piano (black keys solid ink,
+   each natural named), an exact 1 px grid (a hairline a beat, a line of ink a
+   bar, the rows outside the key shaded), notes as straight rectangles of the
+   track's ink outlined in 1 px, the picked one and the one that sounds solid
+   ink; a ruler of bars over it, a lane of velocities under it, a dashed
+   marquee. No shadow, nothing round. */
+/* the roll lies on whatever it is set on (the paper, a plate); what stays put
+   while it scrolls is covered with the ground and its grain */
+[data-slot="piano-roll"] {
+  background: none;
+}
+[data-slot="piano-roll-names"] {
+  background: var(--ground) var(--paper, none);
+  border-right: var(--edge-w) solid var(--edge);
+}
+[data-slot="piano-roll-name"] {
+  box-sizing: border-box;
+  justify-content: flex-start;
+  padding: 0 0 0 5px;
+  border-bottom: var(--hair-w) solid var(--line);
+  font: 600 var(--t-legend) / 1 var(--mono);
+  text-transform: uppercase;
+  color: var(--ink);
+}
+[data-slot="piano-roll-name"][data-c] {
+  font-weight: 600;
+}
+/* where two white keys meet with no black one between: under each C and F */
+[data-slot="piano-roll-name"][data-step] {
+  border-bottom-color: var(--edge);
+}
+[data-slot="piano-roll-name"][data-black] {
+  width: 62%;
+  background: var(--ink);
+  color: var(--ground);
+}
+[data-slot="piano-roll-lines"] .shade {
+  fill: var(--ink);
+  fill-opacity: 0.055;
+}
+[data-slot="piano-roll-lines"] .row[data-c] {
+  stroke: var(--ink);
+  stroke-opacity: 0.5;
+}
+[data-slot="piano-roll-lines"] .step {
+  stroke: var(--ink);
+  stroke-opacity: 0.09;
+}
+[data-slot="piano-roll-note"] {
+  border: var(--hair-w) solid var(--ink);
+}
+[data-slot="piano-roll-note"]:is([data-selected], [data-sounding]) {
+  background: var(--ink);
+  outline: none;
+}
+[data-slot="piano-roll-note"]:focus-visible {
+  outline: 2px solid var(--focus, var(--ink));
+  outline-offset: 2px;
+}
+/* the playhead's mark, at the top of its line */
+[data-slot="piano-roll-grid"] > [data-slot="playhead"]::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: -4.5px;
+  border: 5px solid transparent;
+  border-top: 7px solid var(--stop);
+}
+/* a marquee: a place, so dashed, with a wash */
+[data-slot="piano-roll-marquee"] {
+  position: absolute;
+  z-index: 3;
+  box-sizing: border-box;
+  border: var(--hair-w) dashed var(--ink);
+  background: var(--hover);
+  pointer-events: none;
+}
+/* the ruler: the bars, numbered, staying put over the notes */
+[data-slot="piano-roll-ruler"] {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  box-sizing: content-box;
+  display: flex;
+  min-width: 100%;
+  background: var(--ground) var(--paper, none);
+  border-bottom: var(--hair-w) solid var(--edge);
+}
+[data-slot="piano-roll-corner"],
+[data-slot="piano-roll-velocity-label"] {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  box-sizing: border-box;
+  flex: none;
+  width: var(--lofi-names);
+  background: var(--ground) var(--paper, none);
+  border-right: var(--edge-w) solid var(--edge);
+}
+[data-slot="piano-roll-bars"] {
+  position: relative;
+  flex: none;
+}
+[data-slot="piano-roll-bar"] {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  padding: 4px 5px;
+  border-left: var(--hair-w) solid var(--edge);
+  font: 600 var(--t-legend) / 1.2 var(--mono);
+  letter-spacing: 0.1em;
+  color: var(--ink);
+}
+[data-slot="piano-roll-bar"]:first-child {
+  border-left: 0;
+}
+/* the velocities: a stem a note, its head square, drawn with a finger */
+[data-slot="piano-roll-velocity"] {
+  position: sticky;
+  bottom: 0;
+  z-index: 5;
+  box-sizing: content-box;
+  display: flex;
+  min-width: 100%;
+  background: var(--ground) var(--paper, none);
+  border-top: var(--hair-w) solid var(--edge);
+}
+[data-slot="piano-roll-velocity-label"] {
+  display: grid;
+  place-items: center;
+  font: 600 var(--t-legend) / 1.2 var(--mono);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ink);
+}
+[data-slot="piano-roll-velocity-lane"] {
+  position: relative;
+  flex: none;
+  background-image: linear-gradient(var(--line) 1px, transparent 1px);
+  background-size: 100% 14px;
+}
+[data-slot="piano-roll-stem"] {
+  position: absolute;
+  bottom: 0;
+  box-sizing: border-box;
+  width: 6px;
+  min-height: 6px;
+  border-left: var(--hair-w) solid var(--ink);
+  cursor: ns-resize;
+  touch-action: none;
+  outline: none;
+}
+[data-slot="piano-roll-stem"]::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: -1px;
+  width: 6px;
+  height: 6px;
+  background: var(--ink);
+}
+/* a finger's target round the head */
+[data-slot="piano-roll-stem"]::after {
+  content: "";
+  position: absolute;
+  inset: -8px -5px 0 -6px;
+}
+[data-slot="piano-roll-stem"]:focus-visible {
+  outline: 2px solid var(--focus, var(--ink));
+  outline-offset: 2px;
+}
+[data-slot="piano-roll"][data-disabled] [data-slot="piano-roll-stem"] {
+  cursor: default;
+}
+@media (pointer: coarse) {
+  [data-slot="piano-roll-stem"]::after {
+    inset: -16px -17px 0 -18px;
+  }
+}
+
+/* ---------------------------------------------------------------- timeline */
+[data-slot="timeline"] {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr);
+  align-items: start;
+  min-height: 0;
+  max-height: 100%;
+  overflow-y: auto;
+  border: 1px solid var(--line);
+  background: var(--ground);
+  font: var(--legend);
+  font-weight: 400;
+}
+[data-slot="timeline-corner"] {
+  box-sizing: border-box;
+  display: flex;
+  align-items: flex-end;
+  padding: 0 6px 5px;
+  border-bottom: 1px solid var(--line);
+  color: var(--soft);
+  font-variant-numeric: tabular-nums;
+}
+/* a track's head: its colour as a 3 px edge */
+[data-slot="timeline-head"] {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  padding: 0 6px;
+  border-bottom: 1px solid var(--line);
+  border-left: 3px solid var(--tone, var(--edge));
+}
+[data-slot="timeline-head"][data-active] {
+  background: var(--hover);
+}
+[data-slot="timeline-track-name"] {
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--t);
+  text-align: left;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+button[data-slot="timeline-track-name"] {
+  flex: 1;
+  cursor: pointer;
+}
+button[data-slot="timeline-track-name"]:focus-visible {
+  outline: 2px solid var(--focus, var(--ink));
+  outline-offset: -2px;
+}
+[data-slot="timeline-scroll"] {
+  overflow-x: auto;
+  overflow-y: hidden;
+  border-left: 1px solid var(--line);
+  overscroll-behavior-x: contain;
+}
+[data-slot="timeline-canvas"] {
+  position: relative;
+}
+/* the ruler: a short mark each bar (drawn as a pattern), every fourth long and numbered */
+[data-slot="timeline-ruler"] {
+  position: absolute;
+  inset: 0 0 auto 0;
+  box-sizing: border-box;
+  border-bottom: 1px solid var(--line);
+  background-image: linear-gradient(to right, var(--edge) 1px, transparent 1px);
+  background-size: var(--lofi-bar) 4px;
+  background-position: 0 100%;
+  background-repeat: repeat-x;
+  cursor: pointer;
+  outline: none;
+  touch-action: manipulation;
+}
+[data-slot="timeline-ruler"]:focus-visible {
+  outline: 2px solid var(--focus, var(--ink));
+  outline-offset: -2px;
+}
+[data-slot="timeline-tick"] {
+  position: absolute;
+  bottom: 0;
+  height: 14px;
+  padding-left: 3px;
+  border-left: var(--edge-w) solid var(--edge);
+  color: var(--soft);
+  line-height: 10px;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+/* sections: named over the bars they last, each from an edge */
+[data-slot="timeline-section"] {
+  position: absolute;
+  top: 0;
+  box-sizing: border-box;
+  height: 14px;
+  padding: 2px 3px 0;
+  border-left: 1px solid var(--ink);
+  background: var(--hover);
+  color: var(--ink);
+  line-height: 10px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  pointer-events: none;
+}
+/* where playback starts */
+[data-slot="timeline-start"] {
+  position: absolute;
+  bottom: 0;
+  width: 7px;
+  height: 7px;
+  margin-left: -3px;
+  background: var(--ink);
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+  pointer-events: none;
+}
+/* a lane: a hairline each bar, a stronger one every four */
+[data-slot="timeline-lane"] {
+  position: absolute;
+  left: 0;
+  right: 0;
+  box-sizing: border-box;
+  border-bottom: 1px solid var(--line);
+  background-image: linear-gradient(to right, var(--line) 1px, transparent 1px), linear-gradient(to right, var(--edge) 1px, transparent 1px);
+  background-size: var(--lofi-bar) 100%, calc(var(--lofi-bar) * 4) 100%;
+}
+[data-slot="timeline-lane"][data-placing] {
+  cursor: copy;
+}
+[data-slot="timeline-lane"][data-active] {
+  background-color: var(--hover);
+}
+/* a clip: the track's colour, its notes small in the ground's */
+[data-slot="timeline-clip"] {
+  position: absolute;
+  box-sizing: border-box;
+  background: color-mix(in oklab, var(--tone, var(--ink)) 82%, var(--ground));
+  color: var(--ground);
+  border: 1px solid var(--ground);
+  overflow: hidden;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  outline: none;
+}
+[data-slot="timeline-clip"][data-dragging] {
+  cursor: grabbing;
+  z-index: 2;
+}
+[data-slot="timeline-clip"][data-selected] {
+  outline: 1px solid var(--ink);
+  z-index: 1;
+}
+[data-slot="timeline-clip"]:focus-visible {
+  outline: 2px solid var(--focus, var(--ink));
+  outline-offset: 1px;
+  z-index: 1;
+}
+/* a copy on its way, and the clip it leaves behind */
+[data-slot="timeline-clip"][data-copy] {
+  opacity: 0.6;
+}
+[data-slot="timeline-clip"][data-origin] {
+  pointer-events: none;
+}
+[data-slot="timeline-clip-notes"] {
+  position: absolute;
+  inset: 3px 2px;
+  width: calc(100% - 4px);
+  height: calc(100% - 6px);
+  fill: currentColor;
+  pointer-events: none;
+}
+[data-slot="timeline-clip-label"] {
+  position: absolute;
+  left: 3px;
+  top: 2px;
+  line-height: 10px;
+  pointer-events: none;
+}
+/* the right edge changes the length */
+[data-slot="timeline-clip-handle"] {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  right: 0;
+  width: 9px;
+  box-sizing: border-box;
+  border-right: 3px solid color-mix(in oklab, var(--ground) 45%, transparent);
+  cursor: ew-resize;
+  touch-action: none;
+}
+@media (pointer: coarse) {
+  [data-slot="timeline-clip-handle"] {
+    width: 16px;
+  }
+}
+
+/* ---------------------------------------------------------------- timeline (2.0) */
+/* board 03's timeline: one frame of ink; a ruler of bar numbers over a line
+   of ink; a hairline down each bar, through the ruler and every lane; lanes
+   parted by hairlines; clips as straight rectangles flat in their track's
+   band with an edge of ink, their name in small capitals in the corner and
+   their notes as short ticks of ink along the foot; the playhead vermilion */
+[data-slot="timeline"] {
+  background: none;
+  border: var(--hair-w) solid var(--edge);
+  font: 600 var(--t-legend) / 12px var(--mono);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+[data-slot="timeline"][data-heads="off"] {
+  grid-template-columns: minmax(0, 1fr);
+}
+[data-slot="timeline"][data-heads="off"] > [data-slot="timeline-scroll"] {
+  border-left: 0;
+}
+/* the heads: the same lines as the lanes; a track's colour is a chip beside its name */
+[data-slot="timeline-corner"] {
+  padding: 0 4px 3px;
+  border-bottom: var(--hair-w) solid var(--edge);
+  font-weight: 500;
+}
+[data-slot="timeline-head"] {
+  gap: 6px;
+  padding: 0 6px;
+  border-left: 0;
+}
+[data-slot="timeline-head"]::before {
+  content: "";
+  flex: none;
+  box-sizing: border-box;
+  width: 8px;
+  height: 8px;
+  border: var(--hair-w) solid var(--edge);
+  background: var(--tone, var(--ground));
+}
+[data-slot="timeline-track-name"] {
+  font-size: var(--t-legend);
+  letter-spacing: inherit;
+  text-transform: inherit;
+}
+[data-slot="timeline-scroll"] {
+  border-left: var(--hair-w) solid var(--edge);
+}
+/* a hairline each bar, from the top of the ruler to the foot of the last lane (none on the frame's own edge) */
+[data-slot="timeline-canvas"] {
+  background-image: linear-gradient(var(--ground), var(--ground)), linear-gradient(to right, var(--line) 1px, transparent 1px);
+  background-size: 1px 100%, var(--lofi-bar) 100%;
+  background-repeat: no-repeat, repeat;
+}
+[data-slot="timeline-ruler"] {
+  border-bottom: var(--hair-w) solid var(--edge);
+  background-image: none;
+}
+/* a bar's number, at the head of its bar */
+[data-slot="timeline-tick"] {
+  height: auto;
+  padding: 4px 4px 3px;
+  border-left: 0;
+  color: var(--ink);
+  line-height: 12px;
+}
+[data-slot="timeline-section"] {
+  padding: 1px 4px 0;
+  border-left: var(--hair-w) solid var(--edge);
+  background: none;
+  line-height: 12px;
+}
+[data-slot="timeline-lane"] {
+  background-image: none;
+}
+/* a clip is a thing: printed the same on paper and on ultramarine, its band
+   over the cream, its word and its notes in the ultramarine */
+[data-slot="timeline-clip"] {
+  border: var(--hair-w) solid var(--edge);
+  background: color-mix(in oklch, var(--tone, var(--peach)) 55%, var(--piano-key-white));
+  color: var(--ultramarine);
+}
+/* the clip that is chosen is printed in negative */
+[data-slot="timeline-clip"][data-selected] {
+  outline: 0;
+  background: var(--ink);
+  color: var(--ground);
+}
+[data-slot="timeline-clip"]:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+/* the readout beside a clip being dragged: where it is going, ink negative */
+[data-slot="timeline-readout"] {
+  position: absolute;
+  z-index: 4;
+  padding: 0 4px;
+  font: 600 10px / 14px var(--mono);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ground);
+  background: var(--ink);
+  white-space: nowrap;
+  pointer-events: none;
+}
+[data-slot="timeline-clip-label"] {
+  left: 4px;
+  top: 2px;
+  line-height: 12px;
+  white-space: nowrap;
+}
+/* its notes: ticks of ink along its foot, each as long as its note */
+[data-slot="timeline-clip-notes"] {
+  inset: auto 0 3px 0;
+  width: 100%;
+  height: 8px;
+  opacity: 0.75;
+}
+[data-slot="timeline-clip-notes"] rect {
+  y: 0;
+  height: 100%;
+}
+/* the right edge still changes the length; nothing is drawn on it */
+[data-slot="timeline-clip-handle"] {
+  border-right: 0;
+}
+/* a track that does not play: its head, lane and clips at 40 %, as anything
+   that is there but not in use */
+:is([data-slot="timeline-head"], [data-slot="timeline-clip"])[data-dim] {
+  opacity: 0.4;
+}
+/* the song's fades: a hairline wedge from the foot of the first lane to the
+   top at the end of the fade in, and back down at the fade out */
+[data-slot="timeline-fades"] {
+  position: absolute;
+  left: 0;
+  pointer-events: none;
+  overflow: visible;
+}
+[data-slot="timeline-fades"] polygon {
+  fill: none;
+  stroke: var(--edge);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+
+/* ── tuner, scope ── */
 /* ---------------------------------------------------------------- tuner */
+/* Bifrost Pocket's reading: the note at arm's length, cents and Hz under it, a ±50
+   ruler with the middle long and a 3 px needle; within ±5 the note and the
+   needle turn the go colour. */
 .lofi-tuner {
+  --lofi-tuner-note: 72px;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: var(--s2);
   padding: var(--s4) 0;
-}
-.lofi-tuner .note {
-  font: 600 var(--t-reading, 72px) / 1 var(--font-heading);
-  min-height: var(--t-reading, 72px);
-}
-.lofi-tuner[data-in-tune] .note,
-.lofi-tuner[data-in-tune] .verdict {
-  color: var(--go);
-}
-.lofi-tuner .cents,
-.lofi-tuner .verdict {
-  color: var(--soft);
-  min-height: 18px;
+  font: 400 var(--t) / 18px var(--mono);
   font-variant-numeric: tabular-nums;
 }
-.lofi-tuner .reference {
-  font: var(--legend);
-  color: var(--faint);
+.lofi-tuner [data-slot="tuner-reading"] {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--s2);
 }
-.lofi-tuner .ruler {
+.lofi-tuner [data-slot="tuner-note"] {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 2px;
+  font: 600 var(--lofi-tuner-note) / 1 var(--font-heading);
+  min-height: var(--lofi-tuner-note);
+}
+.lofi-tuner [data-slot="tuner-octave"] {
+  font: 500 var(--t-hero) / 1 var(--font-heading);
+  color: var(--soft);
+}
+.lofi-tuner [data-slot="tuner-detail"] {
+  display: flex;
+  gap: var(--s2);
+  color: var(--soft);
+  min-height: 18px;
+}
+.lofi-tuner [data-slot="tuner-hz"]:not(:empty)::before {
+  content: "·";
+  margin-right: var(--s2);
+}
+.lofi-tuner[data-in-tune] [data-slot="tuner-note"],
+.lofi-tuner[data-in-tune] [data-slot="tuner-octave"] {
+  color: var(--go);
+}
+.lofi-tuner [data-slot="tuner-ruler"] {
   position: relative;
   width: min(100%, 480px);
   height: 32px;
-  border-bottom: 1px solid var(--edge);
+  border-bottom: var(--edge-w) solid var(--edge);
 }
-.lofi-tuner .tick {
+.lofi-tuner [data-slot="tuner-tick"] {
   position: absolute;
   bottom: 0;
   width: 1px;
   height: 12px;
   background: var(--edge);
 }
-.lofi-tuner .tick[data-zero] {
+.lofi-tuner [data-slot="tuner-tick"][data-middle] {
   height: 24px;
   background: var(--ink);
 }
-.lofi-tuner .needle {
+.lofi-tuner [data-slot="tuner-needle"] {
   position: absolute;
   bottom: 0;
+  left: 50%;
   width: 3px;
   height: 32px;
-  margin-left: -1px;
+  margin-left: calc(var(--edge-w) * -1);
   background: var(--ink);
 }
-.lofi-tuner[data-in-tune] .needle {
+.lofi-tuner:not([data-heard]) [data-slot="tuner-needle"] {
+  display: none;
+}
+.lofi-tuner[data-in-tune] [data-slot="tuner-needle"] {
   background: var(--go);
+}
+.lofi-tuner [data-slot="tuner-reference"] {
+  font: var(--legend);
+  color: var(--soft);
+}
+/* the reference as a number box sits in the reading's line, not under a legend */
+.lofi-tuner div[data-slot="tuner-reference"] {
+  font: inherit;
+  color: inherit;
+}
+/* said, not shown */
+.lofi-tuner [data-slot="tuner-status"] {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ---------------------------------------------------------------- tuner (2.0) */
+/* the same reading on the print: the note in the pixel face (a screen's
+   reading), its cents and hertz a legend under it; the ruler a 1 px thread
+   of ink with its ticks, the ±5 it must fall in bounded by two hairlines; a
+   2 px needle of ink. In tune, that span is printed in peach and the note
+   goes off register in it: no signal colour */
+.lofi-tuner [data-slot="tuner-note"] {
+  font: 400 var(--lofi-tuner-note) / 1 var(--pixel, var(--mono));
+  color: var(--ink);
+}
+.lofi-tuner [data-slot="tuner-octave"] {
+  font: 400 var(--t-hero) / 1 var(--pixel, var(--mono));
+  color: var(--ink);
+}
+.lofi-tuner [data-slot="tuner-detail"],
+.lofi-tuner span[data-slot="tuner-reference"] {
+  font: 600 var(--t-legend) / 18px var(--mono);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--soft);
+}
+.lofi-tuner[data-in-tune] [data-slot="tuner-note"],
+.lofi-tuner[data-in-tune] [data-slot="tuner-octave"] {
+  color: var(--ink);
+}
+.lofi-tuner[data-in-tune] [data-slot="tuner-name"] {
+  text-shadow: var(--misprint);
+}
+.lofi-tuner [data-slot="tuner-ruler"] {
+  border-bottom: var(--hair-w) solid var(--edge);
+}
+/* where it is in tune: 45 % to 55 % of the ruler, between two hairlines */
+.lofi-tuner [data-slot="tuner-ruler"]::before {
+  content: "";
+  position: absolute;
+  inset: 8px 45% 0;
+  box-sizing: border-box;
+  border: solid var(--line);
+  border-width: 0 var(--hair-w);
+}
+.lofi-tuner[data-in-tune] [data-slot="tuner-ruler"]::before {
+  border-color: var(--edge);
+  background: var(--peach);
+}
+.lofi-tuner [data-slot="tuner-tick"] {
+  background: var(--edge);
+}
+.lofi-tuner [data-slot="tuner-needle"] {
+  width: var(--edge-w);
+  margin-left: calc(var(--edge-w) / -2);
+  background: var(--ink);
+}
+/* its head: a small square of ink, as a velocity's stem has */
+.lofi-tuner [data-slot="tuner-needle"]::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 6px;
+  height: 6px;
+  margin-left: -3px;
+  background: var(--ink);
+}
+.lofi-tuner[data-in-tune] [data-slot="tuner-needle"] {
+  background: var(--ink);
 }
 
 /* ---------------------------------------------------------------- scope */
+/* Bifrost Pocket's screen: the sand on the ground, four readings in its corners,
+   the bottom two centred on one line (34 high, 40 under a finger). */
 .lofi-scope {
   position: relative;
+  min-height: 72px;
   overflow: hidden;
   background: var(--ground);
+  font: 400 var(--t) / 18px var(--mono);
+  font-variant-numeric: tabular-nums;
 }
-.lofi-scope > canvas {
+.lofi-scope [data-slot="scope-canvas"] {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
   display: block;
+  border: 0 none;
+}
+.lofi-scope [data-slot="scope-reading"] {
+  position: absolute;
+  display: flex;
+  gap: 6px;
+  align-items: baseline;
+  pointer-events: none;
+}
+.lofi-scope [data-slot="scope-reading"][data-corner="top-left"] {
+  top: 8px;
+  left: 16px;
+}
+.lofi-scope [data-slot="scope-reading"][data-corner="top-right"] {
+  top: 8px;
+  right: 16px;
+}
+.lofi-scope [data-slot="scope-reading"]:is([data-corner="bottom-left"], [data-corner="bottom-right"]) {
+  bottom: 0;
+  height: 34px;
+  align-items: center;
+}
+.lofi-scope [data-slot="scope-reading"][data-corner="bottom-left"] {
+  left: 16px;
+}
+.lofi-scope [data-slot="scope-reading"][data-corner="bottom-right"] {
+  right: 16px;
+}
+/* a reading that is also a control (Bifrost Pocket's key and tempo): the full line
+   high, 8 px in, a wash under the pointer; the corner moves out by its padding */
+.lofi-scope [data-slot="scope-reading"]:has(button) {
+  pointer-events: auto;
+}
+.lofi-scope [data-slot="scope-reading"][data-corner="bottom-right"]:has(button) {
+  right: 8px;
+  gap: 2px;
+}
+.lofi-scope [data-slot="scope-reading"] > button {
+  height: 100%;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.lofi-scope [data-slot="scope-reading"] > button[aria-expanded="true"] {
+  background: var(--hover);
+}
+@media (hover: hover) and (pointer: fine) {
+  .lofi-scope [data-slot="scope-reading"] > button:hover {
+    background: var(--hover);
+  }
+}
+.lofi-scope [data-slot="scope-label"] {
+  font: 400 var(--t-legend) / 12px var(--mono);
+  color: var(--soft);
+}
+@media (pointer: coarse) {
+  .lofi-scope [data-slot="scope-reading"]:is([data-corner="bottom-left"], [data-corner="bottom-right"]) {
+    height: var(--h-big);
+  }
 }
 
-/* the readout beside what is being dragged: where it is going */
-.lofi-roll .readout,
-.lofi-timeline .readout {
+/* ---- scope (2.0) */
+/* the print: a hairline frame of ink on the page, a faint grid of dots, the
+   signal one 2 px line of ink over its register (drawn on the canvas, which
+   is clear); the readings in capitals in its corners, 8 px in and 6 from the
+   edge; a reading that is a control keeps its full line */
+.lofi-scope {
+  /* its height is the picture's */
+  box-sizing: content-box;
+  border: var(--hair-w) solid var(--edge);
+  background: none;
+}
+.lofi-scope::before {
+  content: "";
   position: absolute;
-  z-index: 4;
-  padding: 0 4px;
-  font: var(--tick);
-  color: var(--ground);
-  background: var(--ink);
-  white-space: nowrap;
+  inset: 0;
+  background-image: radial-gradient(var(--ink) 1px, transparent 1.35px);
+  background-size: 6px 6px;
+  opacity: 0.12;
   pointer-events: none;
+}
+.lofi-scope [data-slot="scope-canvas"] {
+  background: none;
+  color: var(--ink);
+  outline-color: var(--tone, var(--peach));
+}
+.lofi-scope [data-slot="scope-reading"] {
+  font: 600 var(--t-legend) / 1.2 var(--mono);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.lofi-scope [data-slot="scope-reading"][data-corner="top-left"] {
+  top: 6px;
+  left: 8px;
+}
+.lofi-scope [data-slot="scope-reading"][data-corner="top-right"] {
+  top: 6px;
+  right: 8px;
+}
+.lofi-scope [data-slot="scope-reading"]:is([data-corner="bottom-left"], [data-corner="bottom-right"]):not(:has(button)) {
+  bottom: 6px;
+  height: auto;
+}
+.lofi-scope [data-slot="scope-reading"][data-corner="bottom-left"]:not(:has(button)) {
+  left: 8px;
+}
+.lofi-scope [data-slot="scope-reading"][data-corner="bottom-right"]:not(:has(button)) {
+  right: 8px;
+}
+.lofi-scope [data-slot="scope-reading"] > button {
+  letter-spacing: inherit;
+  text-transform: inherit;
+}
+.lofi-scope [data-slot="scope-label"] {
+  font: inherit;
+  color: var(--soft);
 }
 
 /* ---------------------------------------------------------------- readout */
@@ -864,94 +2800,41 @@ button.lofi-readout [data-slot="readout-value"] {
   text-decoration: underline dotted var(--soft);
   text-underline-offset: 4px;
 }
-button.lofi-readout:hover,
 button.lofi-readout[aria-expanded="true"] {
   background: var(--hover);
 }
+@media (hover: hover) and (pointer: fine) {
+  button.lofi-readout:hover {
+    background: var(--hover);
+  }
+}
 
-/* ---------------------------------------------------------------- transport */
+/* ---------------------------------------------------------------- transport keys (Bifrost Pocket's foot) */
 /* the foot's keys in one row; the one that matters is inverted while on;
    a signal colour only on its LED */
-.lofi-transport {
+.lofi-foot {
   display: flex;
   align-items: center;
   gap: 4px;
   min-width: 0;
 }
-/* the transport's keys are keys: a row tall (a finger's under a finger), an
-   edge, inverted while on, the ring of ink only for the keyboard */
-.lofi-transport > button,
-.lofi-device [data-slot="device-on"],
-.lofi-chain [data-slot="chain-on"],
-.lofi-chain [data-slot="chain-remove"] {
+.lofi-foot > button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 6px;
-  flex: none;
-  height: var(--row, var(--h));
-  min-width: var(--row, var(--h));
-  padding: 0 12px;
-  font: 400 var(--t) / 1 var(--mono);
-  color: var(--ink);
-  background: transparent;
-  border: 1px solid var(--edge);
-  border-radius: 0;
-  white-space: nowrap;
-  cursor: pointer;
-  user-select: none;
-  -webkit-tap-highlight-color: transparent;
-  transition: background var(--dur-fast, 140ms) var(--ease, ease);
 }
-@media (hover: hover) and (pointer: fine) {
-  .lofi-transport > button:hover,
-  .lofi-device [data-slot="device-on"]:hover,
-  .lofi-chain [data-slot="chain-on"]:hover,
-  .lofi-chain [data-slot="chain-remove"]:hover {
-    background: var(--hover);
-  }
-}
-.lofi-transport > button:active,
-.lofi-device [data-slot="device-on"]:active,
-.lofi-chain [data-slot="chain-on"]:active,
-.lofi-chain [data-slot="chain-remove"]:active {
-  background: var(--pressed);
-}
-.lofi-transport > button[aria-pressed="true"],
-.lofi-device [data-slot="device-on"][aria-pressed="true"],
-.lofi-chain [data-slot="chain-on"][aria-pressed="true"],
-.lofi-chain [data-slot="chain-remove"][aria-pressed="true"] {
-  background: var(--ink);
-  border-color: var(--ink);
-  color: var(--ground);
-}
-.lofi-transport > button:focus,
-.lofi-device [data-slot="device-on"]:focus,
-.lofi-chain [data-slot="chain-on"]:focus,
-.lofi-chain [data-slot="chain-remove"]:focus {
-  outline: none;
-}
-.lofi-transport > button:focus-visible,
-.lofi-device [data-slot="device-on"]:focus-visible,
-.lofi-chain [data-slot="chain-on"]:focus-visible,
-.lofi-chain [data-slot="chain-remove"]:focus-visible {
-  outline: 2px solid var(--ink);
-  outline-offset: 2px;
-}
-.lofi-transport > button[aria-pressed="true"] > .lofi-led,
-.lofi-device [data-slot="device-on"][aria-pressed="true"] > .lofi-led,
-.lofi-chain [data-slot="chain-on"][aria-pressed="true"] > .lofi-led,
-.lofi-chain [data-slot="chain-remove"][aria-pressed="true"] > .lofi-led {
-  box-shadow: 0 0 0 1px var(--ground);
-}
-.lofi-transport [data-slot="transport-play"] {
+.lofi-foot [data-slot="transport-play"] {
   min-width: 72px;
 }
-.lofi-transport [data-slot="transport-position"] {
+.lofi-foot [data-slot="transport-position"] {
   padding: 0 8px;
 }
 @media (pointer: coarse) {
-  .lofi-transport [data-slot="transport-play"] {
+  .lofi-foot > button {
+    height: 44px;
+  }
+  .lofi-foot [data-slot="transport-play"] {
     min-width: 96px;
   }
 }
@@ -964,7 +2847,7 @@ button.lofi-readout[aria-expanded="true"] {
   background: var(--faint);
 }
 .lofi-led[data-led="go"] {
-  background: var(--go);
+  background: var(--led-lit);
 }
 .lofi-led[data-led="rec"],
 .lofi-led[data-led="armed"] {
@@ -987,9 +2870,909 @@ button.lofi-readout[aria-expanded="true"] {
   }
 }
 
-/* ---------------------------------------------------------------- device */
-/* an effect's panel: the head (on, name, state, the app's keys), then its
-   knobs in a grid that fits a phone; bypassed, its knobs go faint */
+/* ---- transport keys (2.0) */
+/* the keys touch and share one 2 px outline (the next pulls back by it); the
+   LED is the print's: 8 px, ringed in the key's own ink, filled when lit */
+.lofi-foot {
+  gap: 0;
+}
+.lofi-foot > button + button {
+  margin-left: calc(var(--edge-w) * -1);
+}
+.lofi-foot > button:is([aria-pressed="true"], :focus-visible) {
+  position: relative;
+  z-index: 1;
+}
+.lofi-led {
+  width: 8px;
+  height: 8px;
+  box-sizing: border-box;
+  border: 1.5px solid currentColor;
+  background: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .lofi-led[data-led="armed"] {
+    border-color: var(--stop);
+    box-shadow: none;
+  }
+}
+
+/* ---------------------------------------------------------------- fader, a strip (1.4) */
+/* a mixer's strip (`length="fill"`): main's upright fader filling the height
+   it is given, its dB marks to the left of the groove, its level beside it to
+   the right; the strip names it, so its word is not written under it */
+.lofi-fader[data-orientation="vertical"][data-fill] {
+  flex-direction: row;
+  justify-content: center;
+  align-items: stretch;
+  gap: 6px;
+  height: 100%;
+  min-height: 120px;
+}
+.lofi-fader[data-orientation="vertical"][data-fill] [data-slot="fader"] {
+  height: 100%;
+}
+.lofi-fader[data-orientation="vertical"][data-fill] [data-slot="fader-control"] {
+  flex: 1;
+  width: 24px;
+  height: auto;
+}
+.lofi-fader[data-orientation="vertical"][data-fill][data-marks] [data-slot="fader-control"] {
+  margin-left: 24px;
+}
+.lofi-fader[data-orientation="vertical"][data-fill] [data-slot="fader-track"] {
+  left: 50%;
+}
+.lofi-fader[data-orientation="vertical"][data-fill] > .lofi-fader-name {
+  display: none;
+}
+.lofi-fader[data-orientation="vertical"] [data-slot="fader-mark"] {
+  top: auto;
+  left: auto;
+  right: calc(50% + 6px);
+  width: 4px;
+  height: 1px;
+  translate: 0 50%;
+}
+.lofi-fader[data-orientation="vertical"] [data-slot="fader-mark"] > span {
+  top: 0;
+  bottom: auto;
+  left: auto;
+  right: 6px;
+  translate: 0 -50%;
+}
+.lofi-fader[data-orientation="vertical"] > .lofi-level {
+  margin: 9px 0;
+}
+
+/* ---------------------------------------------------------------- readings side by side (1.4) */
+/* readings on one screen, a column apart, on one line: a top bar's position,
+   tempo, metre and key */
+.lofi-readout-group {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 8px;
+  max-width: 100%;
+  padding: 0 8px;
+  background: var(--screen);
+}
+/* a key in a reading's word (tap the tempo, show bars or time): dotted under,
+   as what can be set is, so it is told from the words that are only words;
+   washed under the pointer */
+.lofi-readout [data-slot="readout-label"] button {
+  height: auto;
+  margin: 0 -3px;
+  padding: 0 3px;
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  text-decoration: underline dotted;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+@media (hover: hover) and (pointer: fine) {
+  .lofi-readout [data-slot="readout-label"] button:hover {
+    background: var(--hover);
+    color: var(--ink);
+  }
+}
+.lofi-readout [data-slot="readout-label"] button:focus {
+  outline: none;
+}
+.lofi-readout [data-slot="readout-label"] button:focus-visible {
+  outline: 2px solid var(--focus, var(--ink));
+  outline-offset: 2px;
+}
+
+/* ----------------------------------------------------------- loops grid */
+/* a song's sections down, its tracks across (Bifrost Pocket's loops face): each
+   track heads its column over a rule of its own colour; a row starts with
+   its key, lit in ink while the row plays; a cell with a loop is a square
+   key washed in its track's colour with its name and length engraved, an
+   empty one a dotted outline with a +. The cell in hand is outlined in ink. */
+[data-slot="loop-grid"] {
+  display: grid;
+  grid-template-columns: minmax(88px, max-content) repeat(var(--lofi-grid-cols, 1), minmax(96px, 1fr));
+  gap: 4px;
+  align-content: start;
+  overflow: auto;
+  user-select: none;
+  -webkit-user-select: none;
+}
+[data-slot="loop-grid"] > [role="row"] {
+  display: contents;
+}
+[data-slot="loop-grid-corner"] {
+  min-height: 24px;
+}
+[data-slot="loop-track"] {
+  font: 400 var(--t-legend) / 14px var(--mono);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--soft);
+  padding: 4px 0 6px;
+  border-bottom: 2px solid var(--tone, var(--edge));
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  align-self: end;
+}
+[data-slot="loop-grid"] [role="rowheader"],
+[data-slot="loop-grid"] [role="gridcell"] {
+  display: flex;
+  min-width: 0;
+}
+:is([data-slot="loop-row-key"], [data-slot="loop-cell"]) {
+  appearance: none;
+  margin: 0;
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: var(--edge-w) solid var(--edge);
+  border-radius: 0;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  transition:
+    background var(--dur-fast) var(--ease),
+    border-color var(--dur-fast) var(--ease);
+  width: 100%;
+  min-height: 48px;
+  min-width: 0;
+}
+[data-slot="loop-row-key"] {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 10px;
+  font: 600 var(--t) / 18px var(--mono);
+  text-align: left;
+}
+[data-slot="loop-row-key"] svg {
+  width: 12px;
+  height: 12px;
+  flex: none;
+}
+[data-slot="loop-row-name"] {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+[data-slot="loop-row-key"][aria-pressed="true"] {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--ground);
+}
+[data-slot="loop-cell"] {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 6px 8px;
+  text-align: left;
+  overflow: hidden;
+  background: var(--tone-fill, var(--hover));
+}
+[data-slot="loop-cell-name"] {
+  font: 600 var(--t) / 18px var(--mono);
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+[data-slot="loop-cell-length"] {
+  font: 400 var(--t-legend) / 12px var(--mono);
+  color: var(--soft);
+}
+[data-slot="loop-cell"][data-empty] {
+  background: none;
+  border-style: dashed;
+  border-color: var(--line);
+  align-items: center;
+  justify-content: center;
+  color: var(--faint);
+}
+[data-slot="loop-cell-add"] {
+  font: 400 var(--t) / 18px var(--mono);
+}
+@media (hover: hover) and (pointer: fine) {
+  :is([data-slot="loop-row-key"], [data-slot="loop-cell"]):not(:disabled):not([aria-pressed="true"]):hover {
+    border-color: var(--ink);
+  }
+  [data-slot="loop-cell"][data-empty]:not(:disabled):hover {
+    background: var(--hover);
+    color: var(--ink);
+  }
+}
+:is([data-slot="loop-row-key"], [data-slot="loop-cell"]):active {
+  background: var(--pressed);
+}
+:is([data-slot="loop-row-key"], [data-slot="loop-cell"]):disabled {
+  cursor: default;
+  color: var(--faint);
+}
+/* 2 px of ink drawn inside the 1 px edge, so choosing a cell moves nothing in it (1.4) */
+[data-slot="loop-cell"][data-selected] {
+  border-style: solid;
+  border-color: var(--ink);
+  box-shadow: inset 0 0 0 1px var(--ink);
+}
+/* the row playing: its loops' edges in their track's colour */
+[data-slot="loop-row"][data-playing] [data-slot="loop-cell"]:not([data-empty]):not([data-selected]) {
+  border-color: var(--tone, var(--ink));
+}
+:is([data-slot="loop-row-key"], [data-slot="loop-cell"]):focus {
+  outline: none;
+}
+:is([data-slot="loop-row-key"], [data-slot="loop-cell"]):focus-visible {
+  outline: 2px solid var(--focus, var(--ink));
+  outline-offset: 2px;
+  z-index: 3;
+}
+
+/* ================================================================ 2.0 · ultramar print
+   What the print changes in a part's drawing, beyond the theme's ink and
+   paper and the 2 px outline (--edge, --edge-w) the rules above already read. */
+
+/* ---------------------------------------------------------------- knob (2.0) */
+/* an instrument for measuring, not a toy button; board 03, "01 · knob".
+   From its edge inward: the travel, 3 px of ink (of the thing's colour
+   inside a thing: --tone); eleven ticks of ink, each 4 px long and a degree
+   and a half wide (so a big knob's are heavier: the knob says how wide);
+   then the cap, 24 px smaller than the knob, a flat disc of paper outlined
+   in ink, its lower right shaded, with one hard shadow (2 px; 3 on a big
+   knob); the needle from its middle to a pixel short of the outline.
+   In the hand the cap fills with ink and its shadow turns peach. */
+.lofi-knob {
+  gap: 3px;
+}
+.lofi-knob .tick,
+.lofi-knob .tick.long {
+  stroke: var(--ink);
+  stroke-width: var(--lofi-knob-tick, 1);
+}
+.lofi-knob .ring {
+  fill: var(--ground);
+  stroke: var(--ink);
+  stroke-width: var(--edge-w);
+  filter: drop-shadow(var(--lofi-knob-shadow, 2px) var(--lofi-knob-shadow, 2px) 0 var(--ink));
+}
+.lofi-knob .shade {
+  fill: var(--shade);
+  stroke: none;
+}
+.lofi-knob .travel {
+  stroke: var(--tone, var(--ink));
+  stroke-width: 3;
+}
+.lofi-knob .needle {
+  stroke-width: var(--lofi-knob-needle, 2.5);
+  stroke-linecap: butt;
+}
+/* in the hand */
+.lofi-knob[data-dragging] .ring {
+  fill: var(--ink);
+  filter: drop-shadow(var(--lofi-knob-shadow, 2px) var(--lofi-knob-shadow, 2px) 0 var(--peach));
+}
+.lofi-knob[data-dragging] .shade {
+  fill: none;
+}
+.lofi-knob[data-dragging] .needle {
+  stroke: var(--ground);
+}
+/* the keyboard's ring: vermilion, round the whole knob, 3 px off it */
+.lofi-knob [data-slot="knob-thumb"]:has(:focus-visible) {
+  outline: 2px solid var(--focus, var(--stop));
+  outline-offset: 3px;
+}
+/* off: the knob itself at 40 %; its word stays read */
+.lofi-knob[data-disabled] [data-slot="knob-control"] {
+  opacity: 0.4;
+  cursor: default;
+}
+/* automated: something else turns it. The travel in vermilion and a small
+   vermilion lamp, ringed in ink, at its upper right */
+.lofi-knob[data-automated] .travel {
+  stroke: var(--stop);
+}
+.lofi-knob-auto {
+  position: absolute;
+  top: -2px;
+  right: -2px;
+  box-sizing: border-box;
+  width: 8px;
+  height: 8px;
+  border: 1.5px solid var(--ink);
+  border-radius: 50%;
+  background: var(--stop);
+  pointer-events: none;
+}
+/* its word in bold capitals; under it the value at rest, quieter */
+.lofi-knob-name {
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink);
+}
+.lofi-knob-at-rest {
+  font: 400 10.5px / 1 var(--mono);
+  color: var(--soft);
+}
+/* a big knob (96 px and more) is a view's main setting: its value in the screen's numerals */
+.lofi-knob[data-size="big"] .lofi-knob-at-rest {
+  font: 400 20px / 1 var(--pixel, var(--mono));
+  color: var(--ink);
+}
+.lofi-knob [data-slot="knob-value"] {
+  top: calc(var(--lofi-knob) + 2px);
+}
+.lofi-knob:has(.lofi-knob-at-rest) [data-slot="knob-value"] {
+  top: calc(var(--lofi-knob) + 3px + var(--t-legend) + 3px - 1px);
+}
+
+/* ---------------------------------------------------------------- keys (2.0) */
+/* a piano, as board 03 draws it: one outline of 2 px round all the keys, the
+   white keys cream and parted by 1 px hairlines, the black keys solid ink,
+   0.7 of a white key wide and 60 % of its height, the same in both themes; a
+   held key is peach (a black one too), never ink; each C named at its foot
+   in small capitals */
+[data-slot="keys"] {
+  box-sizing: border-box;
+  border: var(--edge-w) solid var(--edge);
+  /* the last white key's hairline is the other half of this edge */
+  border-right-width: var(--hair-w);
+  box-shadow: none;
+  background: var(--piano-key-white);
+}
+[data-slot="keys"] [data-slot="keys-white"],
+[data-slot="keys"] [data-slot="keys-black"] {
+  border: 0;
+  color: var(--piano-key-black);
+}
+[data-slot="keys"] [data-slot="keys-white"] {
+  margin: 0;
+  border-right: var(--hair-w) solid var(--piano-key-black);
+  background: var(--piano-key-white);
+  gap: 0;
+}
+[data-slot="keys"] [data-slot="keys-black"] {
+  height: 60%;
+  background: var(--piano-key-black);
+  color: var(--piano-key-white);
+}
+@media (hover: hover) and (pointer: fine) {
+  [data-slot="keys"] [data-slot="keys-white"]:not([data-held]):hover {
+    /* a little of what it turns when it is held; never a grey */
+    background: color-mix(in oklab, var(--peach) 30%, var(--piano-key-white));
+  }
+}
+[data-slot="keys"] [data-slot="keys-white"][data-held],
+[data-slot="keys"] [data-slot="keys-black"][data-held] {
+  background: var(--peach);
+  color: var(--piano-key-black);
+}
+[data-slot="keys"] button:disabled {
+  color: var(--piano-key-black);
+  border-color: var(--piano-key-black);
+}
+[data-slot="keys"][data-disabled] {
+  opacity: 0.4;
+}
+[data-slot="keys"] [data-slot="keys-name"],
+[data-slot="keys-white"][data-held] [data-slot="keys-name"] {
+  color: inherit;
+}
+[data-slot="keys"] [data-slot="keys-name"] {
+  font: 600 var(--t-legend) / 12px var(--mono);
+  letter-spacing: 0.1em;
+  /* the space after the last letter is not part of the word: it stays centred */
+  margin-right: -0.1em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+[data-slot="keys"] [data-slot="keys-mark"] {
+  font-weight: 600;
+}
+
+/* the keyboard's wheels (pitch, mod): the upright fader with `lofi-wheel` as
+   its class (`<Fader orientation="vertical" className="lofi-wheel">`). A slot
+   outlined in 2 px of ink with a hairline scale inside, every 6 px; the cap a
+   plate 10 high across the whole slot, ink while it is held; its name under
+   it in capitals. `length` is its travel: the slot is 10 px taller */
+.lofi-fader.lofi-wheel {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 4px;
+  width: auto;
+  min-width: 26px;
+  min-height: 0;
+}
+.lofi-fader.lofi-wheel [data-slot="fader"] {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.lofi-fader.lofi-wheel[data-orientation="vertical"] [data-slot="fader-control"] {
+  position: relative;
+  width: 26px;
+  height: var(--lofi-fader, 96px);
+  margin: 5px 0;
+  cursor: ns-resize;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.lofi-fader.lofi-wheel [data-slot="fader-control"]::before {
+  content: "";
+  position: absolute;
+  inset: -5px 0;
+  box-sizing: border-box;
+  border: var(--edge-w) solid var(--edge);
+  background: repeating-linear-gradient(var(--line) 0 var(--hair-w), transparent var(--hair-w) 6px);
+}
+/* a wheel has no thread and no travel: its cap on its scale says where it is */
+.lofi-fader.lofi-wheel [data-slot="fader-track"] {
+  display: none;
+}
+.lofi-fader.lofi-wheel:not(.lofi-position)[data-orientation="vertical"] [data-slot="fader-thumb"] {
+  position: absolute;
+  left: 50%;
+  width: 26px;
+  height: 10px;
+  box-sizing: border-box;
+  border: var(--edge-w) solid var(--edge);
+  background: var(--ground);
+  outline: none;
+}
+.lofi-fader.lofi-wheel:not(.lofi-position)[data-orientation="vertical"] [data-slot="fader-thumb"][data-dragging] {
+  background: var(--ink);
+}
+.lofi-fader.lofi-wheel:not(.lofi-position)[data-orientation="vertical"] [data-slot="fader-thumb"]:is(:focus-visible, :has(:focus-visible)) {
+  outline: 2px solid var(--focus, var(--ink));
+  outline-offset: 2px;
+}
+.lofi-fader.lofi-wheel .lofi-fader-name {
+  font: 600 var(--t-legend) / 1.2 var(--mono);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ink);
+  white-space: nowrap;
+}
+.lofi-fader.lofi-wheel:has([data-disabled]) {
+  opacity: 0.4;
+}
+
+/* ---------------------------------------------------------------- readout (2.0) */
+/* the LCD's numerals are Geist Pixel */
+.lofi-readout[data-size="lcd"] [data-slot="readout-value"] {
+  font-family: var(--pixel, var(--mono));
+  font-weight: 400;
+}
+
+/* ---------------------------------------------------------------- fader (2.0) */
+/* a 1 px thread and a cap of 2 px: the cap is a small plate (10 × 20; 20 × 10
+   upright) outlined in ink on the paper, with a 2 px line across its middle
+   where the value is read; ink while it is held */
+.lofi-fader:not(.lofi-position) [data-slot="fader-thumb"] {
+  width: 10px;
+  height: 20px;
+  box-sizing: border-box;
+  border: var(--edge-w) solid var(--ink);
+  background: linear-gradient(var(--ink), var(--ink)) center / 100% 2px no-repeat var(--ground);
+}
+.lofi-fader:not(.lofi-position)[data-orientation="vertical"] [data-slot="fader-thumb"] {
+  width: 20px;
+  height: 10px;
+}
+.lofi-fader:not(.lofi-position) [data-slot="fader-thumb"][data-dragging] {
+  background: var(--ink);
+}
+.lofi-fader:not(.lofi-position) [data-slot="fader-thumb"]:has(:focus-visible) {
+  outline: 2px solid var(--focus, var(--stop));
+  outline-offset: 2px;
+}
+
+/* a mixer's strip (`length="fill"`); board 03, "02 · fader · level". The
+   thread alone, the strip's whole height, with no travel and no tick on it
+   (the cap says where it is; its marks, if asked for, say 0 dB); the level
+   beside it, 6 px off, in its slot; the value under both, centred, in ink
+   (`showValue`). The strip itself (its band along the top, its name, its
+   M and S keys) is the app's: a plate with `data-band` and two toggles. */
+.lofi-fader[data-orientation="vertical"][data-fill] {
+  position: relative;
+  display: grid;
+  /* the fader and its level side by side in the middle; the value under them is as wide as the strip */
+  grid-template-columns: minmax(0, 1fr) auto auto minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) auto;
+  align-items: stretch;
+  gap: 0;
+}
+/* the fader's own box steps aside: its control, its value and the level are laid out by the strip */
+.lofi-fader[data-orientation="vertical"][data-fill] [data-slot="fader"] {
+  display: contents;
+}
+.lofi-fader[data-orientation="vertical"][data-fill] [data-slot="fader-control"] {
+  grid-area: 1 / 2;
+  width: 26px;
+  /* half the cap: at either end of its travel the cap stays in the strip */
+  margin: 5px 0;
+}
+.lofi-fader[data-orientation="vertical"][data-fill] [data-slot="fader-track"] {
+  left: calc(50% - 0.5px);
+}
+.lofi-fader[data-orientation="vertical"][data-fill] [data-slot="fader-indicator"],
+.lofi-fader[data-orientation="vertical"][data-fill] [data-slot="fader-track"]::after {
+  display: none;
+}
+/* its marks stand clear of the cap, which is a plate now: 20 px across */
+.lofi-fader[data-orientation="vertical"] [data-slot="fader-mark"] {
+  right: calc(50% + 12px);
+}
+.lofi-fader[data-orientation="vertical"][data-fill][data-marks] [data-slot="fader-control"] {
+  margin-left: 28px;
+}
+.lofi-fader[data-orientation="vertical"][data-fill] > .lofi-level {
+  grid-area: 1 / 3;
+  margin: 5px 0 5px 6px;
+}
+.lofi-fader[data-orientation="vertical"][data-fill][data-show-value] [data-slot="fader-value"] {
+  grid-area: 2 / 1 / auto / -1;
+  position: static;
+  translate: none;
+  white-space: nowrap;
+  /* 6 px under the thread: 5 are the cap's room */
+  padding: 1px 0 4px;
+  font: 500 11px / 17px var(--mono);
+  color: var(--ink);
+  text-align: center;
+}
+
+/* ---------------------------------------------------------------- playhead (2.0) */
+/* where the song is, in an editor: the one vermilion line */
+:is([data-slot="piano-roll-grid"], [data-slot="timeline-canvas"]) > [data-slot="playhead"] {
+  background: var(--stop);
+}
+
+/* ---------------------------------------------------------------- pads, steps (2.0) */
+/* board 03, plates 07 and 08.
+   Pads: rectangles outlined in 2 px of ink; the number small and soft in the
+   top left, the name bold in the bottom left as it was written, the pad's
+   band only as a small square LED in the top right. Pressing is ink: the pad
+   under a finger is solid ink with its name in the ground's colour; lit by
+   the app it is ink as strong as the hit. The pad in hand is shaded. */
+[data-slot="pads"] {
+  gap: 6px;
+}
+[data-slot="pads"] [data-slot="pad"] {
+  position: relative;
+  padding: 6px 7px 5px;
+  border: var(--edge-w) solid var(--edge);
+}
+[data-slot="pads"] [data-slot="pad-number"] {
+  font: 600 var(--t-legend) / 1.2 var(--mono);
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--soft);
+}
+[data-slot="pads"] [data-slot="pad-name"] {
+  font: 700 var(--t) / 16px var(--mono);
+  max-height: 32px;
+}
+[data-slot="pad-led"] {
+  position: absolute;
+  right: 7px;
+  top: 7px;
+  width: 8px;
+  height: 8px;
+  box-sizing: border-box;
+  background: var(--tone);
+  border: 1.5px solid var(--ink);
+  pointer-events: none;
+}
+[data-slot="pads"] [data-slot="pad"][data-selected] {
+  background: var(--selected);
+  color: inherit;
+}
+[data-slot="pads"] [data-slot="pad"][data-lit],
+[data-slot="pads"] [data-slot="pad"][style*="--hue"][data-lit] {
+  background: color-mix(in oklab, var(--ink) calc(var(--lit) * 100%), transparent);
+  border-color: var(--edge);
+}
+[data-slot="pads"] [data-slot="pad"][data-lit="strong"],
+[data-slot="pads"] [data-slot="pad"][style*="--hue"][data-lit="strong"] {
+  color: var(--ground);
+}
+[data-slot="pads"] [data-slot="pad"][data-lit="strong"] [data-slot="pad-number"],
+[data-slot="pads"] [data-slot="pad"][style*="--hue"][data-lit="strong"] [data-slot="pad-number"],
+[data-slot="pads"] [data-slot="pad"][data-selected] [data-slot="pad-number"] {
+  color: var(--soft);
+}
+[data-slot="pads"] button[data-slot="pad"][data-held][aria-pressed] {
+  background: var(--ink);
+  color: var(--ground);
+}
+[data-slot="pad"]:is([data-held], [data-lit="strong"]) [data-slot="pad-led"] {
+  border-color: var(--ground);
+}
+
+/* Step lanes: the lane's name in capitals, sixteen steps outlined in 1.5 px
+   of ink (fainter where the step is off), a breath before each beat, then
+   the lane's M and S keys. A step that is on is its lane's band, flat; the
+   step that sounds now is printed in negative: ink where it is on, shaded
+   where it is not. */
+[data-slot="step-lane"] {
+  --step-h: 28px;
+  --step-gap: 4px;
+  --step-beat: 5px;
+  --step-edge: color-mix(in oklab, var(--ink) 45%, transparent);
+  /* a row, not a grid: every step the same width whatever breath is before it */
+  display: flex;
+  gap: var(--step-gap);
+  align-items: center;
+}
+[data-slot="step-lane"] > * {
+  flex: none;
+}
+[data-slot="step-lane"] > [data-slot="step"] {
+  flex: 1 1 0;
+}
+[data-slot="step-lane"] [data-slot="step-lane-label"] {
+  box-sizing: border-box;
+  width: calc(var(--step-label, 54px) + 5px);
+  height: var(--step-h);
+  margin-left: -5px;
+  padding: 0 4px;
+  border: var(--hair-w) solid transparent;
+  color: var(--ink);
+  font: 600 10.5px / 1.2 var(--mono);
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+}
+[data-slot="step-lane"] [data-slot="step-lane-label"][data-active] {
+  border-color: var(--edge);
+}
+[data-slot="step-lane"] [data-slot="step"],
+[data-slot="step-lane"] [data-slot="step"][data-beat] {
+  height: var(--step-h);
+  border: 1.5px solid var(--step-edge);
+  /* a step is where the hand and the song put it at once */
+  transition: none;
+}
+[data-slot="step-lane"] [data-slot="step"][data-beat] {
+  margin-left: var(--step-beat);
+}
+[data-slot="step-lane"] > [data-slot="step"]:nth-child(2) {
+  margin-left: 0;
+}
+[data-slot="step-lane"] [data-slot="step"][data-on] {
+  border-color: var(--edge);
+}
+/* the step that sounds now: whatever shows it is on (its fill, its dots, its
+   repeats) is ink, on a shade of ink */
+[data-slot="step-lane"] [data-slot="step"][data-playing] {
+  --tone: var(--ink);
+  background: color-mix(in oklab, var(--ink) 18%, transparent);
+}
+[data-slot="step"][data-playing]::after {
+  content: none;
+}
+/* the lane's M and S: small square keys, ink while on or pressed */
+[data-slot="step-lane"] [data-slot="step-lane-key"] {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: var(--step-h);
+  border: 1.5px solid var(--edge);
+  font: 600 10.5px / 1.2 var(--mono);
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+}
+[data-slot="step-lane"] [data-slot="step"] + [data-slot="step-lane-key"] {
+  margin-left: 8px;
+}
+[data-slot="step-lane"] [data-slot="step-lane-key"]:is(:active, [aria-pressed="true"]):not(:disabled) {
+  background: var(--ink);
+  color: var(--ground);
+}
+@media (pointer: coarse) {
+  [data-slot="step-lane"] {
+    --step-h: var(--h-big);
+  }
+  [data-slot="step-lane"] [data-slot="step-lane-key"] {
+    width: 32px;
+  }
+}
+@media (max-width: 420px) {
+  [data-slot="step-lane"] {
+    --step-gap: 2px;
+    --step-beat: 3px;
+    --step-label: 46px;
+  }
+  [data-slot="step-lane"] [data-slot="step"] + [data-slot="step-lane-key"] {
+    margin-left: 4px;
+  }
+}
+
+/* ---------------------------------------------------------------- disc (2.0) */
+/* one flat CD: its outline and its hole 2 px of ink, a CD's rings hairlines,
+   nothing filled, no shadow; its picture inside the band, or its title over
+   the hub and its artist under it */
+.lofi-disc {
+  position: relative;
+  display: block;
+  flex: none;
+  width: var(--lofi-disc);
+  height: var(--lofi-disc);
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--ink);
+}
+button.lofi-disc {
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+button.lofi-disc:focus-visible {
+  outline: 2px solid var(--focus, var(--ink));
+  outline-offset: 2px;
+}
+.lofi-disc > svg,
+.lofi-disc > [data-slot="disc-picture"] {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  border-radius: 50%;
+}
+.lofi-disc > [data-slot="disc-picture"] {
+  object-fit: cover;
+  /* which part of the picture shows: `style={{ "--lofi-disc-at": "22% 50%" }}` */
+  object-position: var(--lofi-disc-at, 50% 50%);
+  pointer-events: none;
+  -webkit-mask: radial-gradient(circle closest-side, transparent var(--lofi-disc-from), #000 calc(var(--lofi-disc-from) + 0.5px) var(--lofi-disc-to), transparent calc(var(--lofi-disc-to) + 0.5px));
+  mask: radial-gradient(circle closest-side, transparent var(--lofi-disc-from), #000 calc(var(--lofi-disc-from) + 0.5px) var(--lofi-disc-to), transparent calc(var(--lofi-disc-to) + 0.5px));
+}
+.lofi-disc circle,
+.lofi-disc path {
+  fill: none;
+}
+.lofi-disc circle {
+  stroke: currentColor;
+  stroke-width: var(--hair-w);
+}
+.lofi-disc circle[data-weight="outline"] {
+  stroke-width: var(--edge-w);
+}
+/* under 120 px the hole is 1.5 px, so it stays a hole at 40 */
+.lofi-disc[data-size="small"] circle[data-weight="outline"]:last-of-type {
+  stroke-width: 1.5px;
+}
+.lofi-disc text {
+  fill: currentColor;
+}
+.lofi-disc [data-slot="disc-title"] {
+  font-family: var(--mono);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.lofi-disc [data-slot="disc-artist"] {
+  font-family: var(--display, var(--mono));
+  letter-spacing: 0.13em;
+}
+.lofi-disc[data-spinning] {
+  animation: lofi-disc-turn var(--lofi-disc-turn, 3.2s) linear infinite;
+}
+@keyframes lofi-disc-turn {
+  to {
+    rotate: 360deg;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lofi-disc[data-spinning] {
+    animation: none;
+  }
+}
+
+/* ---------------------------------------------------------------- keys of the foot, a device, a chain (2.0) */
+/* the transport's keys, a device's on key and a chain's keys are keys of the
+   print: 2 px of ink, capitals like a rubber stamp, a row tall (40 under a
+   finger), filled with ink while on; the ring is vermilion, for the keyboard */
+.lofi-foot > button,
+.lofi-device [data-slot="device-on"] {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  flex: none;
+  height: var(--row, var(--h));
+  min-width: var(--row, var(--h));
+  padding: 0 12px;
+  font: 600 11px / 1 var(--mono);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink);
+  background: transparent;
+  border: var(--edge-w) solid var(--edge);
+  border-radius: 0;
+  white-space: nowrap;
+  cursor: pointer;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  transition: background var(--dur-fast, 140ms) var(--ease, ease);
+}
+@media (pointer: coarse) {
+  .lofi-foot > button,
+  .lofi-device [data-slot="device-on"] {
+    font-size: var(--t);
+  }
+}
+@media (hover: hover) and (pointer: fine) {
+  .lofi-foot > button:hover,
+  .lofi-device [data-slot="device-on"]:hover,
+  .lofi-chain :is([data-slot="chain-on"], [data-slot="chain-name"], [data-slot="chain-remove"]):hover {
+    background: var(--hover);
+  }
+}
+.lofi-foot > button:active,
+.lofi-device [data-slot="device-on"]:active {
+  background: var(--pressed);
+}
+.lofi-foot > button[aria-pressed="true"],
+.lofi-device [data-slot="device-on"][aria-pressed="true"] {
+  background: var(--ink);
+  color: var(--ground);
+}
+:is(.lofi-foot > button, .lofi-device [data-slot="device-on"], .lofi-chain button):focus {
+  outline: none;
+}
+:is(.lofi-foot > button, .lofi-device [data-slot="device-on"], .lofi-chain button):focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+  position: relative;
+  z-index: 2;
+}
+/* on a key in ink the LED is ringed in the paper's colour */
+:is(.lofi-foot > button, .lofi-device [data-slot="device-on"])[aria-pressed="true"] > .lofi-led {
+  border-color: var(--ground);
+}
+.lofi-led[data-led="go"] {
+  background: var(--led-lit);
+}
+
+/* ---------------------------------------------------------------- device (2.0) */
+/* an effect's panel: its head (the on key with its LED, the name, its state
+   as a legend, the app's keys) over a hairline, then its knobs in a grid that
+   fits a phone; bypassed, its knobs stand at 40 % */
 .lofi-device {
   display: flex;
   flex-direction: column;
@@ -1001,15 +3784,19 @@ button.lofi-readout[aria-expanded="true"] {
   align-items: center;
   gap: var(--s2, 8px);
   min-width: 0;
+  padding-bottom: var(--s2, 8px);
+  border-bottom: var(--hair-w) solid var(--line);
 }
 .lofi-device [data-slot="device-name"] {
-  font: var(--ui-strong);
+  font: 600 12.5px / 18px var(--mono);
   white-space: nowrap;
 }
 .lofi-device [data-slot="device-state"] {
   flex: 1;
   min-width: 0;
-  font: var(--legend);
+  font: 600 10.5px / 1.2 var(--mono);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
   color: var(--soft);
   white-space: nowrap;
   overflow: hidden;
@@ -1030,21 +3817,26 @@ button.lofi-readout[aria-expanded="true"] {
   white-space: nowrap;
 }
 .lofi-device[data-off] [data-slot="device-knobs"] {
-  opacity: 0.45;
+  opacity: 0.4;
 }
 
-/* ---------------------------------------------------------------- chain */
-/* a track's effects, one row each, a row tall: grip, on, name, state, remove */
+/* ---------------------------------------------------------------- chain (2.0) */
+/* a track's effects as board 07 prints them: the head a legend, then one row
+   an effect, each outlined in 2 px of ink and sharing its outline with the
+   next; in a row the LED says on or bypassed (lit, or the paper), the name in
+   600, its state soft, the key that removes it, the grip at the right; the
+   row whose panel is open is printed in negative */
 .lofi-chain {
   display: flex;
   flex-direction: column;
   min-width: 0;
 }
 .lofi-chain [data-slot="chain-head"] {
-  padding-bottom: var(--s1, 4px);
-  border-bottom: 1px solid var(--line);
-  font: var(--legend);
-  color: var(--soft);
+  padding-bottom: var(--s2, 8px);
+  font: 600 10.5px / 1.2 var(--mono);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ink);
 }
 .lofi-chain [data-slot="chain-rows"] {
   list-style: none;
@@ -1054,396 +3846,96 @@ button.lofi-readout[aria-expanded="true"] {
 .lofi-chain [data-slot="chain-row"] {
   position: relative;
   display: grid;
-  grid-template-columns: 24px var(--row, var(--h)) minmax(0, 1fr) auto var(--row, var(--h));
+  grid-template-columns: var(--row, var(--h)) minmax(0, auto) minmax(0, 1fr) var(--row, var(--h)) 28px;
+  grid-template-areas: "on name state remove grip";
   align-items: center;
-  gap: var(--s2, 8px);
-  min-height: calc(var(--row, var(--h)) + 9px);
-  padding: var(--s1, 4px) 0;
-  border-bottom: 1px solid var(--line);
+  min-height: calc(var(--row, var(--h)) + 4px);
+  border: var(--edge-w) solid var(--edge);
   background: var(--ground);
+  color: var(--ink);
 }
-.lofi-chain [data-slot="chain-row"][data-off] [data-slot="chain-name"] {
-  color: var(--faint);
+.lofi-chain [data-slot="chain-row"] + [data-slot="chain-row"] {
+  margin-top: calc(var(--edge-w) * -1);
+}
+.lofi-chain [data-slot="chain-row"][data-selected] {
+  background: var(--ink);
+  color: var(--ground);
+  z-index: 1;
+}
+.lofi-chain [data-slot="chain-row"][data-off] :is([data-slot="chain-name"], [data-slot="chain-state"]) {
+  opacity: 0.55;
 }
 .lofi-chain [data-slot="chain-row"][data-dragging] {
   z-index: 2;
-  box-shadow: 0 0 0 1px var(--edge);
+  outline: var(--edge-w) solid var(--edge);
 }
 .lofi-chain [data-slot="chain-row"][data-target] {
-  box-shadow: inset 0 2px 0 var(--ink);
+  box-shadow: inset 0 3px 0 var(--ink);
 }
 .lofi-chain [data-slot="chain-grip"] {
+  grid-area: grip;
   display: grid;
   place-items: center;
-  height: var(--row, var(--h));
-  color: var(--faint);
+  height: 100%;
+  color: inherit;
   cursor: grab;
   touch-action: none;
 }
 .lofi-chain [data-slot="chain-grip"]:active {
   cursor: grabbing;
 }
-.lofi-chain [data-slot="chain-on"],
-.lofi-chain [data-slot="chain-remove"] {
+.lofi-chain > [data-slot="chain-rows"] > [data-slot="chain-row"] > .lofi-led {
+  grid-area: on;
+  justify-self: center;
+}
+.lofi-chain button {
+  height: 100%;
+  min-height: var(--row, var(--h));
   padding: 0;
-}
-/* in a row the LED says on or bypassed: the key is not inverted */
-.lofi-chain [data-slot="chain-on"][aria-pressed="true"] {
-  background: transparent;
-  border-color: var(--edge);
-  color: var(--ink);
-}
-@media (hover: hover) and (pointer: fine) {
-  .lofi-chain [data-slot="chain-on"][aria-pressed="true"]:hover {
-    background: var(--hover);
-  }
-}
-.lofi-chain [data-slot="chain-remove"] {
-  border-color: transparent;
-  color: var(--soft);
-}
-.lofi-chain [data-slot="chain-name"] {
-  height: var(--row, var(--h));
-  min-width: 0;
-  padding: 0 var(--s2, 8px);
-  font: var(--ui);
-  color: var(--ink);
-  text-align: left;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  font: inherit;
+  color: inherit;
   background: transparent;
   border: 0;
   border-radius: 0;
   cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
 }
-@media (hover: hover) and (pointer: fine) {
-  .lofi-chain [data-slot="chain-name"]:hover {
-    background: var(--hover);
-  }
+.lofi-chain [data-slot="chain-on"] {
+  grid-area: on;
+  display: grid;
+  place-items: center;
 }
-.lofi-chain [data-slot="chain-name"][aria-pressed="true"] {
-  background: var(--selected);
-  font: var(--ui-strong);
+/* in a row the LED says on or bypassed: the key itself is not filled */
+.lofi-chain [data-slot="chain-on"][aria-pressed="true"] > .lofi-led {
+  border-color: currentColor;
 }
-.lofi-chain [data-slot="chain-name"]:focus {
-  outline: none;
-}
-.lofi-chain [data-slot="chain-name"]:focus-visible {
-  outline: 2px solid var(--ink);
-  outline-offset: -2px;
+.lofi-chain [data-slot="chain-name"] {
+  grid-area: name;
+  justify-self: start;
+  padding: 0 var(--s2, 8px) 0 0;
+  font: 600 12.5px / 18px var(--mono);
+  text-align: left;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
 }
 .lofi-chain [data-slot="chain-state"] {
-  font: var(--legend);
-  color: var(--soft);
-  white-space: nowrap;
-}
-.lofi-chain [data-slot="chain-tail"] {
-  display: flex;
-  gap: var(--s2, 8px);
-  padding-top: var(--s2, 8px);
-}
-
-/* ---------------------------------------------------------------- waveform */
-/* a recording to cut, drawn as the screen is: the peaks over a dotted zero
-   line, what plays in the thing's colour over a wash of it, the rest in the
-   edge colour, hits dotted on the top edge, start and end as ink hairlines
-   with the one square handle at their foot, the loop a bracket under it */
-.lofi-waveform {
-  position: relative;
-  overflow: hidden;
+  grid-area: state;
   min-width: 0;
-  background: var(--ground);
-  border: 1px solid var(--line);
-  font: 400 var(--t) / 18px var(--mono);
-  font-variant-numeric: tabular-nums;
-  color: var(--ink);
-  user-select: none;
-}
-.lofi-waveform [data-slot="waveform-shape"] {
-  position: absolute;
-  inset: 0;
-  display: block;
-}
-.lofi-waveform .zero {
-  fill: var(--faint);
-}
-.lofi-waveform .rest {
-  fill: none;
-  stroke: var(--edge);
-  stroke-width: 1;
-}
-.lofi-waveform .played {
-  fill: var(--tone-fill, color-mix(in oklab, var(--tone, var(--ink)) 16%, var(--ground)));
-  stroke: var(--tone, var(--ink));
-  stroke-width: 1;
-}
-.lofi-waveform [data-slot="waveform-hit"] {
-  fill: var(--ink);
-}
-.lofi-waveform [data-slot="waveform-loop"] {
-  fill: none;
-  stroke: var(--soft);
-  stroke-width: 1;
-}
-/* the handles: the slider's thumbs, each a 44 px target on the band of the shape */
-.lofi-waveform .handles {
-  position: absolute;
-  inset: 0;
-}
-.lofi-waveform .control {
-  position: absolute;
-  inset-inline: 16px;
-  top: var(--wave-top, 32px);
-  bottom: var(--wave-bottom, 34px);
-  cursor: ew-resize;
-}
-.lofi-waveform[data-disabled] .control {
-  cursor: default;
-}
-.lofi-waveform .track {
-  height: 100%;
-}
-.lofi-waveform .handle {
-  width: 44px;
-  height: 100%;
-  outline: none;
-}
-.lofi-waveform [data-slot="waveform-handle"] {
-  position: absolute;
-  left: calc(50% - 0.5px);
-  top: 4px;
-  bottom: 8px;
-  width: 1px;
-  background: var(--ink);
-  pointer-events: none;
-}
-.lofi-waveform [data-slot="waveform-handle"]::after {
-  content: "";
-  position: absolute;
-  left: -3.5px;
-  bottom: -8px;
-  box-sizing: border-box;
-  width: 8px;
-  height: 8px;
-  border: 1px solid var(--ink);
-  background: var(--ground);
-}
-/* the loop's line is softer: the bracket says what it is */
-.lofi-waveform [data-slot="waveform-handle"][data-handle="loop"] {
-  background: var(--soft);
-}
-.lofi-waveform .handle[data-dragging] [data-slot="waveform-handle"]::after {
-  background: var(--ink);
-}
-.lofi-waveform .handle:has(input:focus-visible) [data-slot="waveform-handle"]::after {
-  outline: 1px solid var(--ink);
-  outline-offset: 2px;
-}
-/* under a finger: the piece of the sound it hides, above it */
-.lofi-waveform [data-slot="waveform-loupe"] {
-  position: absolute;
-  top: 2px;
-  z-index: 3;
-  box-sizing: border-box;
-  border: 1px solid var(--edge);
-  background: var(--ground);
-  pointer-events: none;
-}
-.lofi-waveform [data-slot="waveform-loupe"] line {
-  stroke: var(--ink);
-  stroke-width: 1;
-}
-/* the readings in the corners */
-.lofi-waveform [data-slot="waveform-read"] {
-  position: absolute;
-  display: flex;
-  gap: 6px;
-  align-items: baseline;
+  font: 500 11px / 18px var(--mono);
+  color: inherit;
+  opacity: 0.7;
   white-space: nowrap;
-  pointer-events: none;
-}
-.lofi-waveform [data-slot="waveform-read"][data-corner="tl"] {
-  top: 6px;
-  left: 16px;
-  max-width: calc(50% - 16px);
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.lofi-waveform [data-slot="waveform-read"][data-corner="tr"] {
-  top: 6px;
-  right: 16px;
-}
-.lofi-waveform [data-slot="waveform-read"][data-corner="bl"] {
-  bottom: 6px;
-  left: 16px;
-}
-.lofi-waveform [data-slot="waveform-read"][data-corner="br"] {
-  bottom: 6px;
-  right: 16px;
-}
-.lofi-waveform [data-slot="waveform-read"] .lbl {
-  font: var(--tick);
-  color: var(--soft);
-}
-
-/* ---------------------------------------------------------------- plot */
-/* an EQ curve drawn as the screen is: the grid in hairlines, its 0 line in
-   the edge colour, the curve in the thing's colour over a faint wash, a
-   square for each band (filled while it is moved), the ruler and the chosen
-   band's values below */
-.lofi-plot {
-  min-width: 0;
-  font: 400 var(--t) / 18px var(--mono);
-  font-variant-numeric: tabular-nums;
-  color: var(--ink);
-  user-select: none;
-}
-.lofi-plot [data-slot="plot-surface"] {
-  position: relative;
-  background: var(--ground);
-  outline: 1px solid var(--line);
-  touch-action: none;
-  cursor: crosshair;
-}
-.lofi-plot[data-disabled] [data-slot="plot-surface"] {
-  cursor: default;
-}
-.lofi-plot [data-slot="plot-drawing"] {
-  position: absolute;
-  inset: 0;
-  display: block;
-  overflow: visible;
-}
-.lofi-plot .grid {
-  stroke: var(--line);
-  stroke-width: 1;
-}
-.lofi-plot .zero {
-  stroke: var(--edge);
-  stroke-width: 1;
-}
-.lofi-plot .wash {
-  fill: var(--tone-fill, color-mix(in oklab, var(--tone, var(--ink)) 16%, var(--ground)));
-  stroke: none;
-}
-.lofi-plot [data-slot="plot-curve"] {
-  fill: none;
-  stroke: var(--tone, var(--ink));
-  stroke-width: 1.5;
-}
-/* a band: the 2-D slider's thumb, a 44 px target around its square */
-.lofi-plot [data-slot="plot-band"] {
-  position: absolute;
-  width: 44px;
-  height: 44px;
-  translate: -50% -50%;
-  outline: none;
-  cursor: grab;
-  z-index: 1;
-}
-.lofi-plot [data-slot="plot-band"][data-dragging] {
-  cursor: grabbing;
-  z-index: 2;
-}
-.lofi-plot [data-slot="plot-handle"] {
-  position: absolute;
-  left: 18px;
-  top: 18px;
-  box-sizing: border-box;
-  width: 8px;
-  height: 8px;
-  border: 1.5px solid var(--ink);
-  background: var(--ground);
-  pointer-events: none;
-}
-.lofi-plot [data-slot="plot-band"][data-dragging] [data-slot="plot-handle"] {
-  background: var(--ink);
-}
-.lofi-plot [data-slot="plot-band"][data-chosen] [data-slot="plot-handle"] {
-  outline: 1px solid var(--soft);
-  outline-offset: 2px;
-}
-.lofi-plot [data-slot="plot-band"]:focus-visible [data-slot="plot-handle"] {
-  outline: 1px solid var(--ink);
-  outline-offset: 2px;
-}
-/* the gain at its edge: +6, 0, −6 above their lines */
-.lofi-plot [data-slot="plot-db"] {
-  position: absolute;
-  right: 3px;
-  translate: 0 -100%;
-  font: var(--tick);
-  color: var(--faint);
-  pointer-events: none;
-}
-.lofi-plot [data-slot="plot-ruler"] {
-  position: relative;
-  height: 18px;
-  font: var(--tick);
-  color: var(--soft);
-}
-/* the decades under their lines (20 at the start, 20k left out: the edge says it) */
-.lofi-plot [data-slot="plot-ruler"] span {
-  position: absolute;
-  top: 3px;
-  white-space: nowrap;
-}
-.lofi-plot [data-slot="plot-ruler"] span + span {
-  translate: -50% 0;
-}
-.lofi-plot [data-slot="plot-read"] {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 8px;
-  align-items: baseline;
-  min-height: 18px;
-  white-space: nowrap;
-}
-.lofi-plot [data-slot="plot-read"] b {
-  font-weight: 500;
-}
-.lofi-plot .lbl,
-.lofi-reduction .lbl {
-  font: var(--tick);
-  color: var(--soft);
-}
-
-/* ---------------------------------------------------------------- gain reduction */
-/* a compressor's reduction: a line in ink from the right on its scale, the
-   value in figures beside it */
-.lofi-reduction {
+.lofi-chain [data-slot="chain-remove"] {
+  grid-area: remove;
   display: grid;
-  grid-template-columns: auto 1fr auto;
-  align-items: center;
-  gap: 8px;
-  padding-bottom: 12px;
-  min-width: 0;
-  font: 400 var(--t) / 18px var(--mono);
-  font-variant-numeric: tabular-nums;
-  color: var(--ink);
+  place-items: center;
 }
-.lofi-reduction [data-slot="reduction-line"] {
-  position: relative;
-  height: 2px;
-  background: var(--line);
-}
-.lofi-reduction [data-slot="reduction-held"] {
-  position: absolute;
-  inset: 0;
-  background: var(--ink);
-  transform: scaleX(0);
-  transform-origin: right;
-}
-.lofi-reduction [data-slot="reduction-line"] i {
-  position: absolute;
-  top: 6px;
-  translate: 50% 0;
-  font: normal var(--tick);
-  color: var(--faint);
-}
-.lofi-reduction [data-slot="reduction-value"] {
-  min-width: 7ch;
-  text-align: right;
-  font-weight: 500;
+.lofi-chain [data-slot="chain-tail"] {
+  padding-top: var(--s3, 12px);
 }

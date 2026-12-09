@@ -33,7 +33,7 @@
       font: inherit;
       color: inherit;
       background: var(--ground);
-      border: 1px solid var(--edge);
+      border: var(--edge-w) solid var(--edge);
       border-radius: 0;
       height: 24px;
       max-width: 100%;
@@ -60,7 +60,7 @@
     /* the section in hand: letters, the chosen one inverted */
     :is(:scope, :scope *):is(.hand) {
       display: inline-flex;
-      gap: 4px;
+      gap: 0;
       flex: 0 1 auto;
       min-width: 0;
       overflow-x: auto;
@@ -78,6 +78,13 @@
     :is(:scope, :scope *):is(.sq) {
       min-width: 36px;
       padding: 0;
+    }
+    /* keys of one choice share one outline, a hairline between */
+    :is(:scope, :scope *):is(.hand > button + button) {
+      border-left: 0;
+    }
+    :is(:scope, :scope *):is(.hand > button:not(:last-child)) {
+      border-right-width: var(--hair-w);
     }
     /* a track with no loop in the section in hand: its lane has nothing to place */
     :is(:scope, :scope *):is([data-dim] .tname) {
@@ -101,14 +108,13 @@
     }
     :is(:scope, :scope *):is(.wave polygon) {
       fill: var(--ground);
-      opacity: 0.7;
     }
     /* kept and not heard: hatched over, its reason as its hint */
     :is(:scope, :scope *):is(.hatch),
     :is(:scope, :scope *):is(.rec:is([data-pocket^="song-audio-"]:not([data-pocket="song-audio-clip"]), [data-pocket^="song-silent-"], [data-pocket="song-clip-muted"])) {
       position: absolute;
       inset: 0;
-      background-image: repeating-linear-gradient(135deg, var(--ground) 0 1px, transparent 1px 6px);
+      background-image: repeating-linear-gradient(135deg, var(--ground) 0 2px, transparent 2px 6px);
     }
     /* a track kept and not heard, and one past the sixteen that play */
     :is(:scope, :scope *):is([data-pocket^="song-silent-"].tname, .past) {

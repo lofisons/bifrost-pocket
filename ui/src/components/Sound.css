@@ -10,32 +10,34 @@
       height: 100%;
       overflow-y: auto;
     }
+    /* the sound's name: the panel's loud word (Display, title size), one line */
     :is(:scope, :scope *):is(.name) {
-      font: var(--title);
+      flex: none;
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
     }
+    /* the shelves: lofisounds' tabs on a hairline; they wrap on a narrow panel */
     :is(:scope, :scope *):is(.shelves) {
-      display: flex;
       flex-wrap: wrap;
-      border-bottom: 1px solid var(--line);
       margin-bottom: -8px;
     }
-    :is(:scope, :scope *):is(.shelves button) {
-      border: 0;
-      color: var(--soft);
-      padding: 0 10px;
-    }
-    :is(:scope, :scope *):is(.shelves button[aria-selected="true"]) {
-      background: none;
-      color: var(--ink);
-      box-shadow: inset 0 -1px 0 var(--ink);
-    }
+    /* a shelf of many: one outline, its keys cells a row tall sharing hairlines */
     :is(:scope, :scope *):is(.shelf) {
       display: grid;
       grid-template-columns: repeat(auto-fill, minmax(128px, 1fr));
-      gap: 4px;
+      gap: 0;
+    }
+    :is(:scope, :scope *):is(.shelf > *) {
+      height: var(--h);
+      margin: 0;
+      border: 0;
+      box-shadow: inset calc(var(--hair-w) * -1) calc(var(--hair-w) * -1) 0 0 var(--edge);
+    }
+    @media (pointer: coarse) {
+      :is(:scope, :scope *):is(.shelf > *) {
+        height: var(--h-big);
+      }
     }
     :is(:scope, :scope *):is(.tname) {
       flex: 1 1 120px;
@@ -75,6 +77,6 @@
       font: var(--ui-strong);
       padding-bottom: 4px;
       margin-bottom: 12px;
-      border-bottom: 1px solid var(--line);
+      border-bottom: var(--hair-w) solid var(--edge);
     }
 }

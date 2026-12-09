@@ -508,7 +508,7 @@ export const definePrimitive = ((options: any) =>
   })) as typeof definePrimitiveOf;
 
 /** The number a typed text means: "-6", "-6 dB" or "12,5". */
-const typedNumber = (text: string) => {
+export const typedNumber = (text: string): number | null => {
   const parsed = Number.parseFloat(text.trim().replace(/\u2212/g, "-").replace(",", "."));
   return Number.isFinite(parsed) ? parsed : null;
 };
@@ -522,9 +522,10 @@ const INPUT_STYLE =
  * leaving the field gives the control the number typed, through its native
  * range input, as a drag would; Escape keeps the value. The framework keeps
  * drawing the readout's text under the field. `root` is the control's slot
- * (`knob`, `fader`). Returns what takes it away.
+ * (`knob`, `fader`). `parse` reads what was typed in the unit shown (a bare
+ * number by default). Returns what takes it away.
  */
-export function editableReadout(readout: HTMLElement, root: string) {
+export function editableReadout(readout: HTMLElement, root: string, parse: (text: string) => number | null = typedNumber) {
   let field: HTMLInputElement | null = null;
   const positioned = readout.style.position;
   const finish = (text: string | null) => {
@@ -536,7 +537,7 @@ export function editableReadout(readout: HTMLElement, root: string) {
     readout.removeAttribute("data-editing");
     readout.style.position = positioned;
     readout.focus({ preventScroll: true });
-    const typed = text === null ? null : typedNumber(text);
+    const typed = text === null ? null : parse(text);
     const input = readout
       .closest(`[data-slot="${root}"]`)
       ?.querySelector<HTMLInputElement>('input[type="range"]');

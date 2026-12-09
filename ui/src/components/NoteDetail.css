@@ -7,7 +7,7 @@
       align-items: center;
       gap: 14px;
       padding: 4px 8px;
-      border: 1px solid var(--line);
+      border: var(--hair-w) solid var(--edge);
       min-height: 52px;
     }
     /* inside a bar: the bar is the frame */

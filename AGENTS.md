@@ -38,9 +38,16 @@ playable in `lofisounds/showcase/index.html`.
   once is a switch; one that waits for a key to carry it out is a checkbox
   (`kit/Setting`).
 - The theme is the lofisons theme (`ui/src/theme/`: `theme-plain.css`, `scale.css`,
-  `colors.css`; Geist Mono and Geist from the app's own fonts), imported once in
-  `ui/src/main.tsx` before `lofisounds.css` and then `ui.css`. Colours are tokens
-  or the app's bands (`ui/src/lib/bands.ts`): never a raw colour.
+  `colors.css`, copied whole by `tools/lofisounds.mjs`; Geist Mono, Geist and Dela
+  Gothic One bundled from `@fontsource`, Geist Pixel in `ui/src/theme/fonts/`), imported
+  once in `ui/src/main.tsx` before `lofisounds.css` and then `ui.css`. Colours are tokens
+  or the app's bands (`ui/src/lib/bands.ts`, lofisons' nine): never a raw colour.
+- The look is lofisounds 2.0, *ultramar print* (its `docs/08-design-system.md`; the
+  migration and what was decided are in `docs/MIGRATION-2.0.md`). Bifrost Pocket has no
+  board of its own: it is printed as board `07-bifrost` (the family) and boards 02 and 03
+  (every part), in lofisounds' `lofisounds/showcase/reference/`. A view is plates that
+  share 2 px outlines; its one loud word is the sound's name (the panel's head) or, where
+  no panel shows it, the track's name on the screen; play is the one lifted key.
 - Before using ui-sdk itself, follow the ui-sdk skill.
 - The app's own parts carry `data-pocket` attributes, which styles, hints, lessons,
   controllers and tests select on: keep them when a part is replaced.

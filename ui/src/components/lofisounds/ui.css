@@ -36,7 +36,7 @@
   font: 400 var(--t) / 1 var(--mono);
   color: var(--ink);
   background: transparent;
-  border: 1px solid var(--edge);
+  border: var(--edge-w) solid var(--edge);
   border-radius: 0;
   box-shadow: none;
   translate: none;
@@ -86,14 +86,15 @@
 }
 /* on, pressed, chosen: inverted, the one that matters reads first */
 [data-slot="button"]:is([aria-pressed="true"], [data-on]),
-[data-slot="button"][data-variant="primary"],
+/* a dialog's answer can be its one primary key: a close or a toast's action drawn as one (1.4) */
+:is([data-slot="button"], [data-slot="dialog-close"], [data-slot="alert-dialog-close"], [data-slot="toast-action"])[data-variant="primary"],
 :is([data-slot="toggle"], [data-slot="toggle-group-item"]):is([aria-pressed="true"], [data-pressed], [data-state="on"], [aria-checked="true"]) {
   background: var(--on);
   color: var(--primary-foreground);
   border-color: var(--on);
 }
 @media (hover: hover) and (pointer: fine) {
-  [data-slot="button"][data-variant="primary"]:hover {
+  :is([data-slot="button"], [data-slot="dialog-close"], [data-slot="alert-dialog-close"], [data-slot="toast-action"])[data-variant="primary"]:hover {
     background: color-mix(in oklab, var(--on) 86%, var(--ground));
   }
 }
@@ -103,12 +104,12 @@
   border-color: transparent;
 }
 /* what cannot be put back by hand: the stop colour on its edge and its word */
-[data-slot="button"][data-variant="destructive"] {
+:is([data-slot="button"], [data-slot="dialog-close"], [data-slot="alert-dialog-close"], [data-slot="toast-action"])[data-variant="destructive"] {
   color: var(--stop);
   border-color: color-mix(in oklab, var(--stop) 60%, var(--ground));
 }
 @media (hover: hover) and (pointer: fine) {
-  [data-slot="button"][data-variant="destructive"]:hover {
+  :is([data-slot="button"], [data-slot="dialog-close"], [data-slot="alert-dialog-close"], [data-slot="toast-action"])[data-variant="destructive"]:hover {
     background: color-mix(in oklab, var(--stop) 10%, transparent);
   }
 }
@@ -166,7 +167,7 @@
   outline: none;
 }
 :is([data-slot="button"], [data-slot="toggle"], [data-slot="toggle-group-item"], [data-slot="menu-trigger"], [data-slot="dialog-trigger"], [data-slot="alert-dialog-trigger"], [data-slot="dialog-close"], [data-slot="alert-dialog-close"], [data-slot="toast-action"], [data-slot="toast-close"], [data-slot="popover-trigger"], [data-slot="switch"], [data-slot="checkbox"], :is([data-slot="radio-group-item"], [data-slot="radio"]), :is([data-slot="tabs-trigger"], [data-slot="tabs-tab"])):focus-visible {
-  outline: 2px solid var(--ink);
+  outline: 2px solid var(--focus, var(--ink));
   outline-offset: 2px;
   box-shadow: none;
 }
@@ -185,7 +186,7 @@
   isolation: isolate;
 }
 :is([data-slot="toggle-group"], [data-slot="button-group"]) > * + * {
-  margin-left: -1px;
+  margin-left: calc(var(--edge-w) * -1);
 }
 :is([data-slot="toggle-group"], [data-slot="button-group"]) > :is([aria-pressed="true"], [data-pressed], [data-state="on"], [aria-checked="true"], :focus-visible) {
   z-index: 1;
@@ -204,7 +205,7 @@
   border-radius: 50%;
   background: var(--faint);
 }
-[data-slot="led"][data-signal="go"] { background: var(--go); }
+[data-slot="led"][data-signal="go"] { background: var(--led-lit); }
 [data-slot="led"][data-signal="warn"] { background: var(--warn); }
 [data-slot="led"][data-signal="stop"] { background: var(--stop); }
 [data-slot="led"][data-signal="ink"] { background: var(--ink); }
@@ -216,12 +217,6 @@
 }
 @keyframes lofi-blink {
   50% { opacity: 0.25; }
-}
-
-/* the native input a choice keeps for forms is out of sight, and square too */
-input[data-slot$="-input"]:is([type="radio"], [type="checkbox"]) {
-  appearance: none;
-  border-radius: 0;
 }
 
 /* ---------------------------------------------------------------- switch */
@@ -242,7 +237,7 @@ input[data-slot$="-input"]:is([type="radio"], [type="checkbox"]) {
   padding: 0;
   margin: 0;
   background: var(--ground);
-  border: 1px solid var(--edge);
+  border: var(--edge-w) solid var(--edge);
   border-radius: 0;
   box-shadow: none;
   cursor: pointer;
@@ -327,7 +322,7 @@ input[data-slot$="-input"]:is([type="radio"], [type="checkbox"]) {
   margin: 0;
   color: var(--primary-foreground);
   background: var(--ground);
-  border: 1px solid var(--edge);
+  border: var(--edge-w) solid var(--edge);
   border-radius: 0;
   box-shadow: none;
   cursor: pointer;
@@ -385,7 +380,7 @@ input[data-slot$="-input"]:is([type="radio"], [type="checkbox"]) {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  min-height: var(--row, var(--h));
+  min-height: var(--h);
   font: 400 var(--t) / 1.4 var(--mono);
   cursor: pointer;
   user-select: none;
@@ -401,7 +396,7 @@ input[data-slot$="-input"]:is([type="radio"], [type="checkbox"]) {
   font: 400 var(--t) / 18px var(--mono);
   color: var(--ink);
   background: transparent;
-  border: 1px solid var(--edge);
+  border: var(--edge-w) solid var(--edge);
   border-radius: 0;
   box-shadow: none;
   min-width: 0;
@@ -473,6 +468,15 @@ input[data-slot$="-input"]:is([type="radio"], [type="checkbox"]) {
   gap: 8px;
   cursor: pointer;
   user-select: none;
+}
+/* the chosen word on one line, cut short when the field is narrow */
+[data-slot="select-value"] {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: left;
 }
 [data-slot="select-trigger"] svg {
   width: 12px;
@@ -565,9 +569,78 @@ input[data-slot$="-input"]:is([type="radio"], [type="checkbox"]) {
   width: 100%;
 }
 
+/* ---------------------------------------------------------------- mention box (token input) */
+/* 1.4 · a box of words and mentions (the UI SDK's token input): its text as a
+   field's, its placeholder faint; a mention is a tag in the text, its kind
+   engraved before its name, inverted when it is chosen to be taken out whole;
+   `@` opens a menu of what can be mentioned (the menu's list, below) */
+[data-slot="token-input-editor"] {
+  min-height: 18px;
+  font: 400 var(--t-body) / 18px var(--mono);
+  color: var(--ink);
+  outline: none;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  cursor: text;
+}
+[data-slot="token-input-editor"][data-empty]::before {
+  content: attr(aria-placeholder);
+  color: var(--faint);
+  pointer-events: none;
+}
+[data-slot="token-input-token"] {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
+  margin: 0 1px;
+  padding: 0 4px;
+  font: 500 var(--t) / 16px var(--mono);
+  color: var(--ink);
+  background: var(--screen);
+  border: 1px solid var(--line);
+  border-radius: 0;
+  white-space: nowrap;
+}
+[data-slot="token-input-token"]:is([data-selected], [aria-selected="true"]) {
+  background: var(--on);
+  border-color: var(--on);
+  color: var(--primary-foreground);
+}
+[data-slot="token-input-token"] > :first-child:not([data-slot]) {
+  font: var(--legend);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: inherit;
+  opacity: 0.7;
+}
+[data-slot="token-input-token-remove"] {
+  display: inline-grid;
+  place-items: center;
+  align-self: center;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  opacity: 0.7;
+  cursor: pointer;
+}
+@media (hover: hover) and (pointer: fine) {
+  [data-slot="token-input-token-remove"]:hover {
+    opacity: 1;
+  }
+}
+[data-slot="trigger-menu-content"] {
+  max-height: min(320px, var(--available-height, 320px));
+  overflow-y: auto;
+}
+[data-slot="trigger-menu-empty"] {
+  padding: 8px 12px;
+  color: var(--faint);
+}
+
 /* ---------------------------------------------------------------- menu · select's list */
 /* Bifrost Pocket's menu: a hairline box on the popover, rows of 32 (40 under a finger) parted by lines */
-:is([data-slot="dropdown-menu-content"], [data-slot="select-content"], [data-slot="menu-content"], [data-slot="popover-content"], [data-slot="combobox-content"]) {
+:is([data-slot="dropdown-menu-content"], [data-slot="select-content"], [data-slot="menu-content"], [data-slot="popover-content"], [data-slot="combobox-content"], [data-slot="trigger-menu-content"]) {
   z-index: 60;
   min-width: 168px;
   max-width: calc(100vw - 16px);
@@ -575,7 +648,7 @@ input[data-slot$="-input"]:is([type="radio"], [type="checkbox"]) {
   font: 400 var(--t) / 18px var(--mono);
   color: var(--popover-foreground);
   background: var(--popover);
-  border: 1px solid var(--edge);
+  border: var(--edge-w) solid var(--edge);
   border-radius: 0;
   box-shadow: none;
   outline: none;
@@ -585,11 +658,27 @@ input[data-slot$="-input"]:is([type="radio"], [type="checkbox"]) {
 [data-slot="popover-content"] {
   padding: 12px;
 }
-:is([data-slot="dropdown-menu-item"], [data-slot="select-item"], [data-slot="menu-item"], [data-slot="menu-checkbox-item"], [data-slot="menu-radio-item"], [data-slot="dropdown-menu-checkbox-item"], [data-slot="dropdown-menu-radio-item"], [data-slot="combobox-item"]) {
+/* 1.4 · a popover's word and words; one that holds a command list is the list's box */
+[data-slot="popover-content"]:has(> [data-slot="command"]) {
+  padding: 0;
+}
+[data-slot="popover-title"] {
+  margin: 0 0 8px;
+  font: 500 var(--t-legend) / 12px var(--mono);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--soft);
+}
+[data-slot="popover-description"] {
+  margin: 0;
+  font: 400 var(--t) / 18px var(--mono);
+  color: var(--soft);
+}
+:is([data-slot="dropdown-menu-item"], [data-slot="select-item"], [data-slot="menu-item"], [data-slot="menu-checkbox-item"], [data-slot="menu-radio-item"], [data-slot="dropdown-menu-checkbox-item"], [data-slot="dropdown-menu-radio-item"], [data-slot="combobox-item"], [data-slot="trigger-menu-item"]) {
   position: relative;
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-start;
   gap: 16px;
   height: var(--h);
   padding: 0 12px;
@@ -598,26 +687,32 @@ input[data-slot$="-input"]:is([type="radio"], [type="checkbox"]) {
   outline: none;
   user-select: none;
 }
-:is([data-slot="dropdown-menu-item"], [data-slot="select-item"], [data-slot="menu-item"], [data-slot="menu-checkbox-item"], [data-slot="menu-radio-item"], [data-slot="dropdown-menu-checkbox-item"], [data-slot="dropdown-menu-radio-item"], [data-slot="combobox-item"]) + :is([data-slot="dropdown-menu-item"], [data-slot="select-item"], [data-slot="menu-item"], [data-slot="menu-checkbox-item"], [data-slot="menu-radio-item"], [data-slot="dropdown-menu-checkbox-item"], [data-slot="dropdown-menu-radio-item"], [data-slot="combobox-item"]) {
+:is([data-slot="dropdown-menu-item"], [data-slot="select-item"], [data-slot="menu-item"], [data-slot="menu-checkbox-item"], [data-slot="menu-radio-item"], [data-slot="dropdown-menu-checkbox-item"], [data-slot="dropdown-menu-radio-item"], [data-slot="combobox-item"], [data-slot="trigger-menu-item"]) + :is([data-slot="dropdown-menu-item"], [data-slot="select-item"], [data-slot="menu-item"], [data-slot="menu-checkbox-item"], [data-slot="menu-radio-item"], [data-slot="dropdown-menu-checkbox-item"], [data-slot="dropdown-menu-radio-item"], [data-slot="combobox-item"], [data-slot="trigger-menu-item"]) {
   border-top: 1px solid var(--line);
 }
 @media (pointer: coarse) {
-  :is([data-slot="dropdown-menu-item"], [data-slot="select-item"], [data-slot="menu-item"], [data-slot="menu-checkbox-item"], [data-slot="menu-radio-item"], [data-slot="dropdown-menu-checkbox-item"], [data-slot="dropdown-menu-radio-item"], [data-slot="combobox-item"]) {
+  :is([data-slot="dropdown-menu-item"], [data-slot="select-item"], [data-slot="menu-item"], [data-slot="menu-checkbox-item"], [data-slot="menu-radio-item"], [data-slot="dropdown-menu-checkbox-item"], [data-slot="dropdown-menu-radio-item"], [data-slot="combobox-item"], [data-slot="trigger-menu-item"]) {
     height: var(--h-big);
   }
 }
-:is([data-slot="dropdown-menu-item"], [data-slot="select-item"], [data-slot="menu-item"], [data-slot="menu-checkbox-item"], [data-slot="menu-radio-item"], [data-slot="dropdown-menu-checkbox-item"], [data-slot="dropdown-menu-radio-item"], [data-slot="combobox-item"])[data-highlighted] {
+/* the row the pointer or the arrows are on is [data-highlighted]; a bare
+   :hover only where there is a hover, or a tap leaves a row washed (1.4) */
+:is([data-slot="dropdown-menu-item"], [data-slot="select-item"], [data-slot="menu-item"], [data-slot="menu-checkbox-item"], [data-slot="menu-radio-item"], [data-slot="dropdown-menu-checkbox-item"], [data-slot="dropdown-menu-radio-item"], [data-slot="combobox-item"], [data-slot="trigger-menu-item"])[data-highlighted],
+:is([data-slot="combobox-item"], [data-slot="trigger-menu-item"])[aria-selected="true"] {
   background: var(--hover);
   color: inherit;
 }
 @media (hover: hover) and (pointer: fine) {
-  :is([data-slot="dropdown-menu-item"], [data-slot="select-item"], [data-slot="menu-item"], [data-slot="menu-checkbox-item"], [data-slot="menu-radio-item"], [data-slot="dropdown-menu-checkbox-item"], [data-slot="dropdown-menu-radio-item"], [data-slot="combobox-item"]):hover {
+  :is([data-slot="dropdown-menu-item"], [data-slot="select-item"], [data-slot="menu-item"], [data-slot="menu-checkbox-item"], [data-slot="menu-radio-item"], [data-slot="dropdown-menu-checkbox-item"], [data-slot="dropdown-menu-radio-item"], [data-slot="combobox-item"], [data-slot="trigger-menu-item"]):hover {
     background: var(--hover);
     color: inherit;
   }
 }
-/* the one that is chosen: a rule of ink at its left, the word in bold */
-:is([data-slot="dropdown-menu-item"], [data-slot="select-item"], [data-slot="menu-item"], [data-slot="menu-checkbox-item"], [data-slot="menu-radio-item"], [data-slot="dropdown-menu-checkbox-item"], [data-slot="dropdown-menu-radio-item"], [data-slot="combobox-item"]):is([data-on], [aria-current="true"], [aria-selected="true"], [aria-checked="true"], [data-selected], [data-checked]) {
+/* the one that is chosen: a rule of ink at its left, the word in bold. (In a
+   combobox or a trigger menu aria-selected is only the row the arrows are on:
+   a wash, above.) */
+:is([data-slot="dropdown-menu-item"], [data-slot="select-item"], [data-slot="menu-item"], [data-slot="menu-checkbox-item"], [data-slot="menu-radio-item"], [data-slot="dropdown-menu-checkbox-item"], [data-slot="dropdown-menu-radio-item"], [data-slot="combobox-item"], [data-slot="trigger-menu-item"]):is([data-on], [aria-current="true"], [aria-checked="true"], [data-selected], [data-checked]),
+:is([data-slot="dropdown-menu-item"], [data-slot="select-item"], [data-slot="menu-item"], [data-slot="menu-checkbox-item"], [data-slot="menu-radio-item"], [data-slot="dropdown-menu-checkbox-item"], [data-slot="dropdown-menu-radio-item"])[aria-selected="true"] {
   box-shadow: inset 2px 0 0 var(--ink);
   font-weight: 600;
 }
@@ -626,17 +721,30 @@ input[data-slot$="-input"]:is([type="radio"], [type="checkbox"]) {
   cursor: default;
   background: none;
 }
-/* what cannot be put back by hand says so with the one red light */
-:is([data-slot="dropdown-menu-item"], [data-slot="menu-item"]):is([data-danger], [data-variant="destructive"])::before {
+/* what cannot be put back by hand says so with the one red light, at the
+   row's end, so its words start where the others' do; out when it cannot be pressed */
+:is([data-slot="dropdown-menu-item"], [data-slot="menu-item"]):is([data-danger], [data-variant="destructive"])::after {
   content: "";
+  order: 99;
   width: 6px;
   height: 6px;
+  margin-left: auto;
   border-radius: 50%;
-  margin-right: -8px;
   background: var(--stop);
   flex: none;
 }
-:is([data-slot="dropdown-menu-label"], [data-slot="select-label"], [data-slot="menu-group-label"]) {
+:is([data-slot="dropdown-menu-item"], [data-slot="menu-item"]):is([data-danger], [data-variant="destructive"]):is([data-disabled], [aria-disabled="true"])::after {
+  background: var(--line);
+}
+/* what follows the words (a shortcut, a note, the tick of the chosen) keeps to the row's end */
+:is([data-slot="dropdown-menu-shortcut"], [data-slot="menu-shortcut"], [data-slot="menu-note"], [data-slot="select-item-indicator"], [data-slot="menu-item-indicator"]) {
+  margin-left: auto;
+}
+* + :is([data-slot="dropdown-menu-label"], [data-slot="select-label"], [data-slot="menu-group-label"], [data-slot="trigger-menu-group-label"]),
+* + * > :is([data-slot="menu-group-label"], [data-slot="trigger-menu-group-label"]):first-child {
+  border-top: var(--edge-w) solid var(--edge);
+}
+:is([data-slot="dropdown-menu-label"], [data-slot="select-label"], [data-slot="menu-group-label"], [data-slot="trigger-menu-group-label"]) {
   padding: 8px 12px 6px;
   font: 400 var(--t-legend) / 12px var(--mono);
   color: var(--soft);
@@ -654,6 +762,141 @@ input[data-slot$="-input"]:is([type="radio"], [type="checkbox"]) {
   height: 1px;
   margin: 0;
   background: var(--edge);
+}
+
+/* ---------------------------------------------------------------- command (the palette) */
+/* the menu's hand over a dialog: a field on a hairline, the rows of the menu, each group's word engraved */
+[data-command-dialog] {
+  width: min(520px, calc(100vw - 32px));
+}
+:is([data-slot="dialog-content"], [data-slot="alert-dialog-content"])[data-command-dialog]:not([data-presentation="sheet"]) {
+  margin: 0 auto;
+  top: 18dvh;
+  bottom: auto;
+}
+[data-command-dialog] > [data-slot="dialog-title"],
+[data-command-dialog] > [data-slot="dialog-description"] {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+[data-slot="command"] {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  font: 400 var(--t) / 18px var(--mono);
+  color: var(--popover-foreground);
+}
+[data-slot="command-input-wrapper"] {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: var(--h-big);
+  padding: 0 12px;
+  border-bottom: var(--edge-w) solid var(--edge);
+}
+[data-slot="command-input-wrapper"] svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  color: var(--soft);
+}
+[data-slot="command-input"] {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  font: inherit;
+  color: var(--ink);
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  outline: none;
+}
+[data-slot="command-input"]::placeholder {
+  color: var(--faint);
+}
+[data-slot="command-list"] {
+  max-height: min(360px, 60dvh);
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+[data-slot="command-group"] + [data-slot="command-group"] {
+  border-top: var(--edge-w) solid var(--edge);
+}
+[data-slot="command-group-label"] {
+  padding: 8px 12px 6px;
+  font: 400 var(--t-legend) / 12px var(--mono);
+  color: var(--soft);
+  border-bottom: 1px solid var(--line);
+}
+[data-slot="command-item"] {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: var(--h);
+  padding: 0 12px;
+  cursor: pointer;
+  outline: none;
+  user-select: none;
+}
+[data-slot="command-item"] + [data-slot="command-item"] {
+  border-top: 1px solid var(--line);
+}
+@media (pointer: coarse) {
+  [data-slot="command-item"] {
+    height: var(--h-big);
+  }
+}
+[data-slot="command-item"]:is([data-selected], [data-highlighted], [aria-selected="true"]) {
+  background: var(--hover);
+}
+@media (hover: hover) and (pointer: fine) {
+  [data-slot="command-item"]:hover {
+    background: var(--hover);
+  }
+}
+[data-slot="command-item"]:is([data-selected], [data-highlighted], [aria-selected="true"]) {
+  box-shadow: inset 2px 0 0 var(--ink);
+}
+/* 1.4 · the one that is on (the pattern playing): a rule of ink at its left, the word in bold */
+[data-slot="command-item"]:is([data-on], [aria-current="true"]) {
+  box-shadow: inset 2px 0 0 var(--ink);
+  font-weight: 600;
+}
+/* 1.4 · what cannot be put back by hand: the one red light, as a menu's */
+[data-slot="command-item"][data-danger]::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  margin-right: -8px;
+  background: var(--stop);
+  flex: none;
+}
+[data-slot="command-item"]:is([data-disabled], [aria-disabled="true"]) {
+  color: var(--faint);
+  cursor: default;
+}
+[data-slot="command-shortcut"] {
+  margin-left: auto;
+  font: 400 var(--t-legend) / 12px var(--mono);
+  color: var(--soft);
+}
+[data-slot="command-separator"] {
+  height: 1px;
+  background: var(--edge);
+}
+[data-slot="command-empty"] {
+  padding: 16px 12px;
+  color: var(--soft);
+}
+[data-slot="command-empty"]:not([data-empty]) {
+  display: none;
 }
 
 /* ---------------------------------------------------------------- tabs */
@@ -724,12 +967,12 @@ input[data-slot$="-input"]:is([type="radio"], [type="checkbox"]) {
   width: fit-content;
 }
 [data-slot="tabs-list"][data-variant="keys"] > :is([data-slot="tabs-trigger"], [data-slot="tabs-tab"]) {
-  border: 1px solid var(--edge);
+  border: var(--edge-w) solid var(--edge);
   color: var(--ink);
   font-weight: 400;
 }
 [data-slot="tabs-list"][data-variant="keys"] > :is([data-slot="tabs-trigger"], [data-slot="tabs-tab"]) + :is([data-slot="tabs-trigger"], [data-slot="tabs-tab"]) {
-  margin-left: -1px;
+  margin-left: calc(var(--edge-w) * -1);
 }
 [data-slot="tabs-list"][data-variant="keys"] > :is([data-slot="tabs-trigger"], [data-slot="tabs-tab"]):is([aria-selected="true"], [data-active], [data-selected], [data-state="active"]) {
   background: var(--on);
@@ -749,7 +992,7 @@ input[data-slot$="-input"]:is([type="radio"], [type="checkbox"]) {
   font: 500 var(--t-legend) / 1 var(--mono);
   color: var(--soft);
   background: none;
-  border: 1px solid var(--edge);
+  border: var(--edge-w) solid var(--edge);
   border-radius: 0;
   white-space: nowrap;
 }
@@ -915,7 +1158,7 @@ kbd {
   font: 400 var(--t-body) / 1.5 var(--mono);
   color: var(--popover-foreground);
   background: var(--popover);
-  border: 1px solid var(--edge);
+  border: var(--edge-w) solid var(--edge);
   border-radius: 0;
   box-shadow: none;
 }
@@ -980,7 +1223,7 @@ kbd {
   font: 400 var(--t) / 18px var(--mono);
   color: var(--ink);
   background: var(--popover);
-  border: 1px solid var(--edge);
+  border: var(--edge-w) solid var(--edge);
   border-radius: 0;
   box-shadow: none;
 }
@@ -995,7 +1238,7 @@ kbd {
 }
 :is([data-slot="alert"], [data-slot="toast"])[data-variant="go"]::before,
 [data-slot="toast"][data-type="success"]::before,
-:is([data-slot="alert"], [data-slot="toast"])[data-variant="success"]::before { background: var(--go); }
+:is([data-slot="alert"], [data-slot="toast"])[data-variant="success"]::before { background: var(--led-lit); }
 :is([data-slot="alert"], [data-slot="toast"])[data-variant="warn"]::before,
 [data-slot="toast"][data-type="warning"]::before,
 :is([data-slot="alert"], [data-slot="toast"])[data-variant="warning"]::before { background: var(--warn); }
@@ -1109,14 +1352,39 @@ kbd {
   font: 400 var(--t) / var(--h) var(--mono);
   font-variant-numeric: tabular-nums;
   color: var(--ink);
-  border: 1px solid var(--edge);
+  border: var(--edge-w) solid var(--edge);
   cursor: ns-resize;
   touch-action: none;
   user-select: none;
   outline: none;
 }
+/* 1.4 · dense, beside dense keys (a strip's mute and solo, a track's header): 24 high */
+[data-slot="number-box"][data-size="sm"] {
+  height: var(--h-dense);
+  padding: 0 4px;
+  line-height: var(--h-dense);
+}
+/* 1.4 · plain, inside a reading or under a knob: no box, the value underlined with dots as a settable reading is */
+[data-slot="number-box"][data-variant="plain"] {
+  height: auto;
+  padding: 0;
+  line-height: inherit;
+  font: inherit;
+  border: 0;
+  background: none;
+  text-decoration: underline dotted var(--edge);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+}
+@media (hover: hover) and (pointer: fine) {
+  [data-slot="number-box"][data-variant="plain"]:hover { background: none; text-decoration-color: var(--ink); }
+}
+/* the same two faces on the React NumberBox (size, variant) */
+[data-slot="number-input"][data-number-box][data-size="sm"] { height: var(--h-dense); padding: 0 4px; }
+[data-slot="number-input"][data-number-box][data-variant="plain"] { height: auto; padding: 0; border: 0; background: none; }
+[data-slot="number-input"][data-number-box][data-variant="plain"] [data-slot="number-input-control"] { text-decoration: underline dotted var(--edge); text-decoration-thickness: 1px; text-underline-offset: 4px; }
 @media (pointer: coarse) {
-  [data-slot="number-box"] { height: var(--h-big); line-height: var(--h-big); }
+  [data-slot="number-box"]:not([data-variant="plain"]) { height: var(--h-big); line-height: var(--h-big); }
 }
 [data-slot="number-box"] > [data-slot="number-box-label"] {
   font: 500 var(--t-legend) / 1 var(--mono);
@@ -1137,7 +1405,7 @@ kbd {
   [data-slot="number-box"]:hover { background: var(--hover); }
 }
 [data-slot="number-box"]:is([data-dragging], :focus-visible) { border-color: var(--ink); }
-[data-slot="number-box"]:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+[data-slot="number-box"]:focus-visible { outline: 2px solid var(--focus, var(--ink)); outline-offset: 2px; }
 
 /* the same box on the UI SDK's number input (react: NumberBox) */
 [data-slot="number-input"][data-number-box] {
@@ -1149,10 +1417,10 @@ kbd {
   font: 400 var(--t) / 1 var(--mono);
   font-variant-numeric: tabular-nums;
   color: var(--ink);
-  border: 1px solid var(--edge);
+  border: var(--edge-w) solid var(--edge);
 }
 @media (pointer: coarse) {
-  [data-slot="number-input"][data-number-box] { height: var(--h-big); }
+  [data-slot="number-input"][data-number-box]:not([data-variant="plain"]) { height: var(--h-big); }
 }
 @media (hover: hover) and (pointer: fine) {
   [data-slot="number-input"][data-number-box]:hover { background: var(--hover); }
@@ -1201,6 +1469,236 @@ kbd {
     transition: none !important;
     animation: none !important;
   }
+}
+
+/* ---------------------------------------------------------------- fold (1.2) */
+/* a panel that folds: its head a key the panel's width (icon, word, what it
+   holds, a chevron that turns), its body opening to its own height */
+[data-fold] {
+  min-width: 0;
+  border-bottom: 1px solid var(--line);
+}
+[data-fold] > [data-slot="collapsible-trigger"] {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 40px;
+  padding: 0 16px;
+  font: 600 var(--t-body) / 1 var(--font-heading, var(--mono));
+  color: var(--ink);
+  background: none;
+  border: 0;
+  border-radius: 0;
+  text-align: left;
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  transition: background var(--dur-fast, 140ms) var(--ease, ease);
+}
+@media (hover: hover) and (pointer: fine) {
+  [data-fold] > [data-slot="collapsible-trigger"]:hover {
+    background: var(--hover);
+  }
+}
+[data-fold] > [data-slot="collapsible-trigger"]:focus {
+  outline: none;
+}
+[data-fold] > [data-slot="collapsible-trigger"]:focus-visible {
+  outline: 2px solid var(--focus, var(--ink));
+  outline-offset: -2px;
+}
+[data-fold] > [data-slot="collapsible-trigger"] > svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+}
+[data-slot="fold-aside"] {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font: 400 var(--t) / 1 var(--mono);
+  color: var(--faint);
+}
+[data-slot="fold-word"] + [data-slot="fold-chevron"] {
+  margin-left: auto;
+}
+[data-slot="fold-chevron"] {
+  color: var(--faint);
+  transition: rotate var(--dur-fast, 140ms) var(--ease, ease);
+}
+[data-fold] > [aria-expanded="true"] [data-slot="fold-chevron"] {
+  rotate: 180deg;
+}
+[data-fold] > [data-slot="collapsible-panel"] {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+  padding: 0 16px 16px;
+  overflow: hidden;
+  height: var(--collapsible-panel-height);
+  transition: height var(--dur-base, 220ms) var(--ease, ease);
+}
+[data-fold] > [data-slot="collapsible-panel"]:is([data-starting-style], [data-ending-style]) {
+  height: 0;
+}
+[data-fold] > [data-slot="collapsible-panel"][hidden] {
+  display: none;
+}
+/* quiet: a fold inside a panel (more choices), no rule under it, its head in the body's type */
+[data-fold][data-variant="quiet"] {
+  border-bottom: 0;
+}
+[data-fold][data-variant="quiet"] > [data-slot="collapsible-trigger"] {
+  min-height: 32px;
+  padding: 0;
+  font: 400 var(--t) / 1 var(--mono);
+  color: var(--soft);
+}
+@media (hover: hover) and (pointer: fine) {
+  [data-fold][data-variant="quiet"] > [data-slot="collapsible-trigger"]:hover {
+    background: none;
+    color: var(--ink);
+  }
+}
+[data-fold][data-variant="quiet"] > [data-slot="collapsible-panel"] {
+  padding: 8px 0 0;
+}
+@media (pointer: coarse) {
+  [data-fold][data-variant="quiet"] > [data-slot="collapsible-trigger"] {
+    min-height: 40px;
+  }
+}
+
+/* ---------------------------------------------------------------- fold (2.0) */
+/* folds stacked in a panel are plates: each shares its 2 px outline of ink
+   with the next (a quiet fold, inside a plate, keeps no rule) */
+[data-fold]:not([data-variant="quiet"]) {
+  border-bottom: var(--edge-w) solid var(--edge);
+}
+
+/* ---------------------------------------------------------------- negative (2.0) */
+/* a region printed in negative (the row that plays, the one now): ink for the
+   ground and the ground for ink, and the scale's names turned with it, so
+   every part inside it (keys, tags, LEDs, hairlines) prints itself in
+   negative too. Put data-negative on the region. */
+[data-negative] {
+  background: var(--foreground);
+  color: var(--background);
+  --ink: var(--background);
+  --ground: var(--foreground);
+  --edge: var(--background);
+  --soft: color-mix(in oklab, var(--background) 78%, var(--foreground));
+  --faint: color-mix(in oklab, var(--background) 78%, var(--foreground));
+  --line: color-mix(in oklab, var(--background) 30%, transparent);
+  --hover: color-mix(in oklab, var(--background) 14%, transparent);
+  --selected: color-mix(in oklab, var(--background) 18%, transparent);
+  --pressed: color-mix(in oklab, var(--background) 24%, transparent);
+}
+
+/* ---------------------------------------------------------------- swatch (1.2) */
+/* a key showing a colour of one's own, opening the colour picker on a hairline popover */
+[data-swatch] [data-slot="popover-trigger"] {
+  padding: 4px;
+}
+[data-slot="color-picker-swatch"] {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-width: 16px;
+  min-height: 16px;
+  border-radius: 0;
+  outline: 1px solid var(--line);
+  background: var(--color-picker-color, transparent);
+}
+[data-swatch-panel] {
+  display: grid;
+  gap: 8px;
+  width: 224px;
+  padding: 12px;
+}
+[data-slot="color-picker-area"] {
+  position: relative;
+  height: 140px;
+  border-radius: 0;
+  touch-action: none;
+  background: var(--color-area-background);
+  outline: 1px solid var(--line);
+}
+[data-slot="color-picker-slider"] {
+  position: relative;
+  height: 12px;
+  border-radius: 0;
+  touch-action: none;
+  background: var(--color-slider-background);
+  outline: 1px solid var(--line);
+}
+/* the thumbs sit centred on the point they mark */
+[data-slot="color-picker-area-thumb"] {
+  translate: -50% -50%;
+}
+[data-slot="color-picker-slider-thumb"] {
+  top: 50%;
+  translate: -50% -50%;
+}
+:is([data-slot="color-picker-area-thumb"], [data-slot="color-picker-slider-thumb"]) {
+  width: 8px;
+  height: 8px;
+  border-radius: 0;
+  box-sizing: border-box;
+  border: 1.5px solid var(--ink);
+  background: var(--ground);
+  outline: 1px solid var(--ground);
+}
+:is([data-slot="color-picker-area-thumb"], [data-slot="color-picker-slider-thumb"]):is([data-dragging], :focus-visible) {
+  background: var(--ink);
+}
+[data-slot="color-picker-input"] {
+  height: var(--h);
+  padding: 0 8px;
+  font: 400 var(--t) / 1 var(--mono);
+  color: var(--ink);
+  background: var(--ground);
+  border: var(--edge-w) solid var(--edge);
+  border-radius: 0;
+}
+[data-slot="color-picker-input"]:focus {
+  outline: none;
+  border-color: var(--ink);
+}
+
+/* ---------------------------------------------------------------- hidden form inputs (1.2) */
+/* The UI SDK keeps a visually hidden input beside a select, a switch, a checkbox (and other parts) for forms,
+   positioned absolutely. Inside a panel that scrolls, nothing positioned holds it, so it
+   escaped the panel and made the page taller on a phone. Fixed, it never adds to a scroll. */
+:is([data-slot$="-form-input"], [data-slot$="-hidden-input"], :is(input, textarea, select)[aria-hidden="true"][tabindex="-1"]) {
+  position: fixed !important;
+  top: 0;
+  left: 0;
+}
+
+/* ---------------------------------------------------------------- scrollbars (1.4) */
+/* A panel that scrolls keeps a thin bar in the edge's colour on no track, square: a
+   desktop's wide grey bar took a key's width from the panel and wrapped its rows. */
+:root {
+  scrollbar-color: var(--edge) transparent;
+}
+
+/* ---------------------------------------------------------------- touch (1.4) */
+/* A tap paints no grey flash of the browser's: every part answers under the
+   hand itself (a key's press, a pad's light). Inherited, so it reaches an
+   app's own parts too. */
+:root {
+  -webkit-tap-highlight-color: transparent;
+}
+/* not inherited: every element, at no weight, so a part can still hide its own */
+:where(*) {
+  scrollbar-width: thin;
 }
 
 /* ---------------------------------------------------------------- motion (1.5) */
@@ -1310,10 +1808,1200 @@ kbd {
   }
 }
 
-/* ---------------------------------------------------------------- touch (1.4) */
-/* A tap paints no grey flash of the browser's: every part answers under the
-   hand itself (a key's press, a pad's light). Inherited, so it reaches an
-   app's own parts too. */
+/* ================================================================ 2.0 · ultramar print
+   What the print changes in the interface's parts, beyond the theme's ink
+   and paper and the 2 px outline (--edge, --edge-w) the rules above read.
+   Its specification is board 02 (showcase/reference/02-componentes.html):
+   where a rule here and the board differ, the board is right. */
+
+/* what floats is the page's own paper, outlined, with its outline printed
+   again 5 px down and right (the board's hollow shadow) */
 :root {
-  -webkit-tap-highlight-color: transparent;
+  --float: 5px 5px 0 calc(var(--edge-w) * -1) var(--ground), 5px 5px 0 var(--ink);
+}
+
+/* ---------------------------------------------------------------- key (2.0) */
+/* a key's word is set like a rubber stamp: capitals, 600, a little apart.
+   32 high it is set at 11 px, 10 px in; 40 high (big, and under a finger) at
+   12 px, 14 px in; an icon is 16 and stands 8 px from the word */
+:is([data-slot="button"], [data-slot="toggle"], [data-slot="toggle-group-item"], [data-slot="menu-trigger"], [data-slot="dialog-trigger"], [data-slot="alert-dialog-trigger"], [data-slot="dialog-close"], [data-slot="alert-dialog-close"], [data-slot="toast-action"], [data-slot="toast-close"], [data-slot="popover-trigger"]) {
+  gap: 8px;
+  padding: 0 10px;
+  font: 600 11px / 1 var(--mono);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  text-decoration: none;
+  transition: background-color 120ms var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1)), color 120ms var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1));
+}
+:is([data-slot="button"], [data-slot="toggle"], [data-slot="toggle-group-item"], [data-slot="menu-trigger"], [data-slot="dialog-trigger"], [data-slot="alert-dialog-trigger"], [data-slot="dialog-close"], [data-slot="alert-dialog-close"], [data-slot="toast-action"], [data-slot="toast-close"], [data-slot="popover-trigger"]):is([data-size="lg"], [data-size="big"], [data-size="icon-lg"]) {
+  --key-h: var(--h-big);
+  padding: 0 14px;
+  font-size: var(--t);
+}
+:is([data-slot="button"], [data-slot="toggle"], [data-slot="toggle-group-item"], [data-slot="menu-trigger"], [data-slot="dialog-trigger"], [data-slot="alert-dialog-trigger"], [data-slot="dialog-close"], [data-slot="alert-dialog-close"], [data-slot="toast-action"], [data-slot="toast-close"], [data-slot="popover-trigger"]):is([data-size="sm"], [data-size="xs"], [data-size="dense"], [data-size="icon-sm"], [data-size="icon-xs"]) {
+  gap: 4px;
+  padding: 0 8px;
+  font-size: var(--t-legend);
+}
+@media (pointer: coarse) {
+  :is([data-slot="button"], [data-slot="toggle"], [data-slot="toggle-group-item"], [data-slot="menu-trigger"], [data-slot="dialog-trigger"], [data-slot="alert-dialog-trigger"], [data-slot="dialog-close"], [data-slot="alert-dialog-close"], [data-slot="toast-action"], [data-slot="toast-close"], [data-slot="popover-trigger"]):not([data-size="sm"], [data-size="xs"], [data-size="dense"], [data-size="icon-sm"], [data-size="icon-xs"]) {
+    padding: 0 14px;
+    font-size: var(--t);
+  }
+}
+/* a key that is only its icon is square */
+:is([data-slot="button"], [data-slot="toggle"], [data-slot="toggle-group-item"], [data-slot="menu-trigger"], [data-slot="dialog-trigger"], [data-slot="alert-dialog-trigger"], [data-slot="dialog-close"], [data-slot="alert-dialog-close"], [data-slot="toast-action"], [data-slot="toast-close"], [data-slot="popover-trigger"])[data-size^="icon"],
+[data-slot="toast-close"] {
+  width: var(--key-h);
+  padding: 0;
+}
+/* a key that says a thing's own name (a song, a file, a preset: a row of a
+   list) keeps the name as it is written: `data-keep-case`. So do a plain key
+   and a link, which are words in a sentence. */
+[data-slot][data-keep-case],
+[data-slot="button"]:is([data-variant="plain"], [data-variant="link"]) {
+  font-weight: inherit;
+  text-transform: none;
+  letter-spacing: 0;
+}
+/* under the pointer: a wash of ink, a hairline's colour */
+@media (hover: hover) and (pointer: fine) {
+  :is([data-slot="button"], [data-slot="toggle"], [data-slot="toggle-group-item"], [data-slot="menu-trigger"], [data-slot="dialog-trigger"], [data-slot="alert-dialog-trigger"], [data-slot="dialog-close"], [data-slot="alert-dialog-close"], [data-slot="toast-action"], [data-slot="toast-close"], [data-slot="popover-trigger"]):hover {
+    background: var(--line);
+  }
+}
+:is([data-slot="button"], [data-slot="toggle"], [data-slot="toggle-group-item"], [data-slot="menu-trigger"], [data-slot="dialog-trigger"], [data-slot="alert-dialog-trigger"], [data-slot="dialog-close"], [data-slot="alert-dialog-close"], [data-slot="toast-action"], [data-slot="toast-close"], [data-slot="popover-trigger"]):is([aria-expanded="true"], [data-popup-open]) {
+  background: var(--line);
+}
+/* quiet: no outline, its word underlined (a key with only an icon has nothing to underline) */
+[data-slot="button"]:is([data-variant="ghost"], [data-variant="link"]) {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+}
+/* what cannot be put back by hand: vermilion, its word and its outline */
+:is([data-slot="button"], [data-slot="dialog-close"], [data-slot="alert-dialog-close"], [data-slot="toast-action"])[data-variant="destructive"] {
+  color: var(--stop);
+  border-color: var(--stop);
+}
+@media (hover: hover) and (pointer: fine) {
+  :is([data-slot="button"], [data-slot="dialog-close"], [data-slot="alert-dialog-close"], [data-slot="toast-action"])[data-variant="destructive"]:hover {
+    background: var(--line);
+  }
+}
+/* an icon that signals (record) is vermilion until its key is down */
+:is([data-slot="button"], [data-slot="toggle"], [data-slot="toggle-group-item"]) > svg[data-signal="stop"] {
+  color: var(--stop);
+}
+/* on, pressed, chosen: ink, its word in the paper's colour */
+[data-slot="button"]:is([aria-pressed="true"], [data-on]),
+:is([data-slot="button"], [data-slot="dialog-close"], [data-slot="alert-dialog-close"], [data-slot="toast-action"])[data-variant="primary"],
+:is([data-slot="toggle"], [data-slot="toggle-group-item"]):is([aria-pressed="true"], [data-pressed], [data-state="on"], [aria-checked="true"]) {
+  background: var(--ink);
+  color: var(--ground);
+  border-color: var(--ink);
+}
+:is([data-slot="button"], [data-slot="toggle"], [data-slot="toggle-group-item"]):is([aria-pressed="true"], [data-on], [data-pressed], [data-state="on"], [aria-checked="true"]) > svg[data-signal] {
+  color: inherit;
+}
+/* what is pressed fills with ink: any key under a finger is, for that
+   moment, the key that is on. Nothing scales (that was 1.x's press). */
+:is([data-slot="button"], [data-slot="toggle"], [data-slot="toggle-group-item"], [data-slot="menu-trigger"], [data-slot="dialog-trigger"], [data-slot="alert-dialog-trigger"], [data-slot="dialog-close"], [data-slot="alert-dialog-close"], [data-slot="toast-action"], [data-slot="toast-close"], [data-slot="popover-trigger"]):active:not(:disabled, [data-disabled], [aria-disabled="true"]) {
+  background: var(--ink);
+  color: var(--ground);
+  scale: none;
+}
+:is([data-slot="button"], [data-slot="dialog-close"], [data-slot="alert-dialog-close"], [data-slot="toast-action"])[data-variant="destructive"]:active:not(:disabled, [data-disabled], [aria-disabled="true"]) {
+  background: var(--stop);
+  color: var(--ground);
+}
+:is([data-slot="button"], [data-slot="toggle"], [data-slot="toggle-group-item"]):active:not(:disabled, [data-disabled], [aria-disabled="true"]) > svg[data-signal] {
+  color: inherit;
+}
+/* the one primary key of a view is lifted: its outline printed again, down
+   and to the right. Under the pointer it is the soft ink. Pressed, it goes
+   down onto the page (it travels the lift, it does not shrink); what the
+   keyboard presses does not move. */
+:is([data-slot="button"], [data-slot="dialog-close"], [data-slot="alert-dialog-close"], [data-slot="toast-action"])[data-variant="primary"] {
+  box-shadow: var(--lift);
+  transition: background-color 120ms var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1)), translate 120ms var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1)), box-shadow 120ms var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1));
+}
+@media (hover: hover) and (pointer: fine) {
+  :is([data-slot="button"], [data-slot="dialog-close"], [data-slot="alert-dialog-close"], [data-slot="toast-action"])[data-variant="primary"]:hover {
+    background: var(--faint);
+    border-color: var(--faint);
+  }
+}
+:is([data-slot="button"], [data-slot="dialog-close"], [data-slot="alert-dialog-close"], [data-slot="toast-action"])[data-variant="primary"]:active:not(:disabled, [data-disabled], [aria-disabled="true"]) {
+  background: var(--ink);
+  border-color: var(--ink);
+}
+:is([data-slot="button"], [data-slot="dialog-close"], [data-slot="alert-dialog-close"], [data-slot="toast-action"])[data-variant="primary"]:active:not(:focus-visible, :disabled, [data-disabled], [aria-disabled="true"]) {
+  translate: 4px 4px;
+  box-shadow: 0 0 0 0 var(--ground), 0 0 0 0 var(--ink);
+}
+/* the key that adds a thing (a track, an effect) is outlined in dashes: the place where one would be */
+:is([data-slot="button"], [data-slot="menu-trigger"])[data-variant="add"] {
+  border: var(--edge-w) dashed var(--edge);
+}
+/* a key that cannot be pressed is the same key printed faint */
+:is([data-slot="button"], [data-slot="toggle"], [data-slot="toggle-group-item"], [data-slot="menu-trigger"], [data-slot="dialog-trigger"], [data-slot="alert-dialog-trigger"], [data-slot="dialog-close"], [data-slot="alert-dialog-close"], [data-slot="toast-action"], [data-slot="toast-close"], [data-slot="popover-trigger"]):is(:disabled, [aria-disabled="true"], [data-disabled]) {
+  color: var(--ink);
+  border-color: var(--edge);
+  opacity: 0.4;
+}
+:is([data-slot="button"], [data-slot="dialog-close"], [data-slot="alert-dialog-close"], [data-slot="toast-action"])[data-variant="primary"]:is(:disabled, [aria-disabled="true"], [data-disabled]) {
+  background: var(--ink);
+  color: var(--ground);
+  box-shadow: none;
+}
+:is([data-slot="button"], [data-slot="dialog-close"], [data-slot="alert-dialog-close"], [data-slot="toast-action"])[data-variant="destructive"]:is(:disabled, [aria-disabled="true"], [data-disabled]) {
+  color: var(--stop);
+  border-color: var(--stop);
+}
+[data-slot="button"]:is([data-variant="ghost"], [data-variant="plain"], [data-variant="link"]):is(:disabled, [aria-disabled="true"], [data-disabled]),
+[data-slot="toggle"]:not([data-variant="outline"]):is(:disabled, [aria-disabled="true"], [data-disabled]),
+[data-slot="toast-close"] {
+  border-color: transparent;
+}
+:is([data-slot="button"], [data-slot="menu-trigger"])[data-variant="add"]:is(:disabled, [aria-disabled="true"], [data-disabled]) {
+  border-style: dashed;
+}
+
+/* keys of one choice (a segmented key): one thing, so one outline round them
+   all and a hairline of ink between each; the one on is ink. 32 high outside. */
+[data-slot="toggle-group"],
+[data-slot="tabs-list"][data-variant="keys"] {
+  border: var(--edge-w) solid var(--edge);
+}
+[data-slot="toggle-group"] > *,
+[data-slot="tabs-list"][data-variant="keys"] > :is([data-slot="tabs-trigger"], [data-slot="tabs-tab"]) {
+  height: calc(var(--key-h, var(--h)) - 2 * var(--edge-w));
+  min-width: 0;
+  padding: 0 10px;
+  border: 0;
+  font: 600 11px / 1 var(--mono);
+  letter-spacing: 0.06em;
+  color: var(--ink);
+}
+[data-slot="toggle-group"] > * + *,
+[data-slot="tabs-list"][data-variant="keys"] > :is([data-slot="tabs-trigger"], [data-slot="tabs-tab"]) + :is([data-slot="tabs-trigger"], [data-slot="tabs-tab"]) {
+  margin-left: 0;
+  border-left: var(--hair-w) solid var(--edge);
+}
+[data-slot="toggle-group"] > :is([aria-pressed="true"], [data-pressed], [data-state="on"], [aria-checked="true"]),
+[data-slot="tabs-list"][data-variant="keys"] > :is([data-slot="tabs-trigger"], [data-slot="tabs-tab"]):is([aria-selected="true"], [data-active], [data-selected], [data-state="active"]) {
+  background: var(--ink);
+  color: var(--ground);
+  border-color: var(--edge);
+  box-shadow: none;
+}
+[data-slot="toggle-group"] > :is(:disabled, [aria-disabled="true"], [data-disabled]) {
+  border-color: var(--edge);
+}
+@media (pointer: coarse) {
+  [data-slot="toggle-group"] > *,
+  [data-slot="tabs-list"][data-variant="keys"] > :is([data-slot="tabs-trigger"], [data-slot="tabs-tab"]) {
+    height: var(--h-big);
+    padding: 0 14px;
+    font-size: var(--t);
+  }
+}
+
+/* ---------------------------------------------------------------- LED (2.0) */
+/* eight points, ringed in ink so it reads on paper and on ultramarine alike; unlit, it is the paper */
+[data-slot="led"] {
+  width: 8px;
+  height: 8px;
+  box-sizing: border-box;
+  border: 1.5px solid var(--ink);
+  background: transparent;
+}
+[data-slot="led"][data-signal="peach"] { background: var(--peach); }
+[aria-pressed="true"] > [data-slot="led"],
+[data-on] > [data-slot="led"] {
+  box-shadow: none;
+  border-color: var(--ground);
+}
+
+/* ---------------------------------------------------------------- switch (2.0) */
+/* 38 × 20, outlined in ink; its slider a 12 px square 2 px in: ink at the
+   left when off, the paper's colour at the right in a box of ink when on */
+[data-slot="switch"] {
+  --sw-w: 38px;
+  --sw-h: 20px;
+  --sw-pad: 2px;
+  --sw-thumb: calc(var(--sw-h) - 2 * var(--edge-w) - 2 * var(--sw-pad));
+  background: transparent;
+  transition: background-color 120ms var(--ease, ease);
+}
+[data-slot="switch"][data-size="sm"] {
+  --sw-w: 30px;
+  --sw-h: 16px;
+  --sw-pad: 2px;
+}
+@media (pointer: coarse) {
+  [data-slot="switch"]:not([data-size="sm"]) {
+    --sw-w: 46px;
+    --sw-h: 24px;
+  }
+}
+@media (hover: hover) and (pointer: fine) {
+  [data-slot="switch"]:hover {
+    background: var(--line);
+  }
+}
+[data-slot="switch-thumb"] {
+  width: var(--sw-thumb);
+  height: var(--sw-thumb);
+  background: var(--ink);
+  transition: translate var(--dur-fast, 140ms) var(--ease-settle, cubic-bezier(0.2, 0.8, 0.2, 1)), background-color 120ms var(--ease, ease);
+}
+[data-slot="switch"]:is([aria-checked="true"], [data-checked], [data-state="checked"]) {
+  background: var(--ink);
+  border-color: var(--ink);
+}
+[data-slot="switch"]:is([aria-checked="true"], [data-checked], [data-state="checked"]) [data-slot="switch-thumb"] {
+  background: var(--ground);
+  translate: calc(var(--sw-w) - 2 * var(--edge-w) - 2 * var(--sw-pad) - var(--sw-thumb)) 0;
+}
+/* a switch that cannot be flipped is the same switch printed faint */
+[data-slot="switch"]:is(:disabled, [aria-disabled="true"], [data-disabled]) {
+  border-color: var(--edge);
+  background: transparent;
+  opacity: 0.4;
+}
+[data-slot="switch"]:is(:disabled, [aria-disabled="true"], [data-disabled]) [data-slot="switch-thumb"] {
+  background: var(--ink);
+}
+[data-slot="switch"]:is(:disabled, [aria-disabled="true"], [data-disabled]):is([aria-checked="true"], [data-checked], [data-state="checked"]) {
+  background: var(--ink);
+  border-color: var(--ink);
+}
+[data-slot="switch"]:is(:disabled, [aria-disabled="true"], [data-disabled]):is([aria-checked="true"], [data-checked], [data-state="checked"]) [data-slot="switch-thumb"] {
+  background: var(--ground);
+}
+
+/* ---------------------------------------------------------------- checkbox · radio (2.0) */
+/* 18, outlined in ink. A checkbox is square: checked, ink with its tick in the
+   paper's colour. A radio is round, as a thing that is round in the world: chosen, a dot of ink. */
+[data-slot="checkbox"],
+:is([data-slot="radio-group-item"], [data-slot="radio"]) {
+  width: 18px;
+  height: 18px;
+  color: var(--ground);
+  background: transparent;
+}
+@media (hover: hover) and (pointer: fine) {
+  :is([data-slot="checkbox"], :is([data-slot="radio-group-item"], [data-slot="radio"])):hover {
+    background: var(--line);
+  }
+}
+[data-slot="checkbox"]:is([aria-checked="true"], [aria-checked="mixed"], [data-checked], [data-state="checked"], :checked) {
+  background: var(--ink);
+  border-color: var(--ink);
+}
+[data-slot="checkbox-indicator"] svg {
+  width: 14px;
+  height: 14px;
+}
+[data-slot="checkbox"]:not([aria-checked="true"], [aria-checked="mixed"], [data-checked], [data-state="checked"], :checked) [data-slot="checkbox-indicator"] {
+  visibility: hidden;
+}
+:is([data-slot="radio-group-item"], [data-slot="radio"]) {
+  border-radius: 50%;
+}
+:is([data-slot="radio-group-indicator"], [data-slot="radio-indicator"]),
+:is([data-slot="radio-group-item"], [data-slot="radio"]):is([aria-checked="true"], [data-checked], [data-state="checked"], :checked):not(:has(:is([data-slot="radio-group-indicator"], [data-slot="radio-indicator"])))::before {
+  border-radius: 50%;
+}
+:is([data-slot="radio-group-item"], [data-slot="radio"]):not([aria-checked="true"], [data-checked], [data-state="checked"], :checked) :is([data-slot="radio-group-indicator"], [data-slot="radio-indicator"]) {
+  visibility: hidden;
+}
+:is([data-slot="checkbox"], :is([data-slot="radio-group-item"], [data-slot="radio"])):is(:disabled, [aria-disabled="true"], [data-disabled]) {
+  border-color: var(--edge);
+  opacity: 0.4;
+}
+/* a choice's word is a legend: capitals, beside its box */
+[data-slot="choice"] {
+  gap: 10px;
+  font: 600 10.5px / 1.2 var(--mono);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ink);
+}
+[data-slot="choice"]:has(:disabled, [aria-disabled="true"], [data-disabled]) {
+  cursor: default;
+}
+/* under a finger the row it is hit by is a finger tall */
+@media (pointer: coarse) {
+  [data-slot="choice"] {
+    min-height: var(--h-big);
+  }
+}
+
+/* ---------------------------------------------------------------- what floats (2.0) */
+/* a menu, a list, a popover, a toast, a dialog and the palette are over the
+   page: they, and only they (and a view's one primary key), cast the hollow
+   shadow. They are the page's paper, outlined. A sheet is the page's own edge. */
+:is([data-slot="dropdown-menu-content"], [data-slot="select-content"], [data-slot="menu-content"], [data-slot="popover-content"], [data-slot="combobox-content"], [data-slot="trigger-menu-content"]),
+[data-slot="toast"],
+[data-sonner-toast],
+:is([data-slot="dialog-content"], [data-slot="alert-dialog-content"]):not([data-presentation="sheet"]) {
+  background: var(--ground);
+  box-shadow: var(--float);
+}
+[data-slot="sheet-content"],
+:is([data-slot="dialog-content"], [data-slot="alert-dialog-content"])[data-presentation="sheet"] {
+  background: var(--ground);
+}
+
+/* ---------------------------------------------------------------- tabs (2.0) */
+/* capitals on a hairline; the open one in ink over a 3 px line of ink, the others in the soft ink */
+:is([data-slot="tabs-trigger"], [data-slot="tabs-tab"]) {
+  height: auto;
+  padding: 10px 12px;
+  border-bottom: 3px solid transparent;
+  font: 600 11px / 1 var(--mono);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  transition: color 120ms var(--ease, ease);
+}
+@media (pointer: coarse) {
+  :is([data-slot="tabs-trigger"], [data-slot="tabs-tab"]) {
+    height: var(--h-big);
+    padding-block: 0;
+  }
+}
+@media (hover: hover) and (pointer: fine) {
+  :is([data-slot="tabs-trigger"], [data-slot="tabs-tab"]):hover {
+    background: none;
+  }
+}
+[data-slot="tabs-list"]:not([data-variant="keys"]) > :is([data-slot="tabs-trigger"], [data-slot="tabs-tab"]):is([aria-selected="true"], [data-active], [data-selected], [data-state="active"]) {
+  border-bottom-color: var(--ink);
+  box-shadow: none;
+}
+:is([data-slot="tabs-trigger"], [data-slot="tabs-tab"]):is(:disabled, [data-disabled]) {
+  color: var(--faint);
+  opacity: 0.4;
+}
+/* the list scrolls sideways and would cut a ring that stands off the tab: the ring is drawn inside it */
+[data-slot="tabs-list"]:not([data-variant="keys"]) > :is([data-slot="tabs-trigger"], [data-slot="tabs-tab"]):focus-visible {
+  outline-offset: -2px;
+}
+[data-slot="tabs-list"][data-variant="keys"] > :is([data-slot="tabs-trigger"], [data-slot="tabs-tab"]) {
+  border-bottom: 0;
+}
+@media (hover: hover) and (pointer: fine) {
+  [data-slot="tabs-list"][data-variant="keys"] > :is([data-slot="tabs-trigger"], [data-slot="tabs-tab"]):not([aria-selected="true"], [data-active], [data-selected], [data-state="active"]):hover {
+    background: var(--line);
+  }
+}
+
+/* ---------------------------------------------------------------- display (2.0) */
+/* a view's one loud word (a disc's title, a section of the site): Dela Gothic
+   One in capitals; with data-misprint, printed a little off register in peach */
+[data-slot="display"] {
+  margin: 0;
+  font: 400 var(--t-display) / 0.92 var(--display);
+  letter-spacing: 0.005em;
+  text-transform: uppercase;
+  text-wrap: balance;
+}
+[data-slot="display"][data-misprint] {
+  text-shadow: var(--misprint);
+}
+/* the app's or a section's name again in katakana, beside the word it names: an ornament, never the only label */
+[data-slot="kana"] {
+  font-family: var(--display);
+  letter-spacing: 0.12em;
+}
+[data-slot="kana"][data-upright] {
+  writing-mode: vertical-rl;
+  text-orientation: upright;
+}
+/* a display word sized for a panel's head (OSC A, DRUMS) rather than a view's */
+[data-slot="display"][data-size="title"] {
+  font-size: var(--t-title);
+  line-height: 1.1;
+}
+
+/* ---------------------------------------------------------------- panel (2.0) */
+/* a plate is the page: outlined in 2 px of ink, the page's paper, no shadow;
+   its word a legend in a head parted by a hairline */
+[data-slot="card"] {
+  background: var(--ground);
+  border: var(--edge-w) solid var(--edge);
+}
+[data-slot="card-title"] {
+  font: 600 10.5px / 1.2 var(--mono);
+  letter-spacing: 0.1em;
+  color: var(--ink);
+}
+[data-slot="card-description"] {
+  color: var(--faint);
+}
+/* a panel that belongs to a thing with a colour (a track, an oscillator, a
+   disc) carries the band along its top, 4 px, in place of a tint */
+[data-slot="card"][data-band] {
+  box-shadow: inset 0 4px 0 var(--tone, var(--ink));
+}
+
+/* ---------------------------------------------------------------- lists (2.0) */
+/* rows of 34 with no lines between them, 4 px of air above and under the
+   list; the row under the pointer or the arrows a wash of ink; the chosen
+   row printed in negative, its tick (or its note) faint at its end */
+:is([data-slot="dropdown-menu-content"], [data-slot="select-content"], [data-slot="menu-content"], [data-slot="combobox-content"], [data-slot="trigger-menu-content"]) {
+  padding: 4px 0;
+  font: 500 12.5px / 18px var(--mono);
+}
+:is([data-slot="dropdown-menu-item"], [data-slot="select-item"], [data-slot="menu-item"], [data-slot="menu-checkbox-item"], [data-slot="menu-radio-item"], [data-slot="dropdown-menu-checkbox-item"], [data-slot="dropdown-menu-radio-item"], [data-slot="combobox-item"], [data-slot="trigger-menu-item"]) {
+  height: 34px;
+  gap: 12px;
+}
+@media (pointer: coarse) {
+  :is([data-slot="dropdown-menu-item"], [data-slot="select-item"], [data-slot="menu-item"], [data-slot="menu-checkbox-item"], [data-slot="menu-radio-item"], [data-slot="dropdown-menu-checkbox-item"], [data-slot="dropdown-menu-radio-item"], [data-slot="combobox-item"], [data-slot="trigger-menu-item"]) {
+    height: var(--h-big);
+  }
+}
+:is([data-slot="dropdown-menu-item"], [data-slot="select-item"], [data-slot="menu-item"], [data-slot="menu-checkbox-item"], [data-slot="menu-radio-item"], [data-slot="dropdown-menu-checkbox-item"], [data-slot="dropdown-menu-radio-item"], [data-slot="combobox-item"], [data-slot="trigger-menu-item"]) + :is([data-slot="dropdown-menu-item"], [data-slot="select-item"], [data-slot="menu-item"], [data-slot="menu-checkbox-item"], [data-slot="menu-radio-item"], [data-slot="dropdown-menu-checkbox-item"], [data-slot="dropdown-menu-radio-item"], [data-slot="combobox-item"], [data-slot="trigger-menu-item"]) {
+  border-top: 0;
+}
+:is([data-slot="dropdown-menu-item"], [data-slot="select-item"], [data-slot="menu-item"], [data-slot="menu-checkbox-item"], [data-slot="menu-radio-item"], [data-slot="dropdown-menu-checkbox-item"], [data-slot="dropdown-menu-radio-item"], [data-slot="combobox-item"], [data-slot="trigger-menu-item"])[data-highlighted],
+:is([data-slot="combobox-item"], [data-slot="trigger-menu-item"])[aria-selected="true"] {
+  background: var(--line);
+}
+@media (hover: hover) and (pointer: fine) {
+  :is([data-slot="dropdown-menu-item"], [data-slot="select-item"], [data-slot="menu-item"], [data-slot="menu-checkbox-item"], [data-slot="menu-radio-item"], [data-slot="dropdown-menu-checkbox-item"], [data-slot="dropdown-menu-radio-item"], [data-slot="combobox-item"], [data-slot="trigger-menu-item"]):hover {
+    background: var(--line);
+  }
+}
+:is([data-slot="dropdown-menu-item"], [data-slot="select-item"], [data-slot="menu-item"], [data-slot="menu-checkbox-item"], [data-slot="menu-radio-item"], [data-slot="dropdown-menu-checkbox-item"], [data-slot="dropdown-menu-radio-item"], [data-slot="combobox-item"], [data-slot="trigger-menu-item"]):is([data-on], [aria-current="true"], [data-selected], [data-checked], [aria-checked="true"]),
+:is([data-slot="dropdown-menu-item"], [data-slot="select-item"], [data-slot="menu-item"], [data-slot="menu-checkbox-item"], [data-slot="menu-radio-item"], [data-slot="dropdown-menu-checkbox-item"], [data-slot="dropdown-menu-radio-item"])[aria-selected="true"] {
+  background: var(--ink);
+  color: var(--ground);
+  box-shadow: none;
+  font-weight: inherit;
+}
+:is([data-slot="dropdown-menu-item"], [data-slot="select-item"], [data-slot="menu-item"]):is([data-disabled], [aria-disabled="true"]) {
+  color: var(--ink);
+  opacity: 0.4;
+}
+/* what follows the words: a shortcut, a note, the tick of the chosen, faint at the row's end */
+:is([data-slot="dropdown-menu-shortcut"], [data-slot="menu-shortcut"], [data-slot="menu-note"], [data-slot="select-item-indicator"], [data-slot="menu-item-indicator"]) {
+  font: 500 11px / 1 var(--mono);
+  letter-spacing: 0;
+  color: inherit;
+  opacity: 0.6;
+}
+:is([data-slot="dropdown-menu-shortcut"], [data-slot="menu-shortcut"]) {
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  font-weight: 600;
+  font-size: var(--t-legend);
+}
+:is([data-slot="select-item-indicator"], [data-slot="menu-item-indicator"]) svg {
+  width: 14px;
+  height: 14px;
+}
+/* a list's title, a group's word: a legend over a hairline */
+:is([data-slot="dropdown-menu-label"], [data-slot="select-label"], [data-slot="menu-group-label"], [data-slot="trigger-menu-group-label"]) {
+  margin-bottom: 4px;
+  padding: 6px 12px 8px;
+  font: 600 10.5px / 1.2 var(--mono);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--faint);
+  border-bottom: var(--hair-w) solid var(--line);
+}
+* + :is([data-slot="dropdown-menu-label"], [data-slot="select-label"], [data-slot="menu-group-label"], [data-slot="trigger-menu-group-label"]),
+* + * > :is([data-slot="menu-group-label"], [data-slot="trigger-menu-group-label"]):first-child {
+  margin-top: 4px;
+  padding-top: 10px;
+  border-top: var(--hair-w) solid var(--edge);
+}
+:is([data-slot="dropdown-menu-separator"], [data-slot="select-separator"], [data-slot="menu-separator"]) {
+  margin: 4px 0;
+}
+/* a popover's word is a legend; what it says is read */
+[data-slot="popover-title"] {
+  font: 600 10.5px / 1.2 var(--mono);
+  letter-spacing: 0.1em;
+  color: var(--ink);
+}
+
+/* ---------------------------------------------------------------- command (2.0) */
+/* the palette: what is typed, 14 px, after the search icon on a row of 48
+   over a line of ink; rows of 40 with their icon, no lines between them; the
+   row the arrows are on printed in negative, its shortcut a legend at its
+   end; a foot over a line of ink for what is said to it (a mention box, its key) */
+[data-slot="command"] {
+  font: 500 12.5px / 18px var(--mono);
+  color: var(--ink);
+}
+[data-slot="command-input-wrapper"] {
+  gap: 10px;
+  height: 48px;
+  padding: 0 16px;
+}
+[data-slot="command-input-wrapper"] svg {
+  color: var(--ink);
+}
+[data-slot="command-input"] {
+  font: 500 14px / 1 var(--mono);
+}
+[data-slot="command-input"]::placeholder {
+  color: var(--faint);
+  opacity: 1;
+}
+[data-slot="command-input-hint"] {
+  flex: none;
+  font: 600 10.5px / 1.2 var(--mono);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--faint);
+}
+[data-slot="command-item"] {
+  height: var(--h-big);
+  padding: 0 16px;
+}
+[data-slot="command-item"] + [data-slot="command-item"] {
+  border-top: 0;
+}
+[data-slot="command-item"] svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+@media (hover: hover) and (pointer: fine) {
+  [data-slot="command-item"]:hover {
+    background: var(--line);
+  }
+}
+[data-slot="command-item"]:is([data-on], [aria-current="true"]) {
+  box-shadow: inset 4px 0 0 var(--ink);
+  font-weight: inherit;
+}
+[data-slot="command-item"]:is([data-selected], [data-highlighted], [aria-selected="true"]) {
+  background: var(--ink);
+  color: var(--ground);
+  box-shadow: none;
+}
+[data-slot="command-item"]:is([data-disabled], [aria-disabled="true"]) {
+  color: var(--ink);
+  opacity: 0.4;
+}
+[data-slot="command-shortcut"] {
+  font: 600 10.5px / 1.2 var(--mono);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: inherit;
+  opacity: 0.65;
+}
+[data-slot="command-group-label"] {
+  padding: 10px 16px 6px;
+  font: 600 10.5px / 1.2 var(--mono);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--faint);
+  border-bottom: 0;
+}
+[data-slot="command-group"] + [data-slot="command-group"] {
+  border-top: var(--hair-w) solid var(--line);
+}
+[data-slot="command-empty"] {
+  padding: 16px;
+}
+[data-slot="command-footer"] {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 16px;
+  border-top: var(--edge-w) solid var(--edge);
+}
+[data-slot="command-footer"] > :is([data-slot="token-input"], [data-slot="token-input-editor"]) {
+  flex: 1;
+  min-width: 0;
+}
+/* what is being said to the palette is a draft: in the faint ink until it is sent */
+[data-slot="command-footer"] [data-slot="token-input-editor"] {
+  color: var(--faint);
+}
+
+/* ---------------------------------------------------------------- mention box (2.0) */
+/* what is said is the interface's type; a mention is a tag in it: capitals,
+   outlined in ink, flat in its thing's band when it has one */
+[data-slot="token-input-editor"] {
+  font: 500 12.5px / 20px var(--mono);
+}
+[data-slot="token-input-editor"][data-empty]::before {
+  color: var(--faint);
+}
+[data-slot="token-input-token"] {
+  align-items: center;
+  margin: 0 8px 0 0;
+  padding: 3px 6px;
+  font: 600 10.5px / 1.2 var(--mono);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ink);
+  background: var(--tone, transparent);
+  border: 1.5px solid var(--edge);
+  vertical-align: middle;
+}
+[data-slot="token-input-token"][style*="--hue"] {
+  color: var(--ultramarine);
+}
+[data-slot="token-input-token"]:is([data-selected], [aria-selected="true"]) {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--ground);
+}
+
+/* ---------------------------------------------------------------- fields (2.0) */
+/* a field: 2 px of ink, what is typed in the interface's type at 500; 32 high
+   and 10 px in, or 40 high and 12 px in (data-size="lg", and under a finger).
+   The keyboard's ring is vermilion, 2 px off it. */
+[data-slot="input"],
+[data-slot="textarea"],
+[data-slot="select-trigger"],
+[data-slot="input-group"] {
+  font: 500 12.5px / 18px var(--mono);
+}
+[data-slot="input"],
+[data-slot="select-trigger"] {
+  padding: 0 10px;
+}
+:is([data-slot="input"], [data-slot="select-trigger"], [data-slot="input-group"])[data-size="lg"] {
+  height: var(--h-big);
+}
+:is([data-slot="input"], [data-slot="select-trigger"])[data-size="lg"] {
+  padding: 0 12px;
+}
+[data-slot="textarea"] {
+  padding: 8px 10px;
+}
+@media (pointer: coarse) {
+  :is([data-slot="input"], [data-slot="select-trigger"]):not([data-size="sm"]) {
+    padding: 0 12px;
+  }
+  [data-slot="input-group"]:not([data-size="sm"]) {
+    height: var(--h-big);
+  }
+}
+:is([data-slot="input"], [data-slot="textarea"])::placeholder {
+  color: var(--faint);
+}
+[data-slot="select-value"][data-placeholder],
+[data-slot="select-trigger"][data-placeholder] [data-slot="select-value"] {
+  color: var(--faint);
+}
+@media (hover: hover) and (pointer: fine) {
+  :is([data-slot="input"], [data-slot="textarea"], [data-slot="select-trigger"]):hover {
+    border-color: var(--edge);
+  }
+}
+:is([data-slot="input"], [data-slot="textarea"], [data-slot="select-trigger"]):focus-visible,
+[data-slot="input-group"]:has(:focus-visible) {
+  outline: 2px solid var(--focus, var(--ink));
+  outline-offset: 2px;
+}
+:is([data-slot="input"], [data-slot="textarea"], [data-slot="select-trigger"]):is(:disabled, [data-disabled]) {
+  color: var(--ink);
+  border-color: var(--edge);
+  opacity: 0.4;
+}
+/* a field with something inside it (a search's icon, a unit, a key of the
+   keyboard): one outline, 8 px between its parts */
+[data-slot="input-group"] {
+  gap: 8px;
+  padding: 0 10px;
+}
+[data-slot="input-group"][data-size="lg"] {
+  padding: 0 12px;
+}
+@media (pointer: coarse) {
+  [data-slot="input-group"]:not([data-size="sm"]) {
+    padding: 0 12px;
+  }
+}
+[data-slot="input-group"] > [data-slot="input"] {
+  padding: 0;
+  outline: none;
+}
+[data-slot="input-group-addon"] {
+  gap: 4px;
+  padding: 0;
+  font: 600 10.5px / 1.2 var(--mono);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--faint);
+}
+[data-slot="input-group"] svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  color: var(--ink);
+}
+/* a field's word is a legend above it: capitals at 10 px, in the soft ink, 4 px over the field */
+[data-slot="field"] {
+  gap: 4px;
+}
+[data-slot="field"][data-orientation="horizontal"] {
+  gap: 10px;
+}
+:is([data-slot="label"], [data-slot="field-label"]) {
+  font: 600 10.5px / 1.2 var(--mono);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--faint);
+}
+/* beside a switch or a box, the word is the control's own: the same legend, in ink */
+[data-slot="field"][data-orientation="horizontal"] :is([data-slot="label"], [data-slot="field-label"]) {
+  font: 600 10.5px / 1.2 var(--mono);
+  letter-spacing: 0.1em;
+  color: var(--ink);
+}
+[data-slot="field-description"] {
+  color: var(--faint);
+}
+/* a field that is wrong: outlined in vermilion and hatched, struck through
+   as a proof is marked; its word and what is wrong on one line above it, in
+   vermilion capitals, parted by a point */
+:is([data-slot="input"], [data-slot="textarea"], [data-slot="select-trigger"])[aria-invalid="true"] {
+  border-color: var(--stop);
+  background-image: repeating-linear-gradient(135deg, color-mix(in oklab, var(--stop) 16%, transparent) 0 1.5px, transparent 1.5px 6px);
+}
+[data-slot="field"]:not([data-orientation="horizontal"]):has(> [data-slot="field-error"]) {
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: 0;
+}
+[data-slot="field"]:not([data-orientation="horizontal"]):has(> [data-slot="field-error"]) > * {
+  grid-column: 1 / -1;
+}
+[data-slot="field"]:not([data-orientation="horizontal"]):has(> [data-slot="field-error"]) > :is([data-slot="label"], [data-slot="field-label"]) {
+  grid-area: 1 / 1;
+}
+[data-slot="field"]:not([data-orientation="horizontal"]):has(> [data-slot="field-error"]) > [data-slot="field-error"] {
+  grid-area: 1 / 2;
+  min-width: 0;
+}
+[data-slot="field"]:has([aria-invalid="true"]) > :is([data-slot="label"], [data-slot="field-label"]) {
+  color: var(--stop);
+}
+[data-slot="field-error"] {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font: 600 10.5px / 1.2 var(--mono);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--stop);
+}
+[data-slot="field-error"]::before {
+  content: "·";
+  display: inline;
+  width: auto;
+  height: auto;
+  margin: 0 0.6em;
+  border-radius: 0;
+  background: none;
+}
+[data-slot="field-error"]:empty {
+  display: none;
+}
+/* a list's key: the field, its word a legend inside it before what is
+   chosen, an arrow at its end; open, it is printed in negative, as the
+   chosen row is */
+[data-slot="select-trigger"] > [data-slot="label"] {
+  flex: none;
+  margin-right: 2px;
+  color: inherit;
+  opacity: 0.7;
+}
+[data-slot="select-trigger"] svg {
+  width: 16px;
+  height: 16px;
+  color: inherit;
+}
+[data-slot="select-trigger"]:is([data-popup-open], [aria-expanded="true"]) {
+  background: var(--ink);
+  color: var(--ground);
+}
+
+/* ---------------------------------------------------------------- number box (2.0) */
+/* a number box is a small screen under its word: the word a legend above, the
+   box outlined in ink, its numerals in the pixel face (22 px in a box of 40,
+   18 in one of 32); a number with a unit is said in bold mono instead; the
+   keys that step it stand at its end past a line of ink, one over the other */
+[data-slot="number-box"]:not([data-variant="plain"], [data-size="sm"]),
+[data-slot="number-input"][data-number-box]:not([data-variant="plain"], [data-size="sm"]) {
+  --nb-h: var(--h);
+  --nb-t: 18px;
+  position: relative;
+  display: inline-grid;
+  grid-template-columns: auto auto auto;
+  grid-template-rows: auto var(--nb-h);
+  align-items: center;
+  justify-content: start;
+  gap: 4px 0;
+  height: auto;
+  padding: 0;
+  border: 0;
+  background: none;
+  line-height: 1;
+}
+:is([data-slot="number-box"], [data-slot="number-input"][data-number-box]):not([data-variant="plain"], [data-size="sm"])[data-size="lg"] {
+  --nb-h: var(--h-big);
+  --nb-t: 22px;
+}
+@media (pointer: coarse) {
+  :is([data-slot="number-box"], [data-slot="number-input"][data-number-box]):not([data-variant="plain"], [data-size="sm"]) {
+    --nb-h: var(--h-big);
+    --nb-t: 22px;
+    height: auto;
+    line-height: 1;
+  }
+}
+@media (hover: hover) and (pointer: fine) {
+  :is([data-slot="number-box"], [data-slot="number-input"][data-number-box]):not([data-variant="plain"], [data-size="sm"]):hover {
+    background: none;
+  }
+}
+/* the box: one outline round the number, its unit and its keys */
+:is([data-slot="number-box"], [data-slot="number-input"][data-number-box]):not([data-variant="plain"], [data-size="sm"])::before {
+  content: "";
+  grid-area: 2 / 1 / 3 / -1;
+  align-self: stretch;
+  border: var(--edge-w) solid var(--edge);
+  pointer-events: none;
+}
+@media (hover: hover) and (pointer: fine) {
+  :is([data-slot="number-box"], [data-slot="number-input"][data-number-box]):not([data-variant="plain"], [data-size="sm"]):hover::before {
+    background: var(--line);
+  }
+}
+:is([data-slot="number-box"], [data-slot="number-input"][data-number-box]):not([data-variant="plain"], [data-size="sm"]) > :is([data-slot="number-box-label"], [data-slot="number-input-scrub-area"]) {
+  grid-area: 1 / 1 / 2 / -1;
+  align-self: auto;
+  font: 600 10.5px / 1.2 var(--mono);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--faint);
+}
+[data-number-box] [data-slot="number-box-label"] {
+  font: 600 10.5px / 1.2 var(--mono);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--faint);
+}
+:is([data-slot="number-box"], [data-slot="number-input"][data-number-box]):not([data-variant="plain"], [data-size="sm"]) > :is([data-slot="number-box-value"], [data-slot="number-input-control"]) {
+  grid-area: 2 / 1;
+  position: relative;
+  box-sizing: content-box;
+  min-width: 1ch;
+  padding: 0 10px;
+  font: 400 var(--nb-t) / 1 var(--pixel);
+  font-variant-numeric: normal;
+  text-align: left;
+  text-decoration: none;
+  color: var(--ink);
+}
+:is([data-slot="number-box"], [data-slot="number-input"][data-number-box]):not([data-variant="plain"], [data-size="sm"]) > [data-slot="number-box-unit"] {
+  grid-area: 2 / 2;
+  position: relative;
+  margin-left: -4px;
+  padding-right: 10px;
+  font: 700 12.5px / 1 var(--mono);
+  color: var(--ink);
+}
+:is([data-slot="number-box"], [data-slot="number-input"][data-number-box]):not([data-variant="plain"], [data-size="sm"]) > [data-slot="number-box-unit"]:empty {
+  display: none;
+}
+:is([data-slot="number-box"], [data-slot="number-input"][data-number-box]):not([data-variant="plain"], [data-size="sm"]):has(> [data-slot="number-box-unit"]:not(:empty)) > :is([data-slot="number-box-value"], [data-slot="number-input-control"]) {
+  font: 700 12.5px / 1 var(--mono);
+  font-variant-numeric: tabular-nums;
+}
+[data-slot="number-box-steps"] {
+  grid-area: 2 / 3;
+  position: relative;
+  align-self: stretch;
+  display: grid;
+  grid-template-rows: 1fr 1fr;
+  width: calc(20px + var(--edge-w));
+  margin-block: var(--edge-w);
+  margin-right: var(--edge-w);
+  border-left: var(--edge-w) solid var(--edge);
+}
+[data-slot="number-box-steps"] > :is(button, [data-slot="number-input-increment"], [data-slot="number-input-decrement"]) {
+  display: grid;
+  place-items: center;
+  min-height: 0;
+  padding: 0;
+  color: var(--ink);
+  background: none;
+  border: 0;
+  border-radius: 0;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+[data-slot="number-box-steps"] > * + * {
+  border-top: var(--hair-w) solid var(--edge);
+}
+[data-slot="number-box-steps"] svg {
+  width: 18px;
+  height: 18px;
+  pointer-events: none;
+}
+@media (hover: hover) and (pointer: fine) {
+  [data-slot="number-box-steps"] > :hover {
+    background: var(--line);
+  }
+}
+[data-slot="number-box-steps"] > :active {
+  background: var(--ink);
+  color: var(--ground);
+}
+[data-slot="number-box-steps"] > :focus-visible {
+  outline: 2px solid var(--focus, var(--ink));
+  outline-offset: 2px;
+}
+:is([data-slot="number-box"], [data-slot="number-input"][data-number-box]):is([data-variant="plain"], [data-size="sm"]) > [data-slot="number-box-steps"] {
+  display: none;
+}
+[data-slot="number-box"]:not([data-variant="plain"], [data-size="sm"]):focus-visible {
+  outline: none;
+}
+:is([data-slot="number-box"], [data-slot="number-input"][data-number-box]):not([data-variant="plain"], [data-size="sm"]):is(:focus-visible, :has([data-slot="number-input-control"]:focus-visible))::before {
+  outline: 2px solid var(--focus, var(--ink));
+  outline-offset: 2px;
+}
+/* dense, in a row of dense keys: the word stays inside the box, a legend before its number */
+:is([data-slot="number-box"], [data-slot="number-input"][data-number-box])[data-size="sm"] {
+  align-items: center;
+  gap: 6px;
+  padding: 0 6px;
+}
+:is([data-slot="number-box"], [data-slot="number-input"][data-number-box])[data-size="sm"] :is([data-slot="number-box-value"], [data-slot="number-input-control"]) {
+  font-family: var(--pixel);
+  font-weight: 400;
+  font-size: 14px;
+  text-decoration: none;
+}
+:is([data-slot="number-box"], [data-slot="number-input"][data-number-box])[data-size="sm"] > [data-slot="number-box-label"] {
+  font: 600 var(--t-legend) / 1 var(--mono);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--faint);
+}
+
+/* ---------------------------------------------------------------- tags (2.0) */
+/* a tag: a legend outlined in 1.5 px of ink, 4 × 7 in; the news in negative;
+   a thing's tag flat in its band; what is not there yet in dashes */
+[data-slot="badge"] {
+  gap: 6px;
+  height: auto;
+  padding: 4px 7px;
+  font: 600 10.5px / 1.2 var(--mono);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ink);
+  border: 1.5px solid var(--edge);
+}
+[data-slot="badge"][data-keep-case] {
+  text-transform: none;
+  letter-spacing: 0;
+}
+[data-slot="badge"]:is([data-variant="default"], [data-variant="primary"]) {
+  background: var(--ink);
+  color: var(--ground);
+  border-color: var(--ink);
+}
+[data-slot="badge"][data-variant="secondary"] {
+  background: none;
+  border-color: var(--edge);
+}
+/* a state in a tag: the word, and its LED */
+[data-slot="badge"][data-variant="destructive"]::before {
+  box-sizing: border-box;
+  width: 8px;
+  height: 8px;
+  border: 1.5px solid var(--ink);
+}
+/* a thing's tag is printed in its band, flat, with the word in ultramarine in both themes */
+[data-slot="badge"][data-variant="tone"] {
+  background: var(--tone, transparent);
+  border-color: var(--edge);
+  color: var(--ultramarine);
+}
+/* a tag for what is not there yet */
+[data-slot="badge"][data-variant="soon"] {
+  border-style: dashed;
+}
+/* a key of the keyboard: a small legend outlined in ink */
+[data-slot="kbd"],
+kbd {
+  min-width: 0;
+  height: auto;
+  padding: 2px 5px;
+  font: 600 var(--t-legend) / 1.2 var(--mono);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ink);
+  border: 1.5px solid var(--edge);
+}
+[data-slot="kbd-group"] {
+  gap: 4px;
+}
+
+/* ---------------------------------------------------------------- tooltip (2.0) */
+/* a label of ink, 11 px, its shortcut fainter after it */
+[data-slot="tooltip-content"] {
+  gap: 0.6em;
+  padding: 4px 8px;
+  font: 500 11px / 17px var(--mono);
+  white-space: nowrap;
+}
+[data-slot="tooltip-shortcut"] {
+  font: inherit;
+  color: inherit;
+  opacity: 0.6;
+}
+[data-slot="tooltip-content"] :is([data-slot="kbd"], kbd) {
+  padding: 0 4px;
+  color: var(--ground);
+  border-color: var(--ground);
+}
+
+/* ---------------------------------------------------------------- progress (2.0) */
+/* a bar outlined in ink. Work under way (data-working): 18 high, 2 px of ink,
+   what is done in peach hatched with ultramarine up to a line of ink. A
+   measure (how full, how far): 11 high, 1.5 px of ink, filled with ink (or the
+   thing's band). Its word a legend over it, its figure at the other end: in
+   the pixel face while the work is under way. */
+[data-slot="progress"]:not(:has([data-slot="progress-track"])),
+[data-slot="progress-track"] {
+  display: block;
+  box-sizing: border-box;
+  height: 11px;
+  border: 1.5px solid var(--edge);
+  overflow: hidden;
+}
+[data-slot="progress"]:has([data-slot="progress-track"]) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 5px 12px;
+  height: auto;
+  border: 0;
+}
+[data-slot="progress"] > [data-slot="progress-track"] {
+  grid-column: 1 / -1;
+}
+[data-slot="progress"]:not(:has([data-slot="progress-track"]))::before,
+[data-slot="progress-track"]::before {
+  content: none;
+}
+[data-slot="progress-indicator"] {
+  height: 100%;
+}
+[data-slot="progress-label"] {
+  font: 600 10.5px / 1.2 var(--mono);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ink);
+}
+[data-slot="progress-value"] {
+  font: 500 12.5px / 1.2 var(--mono);
+  color: var(--faint);
+  text-align: right;
+}
+[data-slot="progress"][data-working]:not(:has([data-slot="progress-track"])),
+[data-slot="progress"][data-working] [data-slot="progress-track"] {
+  height: 18px;
+  border-width: var(--edge-w);
+}
+[data-slot="progress"][data-working]:has([data-slot="progress-track"]) {
+  row-gap: 6px;
+}
+[data-slot="progress"][data-working] [data-slot="progress-value"] {
+  font: 400 18px / 1 var(--pixel);
+  color: var(--ink);
+}
+[data-slot="progress"][data-working] [data-slot="progress-indicator"] {
+  width: var(--progress-value, calc(var(--value, 0) * 100%)) !important;
+  scale: none;
+  transition: none;
+  background: var(--peach) repeating-linear-gradient(135deg, var(--ultramarine) 0 1.5px, transparent 1.5px 6px);
+  border-right: var(--edge-w) solid var(--edge);
+  box-sizing: border-box;
+}
+
+/* ---------------------------------------------------------------- dialog (2.0) */
+/* a dialog's question is its loud word; what it explains is read, in Geist;
+   its keys at its foot, the safe one first, no line over them */
+:is([data-slot="dialog-header"], [data-slot="alert-dialog-header"]) {
+  gap: 8px;
+  padding: 20px 22px 0;
+}
+:is([data-slot="dialog-title"], [data-slot="alert-dialog-title"]) {
+  font: 400 26px / 0.92 var(--display);
+  letter-spacing: 0.005em;
+  text-transform: uppercase;
+}
+:is([data-slot="dialog-description"], [data-slot="alert-dialog-description"]) {
+  font: 400 14px / 1.5 var(--head);
+  color: var(--ink);
+}
+[data-slot="dialog-body"] {
+  padding: 12px 22px 0;
+}
+:is([data-slot="dialog-footer"], [data-slot="alert-dialog-footer"]) {
+  gap: 12px;
+  padding: 18px 22px 20px;
+  border-top: 0;
+}
+
+/* ---------------------------------------------------------------- alert · toast (2.0) */
+/* a message: its LED, what it says, its key and the key that closes it, on one line */
+[data-slot="alert"],
+[data-slot="toast"],
+[data-sonner-toast] {
+  grid-template-columns: 8px minmax(0, 1fr) auto auto;
+  align-items: center;
+  column-gap: 10px;
+  padding: 10px 14px;
+  font: 500 12.5px / 18px var(--mono);
+}
+[data-slot="alert"] {
+  background: var(--ground);
+}
+:is([data-slot="alert"], [data-slot="toast"])::before {
+  box-sizing: border-box;
+  width: 8px;
+  height: 8px;
+  border: 1.5px solid var(--ink);
+  background: transparent;
+}
+:is([data-slot="alert"], [data-slot="toast"]):is([data-variant="stop"], [data-variant="destructive"]) {
+  border-color: var(--stop);
+}
+:is([data-slot="alert-title"], [data-slot="toast-title"]) {
+  font-weight: 500;
+}
+:is([data-slot="alert-title"], [data-slot="toast-title"]):not(:last-child):has(+ :is([data-slot="alert-description"], [data-slot="toast-description"])) {
+  font-weight: 700;
+}
+:is([data-slot="alert-action"], [data-slot="toast-action"]) {
+  grid-row: 1;
+}
+[data-slot="toast-close"] {
+  grid-column: 4;
+  grid-row: 1;
+  align-self: center;
+}
+:is([data-slot="alert"], [data-slot="toast"]):has(> :is([data-slot="alert-description"], [data-slot="toast-description"])) > :is([data-slot="alert-action"], [data-slot="toast-action"], [data-slot="toast-close"]) {
+  grid-row: 1 / span 2;
 }

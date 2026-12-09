@@ -21,21 +21,25 @@ function learn(node: HTMLElement | null) {
 }
 
 export default function Pads({ used, lit, numbered = true }: { used?: ReadonlySet<number>; lit?: ReadonlySet<number>; numbered?: boolean }) {
+  // what the loop hits now, at full strength
+  const struck: Record<number, number> = {};
+  for (const i of lit ?? []) struck[i] = 1;
   return (
     <LofiPads
       className="pads"
       rootProps={{ "data-pocket": "pads" }}
-      pads={app.pads.map((pad) => ({ name: pad.label.toLowerCase(), used: used?.has(pad.pitches[0]), root: pad.root }))}
-      picked={numbered ? app.pad : -1}
-      lit={lit}
-      computerKeys
+      pads={app.pads.map((pad, i) => ({ id: i, label: pad.label.toLowerCase(), used: used?.has(pad.pitches[0]), root: pad.root }))}
+      selected={numbered ? app.pad : null}
+      lit={struck}
+      computerKeyboard
       padRef={(_, el) => learn(el)}
-      padProps={() => ({ "data-pocket": "pad", "data-numbered": numbered ? "" : undefined })}
-      onPadOn={(i, velocity) => {
+      padProps={(pad, i) => ({ "data-pocket": "pad", "data-numbered": numbered ? "" : undefined, "aria-label": `pad ${i + 1}: ${pad.label}` })}
+      onStrike={(id, velocity) => {
+        const i = Number(id);
         app.pad = i;
         live({ type: "pad_on", track: app.track, pad: i, velocity });
       }}
-      onPadOff={(i) => live({ type: "pad_off", track: app.track, pad: i })}
+      onRelease={(id) => live({ type: "pad_off", track: app.track, pad: Number(id) })}
     />
   );
 }

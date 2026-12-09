@@ -18,7 +18,7 @@
     :is(:scope, :scope *):is(.sheet) {
       width: min(480px, 100%);
       background: var(--ground);
-      border: 1px solid var(--edge);
+      border: var(--edge-w) solid var(--edge);
       padding: 16px;
       display: flex;
       flex-direction: column;
@@ -29,9 +29,6 @@
       align-items: center;
       justify-content: space-between;
     }
-    :is(:scope, :scope *):is(.title) {
-      font: var(--title);
-    }
     :is(:scope, :scope *):is(.head, .newer, .end) {
       margin: 0;
     }
@@ -39,11 +36,11 @@
       margin: 0;
       padding: 0;
       list-style: none;
-      border-top: 1px solid var(--line);
+      border-top: var(--hair-w) solid var(--edge);
     }
     :is(:scope, :scope *):is(.thing) {
       padding: 4px 0;
-      border-bottom: 1px solid var(--line);
+      border-bottom: var(--hair-w) solid var(--edge);
     }
     :is(:scope, :scope *):is(.end) {
       color: var(--soft);

@@ -15,7 +15,7 @@
     :is(:scope, :scope *):is(.sheet) {
       width: min(480px, 100%);
       background: var(--ground);
-      border: 1px solid var(--edge);
+      border: var(--edge-w) solid var(--edge);
       padding: 16px;
       display: flex;
       flex-direction: column;
@@ -25,9 +25,6 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-    }
-    :is(:scope, :scope *):is(.title) {
-      font: var(--title);
     }
     :is(:scope, :scope *):is(.line) {
       display: flex;
@@ -45,9 +42,12 @@
     :is(:scope, :scope *):is(.note) {
       color: var(--soft);
     }
-    /* How far the bounce is: a hairline filled in ink. */
+    /* How far the bounce is: a hairline box filled flat in ink as far as it has gone
+       (the edge is the ink in 2.0, so the rest is the ground, not the edge). */
     :is(:scope, :scope *):is(.bar) {
-      height: 2px;
-      background: linear-gradient(to right, var(--ink) calc(var(--done) * 100%), var(--edge) 0);
+      box-sizing: border-box;
+      height: 6px;
+      border: var(--hair-w) solid var(--edge);
+      background: linear-gradient(var(--ink), var(--ink)) 0 0 / calc(var(--done) * 100%) 100% no-repeat;
     }
 }

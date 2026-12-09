@@ -33,7 +33,8 @@ test("a song with four things bifrost pocket can't play says them once, a line e
   await expect(page.locator('[data-pocket="song-audio-stretched"]')).toHaveCount(1);
   // the plugin's track: its name and its clip, greyed and hatched
   await expect(page.locator('[data-pocket="song-silent-plugin"]')).toHaveCount(2);
-  await page.locator('[data-pocket="song-audio-stretched"]').hover();
+  // on its body: its right edge is the handle that changes its length
+  await page.locator('[data-pocket="song-audio-stretched"]').hover({ position: { x: 6, y: 20 } });
   await expect(page.locator('[data-pocket="status-sentence"]')).toHaveText("sped, stretched or reversed: only Bifrost plays it");
 });
 
@@ -56,7 +57,7 @@ test("a song that needs no notice opens without one, its recordings and markers 
   await expect(page.locator('[data-pocket="song-clip-muted"]')).toHaveCount(1);
   await expect(page.locator(".wave").first()).toBeVisible();
   // its markers are named on the ruler
-  await expect(page.locator('[data-slot="timeline-ruler"] .mark[data-section]', { hasText: "drop" })).toBeVisible();
+  await expect(page.locator('[data-slot="timeline-ruler"] [data-slot="timeline-section"]', { hasText: "drop" })).toBeVisible();
   await expect(page.getByRole("dialog")).toHaveCount(0);
 });
 

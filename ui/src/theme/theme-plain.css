@@ -1,84 +1,143 @@
-/* The lofisons theme as plain tokens, for an app without Tailwind (Bifrost Pocket).
-   The same values as theme.css. Dark follows the system from the first paint:
-   the media query paints it, and a small script may set .dark or .light on
-   <html> for parts that select on the class. Import the fonts once:
+/* The lofisons theme as plain tokens, for an app without Tailwind (Bifrost
+   Pocket) and for any stack that is not React: lofisounds 2.0, "ultramar
+   print". Ultramarine ink on printing paper; in the dark, the same ink as
+   the ground and cream as the ink. The values are tokens.json's, written
+   here by `node templates/shared/tokens.mjs` between the token marks: change
+   them there, never here.
+
+   Dark follows the system from the first paint: the media query paints it,
+   and a small script may set .dark or .light on <html> for parts that select
+   on the class. Import the fonts once, before this sheet:
      @import "@fontsource-variable/geist-mono";
      @import "@fontsource-variable/geist";
-   then scale.css and colors.css after this sheet. */
+     @import "@fontsource/dela-gothic-one";
+   Geist Pixel travels with this sheet (fonts/, OFL). Then scale.css and
+   colors.css after it. */
+
+@font-face {
+  font-family: "Geist Pixel";
+  src: url("./fonts/GeistPixel.woff2") format("woff2");
+  font-weight: 400;
+  font-display: swap;
+}
 
 :root {
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.205 0 0);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.205 0 0);
-  --accent-foreground: oklch(0.985 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
-  --radius: 0;
+  /* tokens:light */
+  --background: oklch(0.945 0.032 82);
+  --foreground: oklch(0.3947 0.2408 269.33);
+  --card: oklch(0.945 0.032 82);
+  --card-foreground: oklch(0.3947 0.2408 269.33);
+  --popover: oklch(0.9619 0.0226 78.22);
+  --popover-foreground: oklch(0.3947 0.2408 269.33);
+  --primary: oklch(0.3947 0.2408 269.33);
+  --primary-foreground: oklch(0.9619 0.0226 78.22);
+  --secondary: oklch(0.912 0.04 82);
+  --secondary-foreground: oklch(0.3947 0.2408 269.33);
+  --muted: oklch(0.912 0.04 82);
+  --muted-foreground: oklch(0.5 0.13 269);
+  --accent: oklch(0.3947 0.2408 269.33);
+  --accent-foreground: oklch(0.9619 0.0226 78.22);
+  --destructive: oklch(0.63 0.2 33);
+  --destructive-foreground: oklch(0.5 0.19 32);
+  --border: oklch(0.3947 0.2408 269.33 / 22%);
+  --input: oklch(0.3947 0.2408 269.33);
+  --ring: oklch(0.3947 0.2408 269.33);
+  --info: oklch(0.65 0.17 299);
+  --info-foreground: oklch(0.45 0.17 299);
+  --success: oklch(0.66 0.15 158);
+  --success-foreground: oklch(0.42 0.1 160);
+  --led-lit: oklch(0.76 0.14 135);
+  --warning: oklch(0.87 0.16 92);
+  --warning-foreground: oklch(0.48 0.1 80);
+  --invert: oklch(0.3947 0.2408 269.33);
+  --invert-foreground: oklch(0.9619 0.0226 78.22);
+  --peach: oklch(0.7865 0.0978 39.66);
+  --ink-rgb: 33 25 196;
+  --piano-key-white: oklch(0.9619 0.0226 78.22);
+  --piano-key-black: oklch(0.3947 0.2408 269.33);
   --font-mono: "Geist Mono Variable", ui-monospace, "SFMono-Regular", Menlo, monospace;
   --font-heading: "Geist Variable", system-ui, sans-serif;
-  /* The states: what goes well, what to watch, what failed (Tailwind's palette, written out). */
-  --destructive-foreground: oklch(0.444 0.177 26.899);
-  --info: oklch(0.606 0.25 292.717);
-  --info-foreground: oklch(0.38 0.189 293.745);
-  --success: oklch(0.696 0.17 162.48);
-  --success-foreground: oklch(0.378 0.077 168.94);
-  --warning: oklch(0.795 0.184 86.047);
-  --warning-foreground: oklch(0.421 0.095 57.708);
-  --invert: oklch(0.21 0.006 285.885);
-  --invert-foreground: oklch(0.985 0 0);
-  /* lofisons': the foreground as three numbers, for a wash of it at any
-     strength on a canvas, and a keyboard's keys, the same in both themes. */
-  --ink-rgb: 10 10 10;
-  --piano-key-white: oklch(0.985 0 0);
-  --piano-key-black: oklch(0.205 0 0);
+  --font-display: "Dela Gothic One", "Geist Variable", system-ui, sans-serif;
+  --font-pixel: "Geist Pixel", "Geist Mono Variable", ui-monospace, monospace;
+  --radius: 0;
+  /* /tokens:light */
   color-scheme: light;
 }
 
-/* Dark as the system says, from the first paint: the class is set before the
-   page is drawn (public/theme.js) and the media query holds even before it. */
 @media (prefers-color-scheme: dark) {
   :root:not(.light) {
-    --background: oklch(0.145 0 0);
-    --foreground: oklch(0.985 0 0);
-    --card: oklch(0.205 0 0);
-    --card-foreground: oklch(0.985 0 0);
-    --popover: oklch(0.205 0 0);
-    --popover-foreground: oklch(0.985 0 0);
-    --primary: oklch(0.922 0 0);
-    --primary-foreground: oklch(0.205 0 0);
-    --secondary: oklch(0.269 0 0);
-    --secondary-foreground: oklch(0.985 0 0);
-    --muted: oklch(0.269 0 0);
-    --muted-foreground: oklch(0.708 0 0);
-    --accent: oklch(0.922 0 0);
-    --accent-foreground: oklch(0.205 0 0);
-    --destructive: oklch(0.704 0.191 22.216);
-    --border: oklch(1 0 0 / 10%);
-    --input: oklch(1 0 0 / 15%);
-    --ring: oklch(0.556 0 0);
-    --destructive-foreground: oklch(0.577 0.245 27.325);
-    --info: oklch(0.606 0.25 292.717);
-    --info-foreground: oklch(0.541 0.281 293.009);
-    --success: oklch(0.696 0.17 162.48);
-    --success-foreground: oklch(0.596 0.145 163.225);
-    --warning: oklch(0.795 0.184 86.047);
-    --warning-foreground: oklch(0.681 0.162 75.834);
-    --invert: oklch(0.37 0.013 285.805);
-    --invert-foreground: oklch(0.985 0 0);
-    --ink-rgb: 250 250 250;
+  /* tokens:dark */
+  --background: oklch(0.3947 0.2408 269.33);
+  --foreground: oklch(0.9619 0.0226 78.22);
+  --card: oklch(0.3947 0.2408 269.33);
+  --card-foreground: oklch(0.9619 0.0226 78.22);
+  --popover: oklch(0.345 0.215 269.33);
+  --popover-foreground: oklch(0.9619 0.0226 78.22);
+  --primary: oklch(0.9619 0.0226 78.22);
+  --primary-foreground: oklch(0.3947 0.2408 269.33);
+  --secondary: oklch(0.345 0.215 269.33);
+  --secondary-foreground: oklch(0.9619 0.0226 78.22);
+  --muted: oklch(0.345 0.215 269.33);
+  --muted-foreground: oklch(0.82 0.06 265);
+  --accent: oklch(0.9619 0.0226 78.22);
+  --accent-foreground: oklch(0.3947 0.2408 269.33);
+  --destructive: oklch(0.72 0.17 35);
+  --destructive-foreground: oklch(0.8 0.12 38);
+  --border: oklch(0.9619 0.0226 78.22 / 26%);
+  --input: oklch(0.9619 0.0226 78.22);
+  --ring: oklch(0.9619 0.0226 78.22);
+  --info: oklch(0.65 0.17 299);
+  --info-foreground: oklch(0.82 0.1 299);
+  --success: oklch(0.66 0.15 158);
+  --success-foreground: oklch(0.8 0.12 158);
+  --led-lit: oklch(0.76 0.14 135);
+  --warning: oklch(0.87 0.16 92);
+  --warning-foreground: oklch(0.87 0.16 92);
+  --invert: oklch(0.9619 0.0226 78.22);
+  --invert-foreground: oklch(0.3947 0.2408 269.33);
+  --peach: oklch(0.7865 0.0978 39.66);
+  --ink-rgb: 251 241 226;
+  --piano-key-white: oklch(0.9619 0.0226 78.22);
+  --piano-key-black: oklch(0.3947 0.2408 269.33);
+  /* /tokens:dark */
     color-scheme: dark;
   }
 }
 
+.dark {
+  /* tokens:dark */
+  --background: oklch(0.3947 0.2408 269.33);
+  --foreground: oklch(0.9619 0.0226 78.22);
+  --card: oklch(0.3947 0.2408 269.33);
+  --card-foreground: oklch(0.9619 0.0226 78.22);
+  --popover: oklch(0.345 0.215 269.33);
+  --popover-foreground: oklch(0.9619 0.0226 78.22);
+  --primary: oklch(0.9619 0.0226 78.22);
+  --primary-foreground: oklch(0.3947 0.2408 269.33);
+  --secondary: oklch(0.345 0.215 269.33);
+  --secondary-foreground: oklch(0.9619 0.0226 78.22);
+  --muted: oklch(0.345 0.215 269.33);
+  --muted-foreground: oklch(0.82 0.06 265);
+  --accent: oklch(0.9619 0.0226 78.22);
+  --accent-foreground: oklch(0.3947 0.2408 269.33);
+  --destructive: oklch(0.72 0.17 35);
+  --destructive-foreground: oklch(0.8 0.12 38);
+  --border: oklch(0.9619 0.0226 78.22 / 26%);
+  --input: oklch(0.9619 0.0226 78.22);
+  --ring: oklch(0.9619 0.0226 78.22);
+  --info: oklch(0.65 0.17 299);
+  --info-foreground: oklch(0.82 0.1 299);
+  --success: oklch(0.66 0.15 158);
+  --success-foreground: oklch(0.8 0.12 158);
+  --led-lit: oklch(0.76 0.14 135);
+  --warning: oklch(0.87 0.16 92);
+  --warning-foreground: oklch(0.87 0.16 92);
+  --invert: oklch(0.9619 0.0226 78.22);
+  --invert-foreground: oklch(0.3947 0.2408 269.33);
+  --peach: oklch(0.7865 0.0978 39.66);
+  --ink-rgb: 251 241 226;
+  --piano-key-white: oklch(0.9619 0.0226 78.22);
+  --piano-key-black: oklch(0.3947 0.2408 269.33);
+  /* /tokens:dark */
+  color-scheme: dark;
+}

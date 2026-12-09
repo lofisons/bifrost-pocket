@@ -3,8 +3,8 @@
 // position). A value that can be set is a button with a dotted underline:
 // a touch opens what sets it (the app's). A measurement has no underline.
 export type ReadoutProps = {
-  /** The engraved word ("bar", "bpm"); `unit` sits after the value instead. */
-  label?: string;
+  /** The engraved word ("bar", "bpm"); `unit` sits after the value instead. It may hold a key of its own (tap the tempo: 1.4). */
+  label?: React.ReactNode;
   value: React.ReactNode;
   unit?: string;
   /** What goes with it, smaller (the time under a position). */
@@ -26,7 +26,7 @@ export function Readout({ label, value, unit, sub, onPress, open, ariaLabel, siz
   const cls = className ? `lofi-readout ${className}` : "lofi-readout";
   const body = (
     <>
-      {label && <span data-slot="readout-label">{label}</span>}
+      {label != null && label !== "" && <span data-slot="readout-label">{label}</span>}
       <span data-slot="readout-value">{value}</span>
       {unit && <span data-slot="readout-label">{unit}</span>}
       {sub != null && <span data-slot="readout-sub">{sub}</span>}
@@ -41,4 +41,9 @@ export function Readout({ label, value, unit, sub, onPress, open, ariaLabel, siz
       {body}
     </span>
   );
+}
+
+/** Readings side by side on one screen (1.4): a top bar's position, tempo, metre and key. Named for a screen reader. */
+export function ReadoutGroup({ "aria-label": label, className, ...props }: React.ComponentProps<"div"> & { "aria-label": string }) {
+  return <div role="group" aria-label={label} data-slot="readout-group" className={className ? `lofi-readout-group ${className}` : "lofi-readout-group"} {...props} />;
 }

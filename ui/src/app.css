@@ -5,9 +5,10 @@
    and ui.css (main.tsx imports them in that order, once). Components read
    only these tokens: never a raw colour. */
 
-/* Bifrost Pocket's own, on the scale: a title, and the tuner's note read at arm's length. */
+/* Bifrost Pocket's own, on the scale: a title (the quiet mono: the display face
+   is a view's one loud word only), and the tuner's note read at arm's length. */
 :root {
-  --title: 600 var(--t-title) / 24px var(--font-heading);
+  --title: 600 var(--t-title) / 24px var(--mono);
   --t-reading: 72px;
 }
 
@@ -49,7 +50,7 @@ body {
 h1,
 h2,
 h3 {
-  font-family: var(--font-heading);
+  font-family: var(--mono);
 }
 
 /* a face arrives from the side it lives on */

@@ -4,15 +4,27 @@ import type { ComponentProps, CSSProperties, ReactNode } from "react";
 import { Tabs, TabsList as UiTabsList, TabsPanel, TabsTab, TabsTabIcon } from "@ui-sdk/react/tabs";
 import { Separator } from "@ui-sdk/react/separator";
 import { Progress as UiProgress, ProgressIndicator, ProgressTrack } from "@ui-sdk/react/progress";
-import { NumberInput, NumberInputControl, NumberInputScrubArea } from "@ui-sdk/react/number-input";
+import { NumberInput, NumberInputControl, NumberInputDecrement, NumberInputIncrement, NumberInputScrubArea } from "@ui-sdk/react/number-input";
+import { ICONS } from "../../core/icons";
 
 /** line: words on a hairline, the open one on a rule of ink · keys: two to four faces as keys, the open one inverted */
 export function TabsList({ variant = "line", ...props }: ComponentProps<typeof UiTabsList> & { variant?: "line" | "keys" }) {
   return <UiTabsList data-variant={variant} {...props} />;
 }
 
+/** A view's one loud word (2.0): Dela Gothic One in capitals. `misprint` prints it a little off register, in peach; `size="title"` is a panel's head (OSC A, DRUMS). One loud word to a view. */
+export function Display({ as: Tag = "h1", misprint, size, ...props }: ComponentProps<"h1"> & { as?: "h1" | "h2" | "h3" | "p" | "span"; misprint?: boolean; size?: "title" }) {
+  return <Tag data-slot="display" data-misprint={misprint ? "" : undefined} data-size={size} {...props} />;
+}
+
+/** A name again in katakana, beside the word it names (2.0): an ornament a reader skips (`aria-hidden`), never the only label. `upright` stands it down a view's edge. */
+export function Kana({ upright, ...props }: ComponentProps<"span"> & { upright?: boolean }) {
+  return <span data-slot="kana" data-upright={upright ? "" : undefined} lang="ja" aria-hidden="true" {...props} />;
+}
+
 /** outline (the usual) · primary: the news, inverted · secondary · ghost · destructive: a state, with its LED · tone: a thing's own colour */
-export type BadgeVariant = "outline" | "primary" | "secondary" | "ghost" | "destructive" | "tone";
+/** `soon` (2.0): what is not there yet, in dashes. */
+export type BadgeVariant = "outline" | "primary" | "secondary" | "ghost" | "destructive" | "tone" | "soon";
 
 export function Badge({ variant = "outline", ...props }: ComponentProps<"span"> & { variant?: BadgeVariant }) {
   return <span data-slot="badge" data-variant={variant} {...props} />;
@@ -62,7 +74,7 @@ export function AlertAction(props: ComponentProps<"div">) {
 
 export type ProgressProps = Omit<ComponentProps<typeof UiProgress>, "children"> & { children?: ReactNode };
 
-/** The fader's groove without a cap; with no value, a block that steps along it. In `--tone` when the thing has one. */
+/** A bar outlined in ink that fills with ink (`--tone` when the thing has one); with no value, a block that steps along it. Its word and its figure go over it as children (`data-slot="progress-label"`, `"progress-value"`). With `data-working` (work under way) it is 18 high and what is done is peach, hatched. */
 export function Progress({ children, ...props }: ProgressProps) {
   return (
     <UiProgress {...props}>
@@ -80,21 +92,42 @@ export type NumberBoxProps = Omit<ComponentProps<typeof NumberInput>, "children"
   label: string;
   /** its unit, faint after it (bpm, %, st) */
   unit?: string;
+  /** 1.4: "sm" is 24 high, beside dense keys (a strip's, a track's header) · 2.0: "lg" is 40 high, its numerals at 22 px (board 02's) */
+  size?: "default" | "sm" | "lg";
+  /** 1.4: "plain" has no box, its number dotted under (a reading, a knob's value at rest) */
+  variant?: "default" | "plain";
+  /** 2.0: the keys that step it, one over the other at the box's end past a line of ink */
+  steps?: boolean;
 };
 
 /**
- * Tempo, swing, transpose, bars: a word, a number to drag up and down or to
- * type, its unit. Change while dragging (onValueChange), commit when let go
+ * Tempo, swing, transpose, bars: a small screen under its word (2.0): the
+ * word a legend above, a number in the pixel face to drag up and down or to
+ * type; with a unit, the number and the unit in bold mono. Change while dragging (onValueChange), commit when let go
  * or typed (onValueCommit): one gesture, one step of undo.
  */
-export function NumberBox({ label, unit, ...props }: NumberBoxProps) {
+export function NumberBox({ label, unit, size, variant, steps, ...props }: NumberBoxProps) {
   return (
-    <NumberInput data-number-box="" {...props}>
+    <NumberInput data-number-box="" data-size={size === "sm" || size === "lg" ? size : undefined} data-variant={variant === "plain" ? "plain" : undefined} {...props}>
       <NumberInputScrubArea orientation="vertical">
         <span data-slot="number-box-label">{label}</span>
       </NumberInputScrubArea>
       <NumberInputControl aria-label={label} />
       {unit && <span data-slot="number-box-unit">{unit}</span>}
+      {steps && (
+        <span data-slot="number-box-steps">
+          <NumberInputIncrement tabIndex={-1} aria-label={`${label}: more`}>
+            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d={ICONS.up} />
+            </svg>
+          </NumberInputIncrement>
+          <NumberInputDecrement tabIndex={-1} aria-label={`${label}: less`}>
+            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d={ICONS.down} />
+            </svg>
+          </NumberInputDecrement>
+        </span>
+      )}
     </NumberInput>
   );
 }

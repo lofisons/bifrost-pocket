@@ -2,7 +2,7 @@
 
 ## The bar
 
-Simple purpose, simple architecture, simple design, simple implementation. Before adding, ask what can be removed. The interface is drawn with lofisounds in the lofisons theme: Geist Mono, light or dark as the system is, hairlines, square corners, active means inverted; a track's band tells it apart, signal colours only on an LED beside its word.
+Simple purpose, simple architecture, simple design, simple implementation. Before adding, ask what can be removed. The interface is drawn with lofisounds 2.0, *ultramar print* (`docs/MIGRATION-2.0.md`): ultramarine ink on printing paper, or cream on ultramarine in the dark, as the system is; plates sharing 2 px outlines, 1 px divisions, square corners; one loud word a view in Dela Gothic One, Geist Mono for the interface, Geist Pixel for a screen's numerals; pressed, chosen and playing in the ink negative; a track's band (one of the nine) tells it apart, signal colours only on an LED beside its word.
 
 ## Layout
 

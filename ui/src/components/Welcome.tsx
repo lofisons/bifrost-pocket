@@ -4,7 +4,7 @@ import { tx, lang, setLang } from "../lib/i18n";
 import { app, playRow } from "../lib/app";
 import StyleCards from "./StyleCards";
 import "./Welcome.css";
-import { ButtonGroup } from "./lofisounds/react/ui";
+import { ButtonGroup, Display } from "./lofisounds/react/ui";
 import { Button } from "./kit/Button";
 import Sheet from "./kit/Sheet";
 
@@ -29,7 +29,10 @@ export default function Welcome() {
   return (
     <Sheet name="welcome" label="bifrost pocket" part="Welcome" onClose={() => (app.welcome = false)}>
         <div className="name">pocket</div>
-        <p className="say">{tx("An instrument for sketching beats.")}</p>
+        {/* the welcome's one loud word, printed off register */}
+        <Display as="p" misprint className="say">
+          {tx("An instrument for sketching beats.")}
+        </Display>
         {styles ? (
           <StyleCards ondone={() => (app.welcome = false)} />
         ) : (

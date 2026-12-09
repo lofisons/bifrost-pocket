@@ -7,7 +7,7 @@
       grid-template-columns: repeat(8, minmax(0, 1fr));
       gap: 4px;
       padding: 6px 16px;
-      border-top: 1px solid var(--line);
+      border-top: var(--hair-w) solid var(--edge);
       touch-action: none;
     }
     :is(:scope, :scope *):is(.key) {

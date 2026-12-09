@@ -1,22 +1,65 @@
 import { test } from "node:test";
 import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
-import { dbTaper, dbText, knob, knobSize, keyboard, levelMarks, levelShare, tuning, SWEEP, START } from "./geometry.ts";
+import { clock, clockText, barBeat, positionMarks, positionShare, dbTaper, dbText, faderMarks, envelopePoints, envelopeStages, knob, knobSize, keyboard, keys, levelMarks, levelShare, plot, plotX, plotY, plotHz, plotDb, reductionHeld, reductionShare, reductionMarks, waveShape, waveX, waveAt, tuning, wavetable, xyPad, xyAt, SWEEP, START } from "./geometry.ts";
 import { ICONS, TUNING_FORK } from "./icons.ts";
-import { chainDrop, deviceState } from "./geometry.ts";
-import { waveAt, waveform, waveOrder, wavePeaks, waveShape, waveTime, waveX, WAVE_PAD } from "./geometry.ts";
 
 test("a knob has eleven ticks, three of them long, around its ring", () => {
   const k = knob(44, 0.5);
   assert.equal(k.ticks.length, 11);
   assert.deepEqual(k.ticks.filter((t) => t.long).length, 3);
-  assert.equal(k.ring.r, 15);
   assert.equal(knob(32, 0.5).ticks.length, 3, "a small knob keeps its three long ticks");
+});
+
+test("a knob (2.0) is a cap inside its ticks, with the travel round the outside", () => {
+  const k = knob(56, 0.5);
+  assert.equal(k.ring.r, 15, "the cap, outline and all, is the knob less 24 px: room for the ticks and the travel");
+  assert.equal(k.arc, 26.5, "the travel runs along the knob's edge");
+  for (const t of k.ticks) {
+    const far = Math.hypot(t.to[0] - 28, t.to[1] - 28), near = Math.hypot(t.from[0] - 28, t.from[1] - 28);
+    assert.ok(near > k.ring.r + 2 && far < k.arc - 1.5, "each tick sits between the cap and the travel");
+  }
+  assert.match(k.shade, /^M.* A15 15 0 0 1 .*Z$/, "the cap's lower right is shaded, as one flat segment");
+  assert.ok(knob(32, 0.5).ring.r >= 7, "a small knob keeps a cap a needle can be read in");
+});
+
+test("a knob's ticks are the board's: all eleven as long, 4 px, each a wedge of a degree and a half", () => {
+  for (const size of [56, 84, 132]) {
+    const k = knob(size, 0.5), c = size / 2;
+    for (const t of k.ticks) {
+      const far = Math.hypot(t.to[0] - c, t.to[1] - c), near = Math.hypot(t.from[0] - c, t.from[1] - c);
+      assert.ok(Math.abs(near - (c - 8.5)) < 1e-9 && Math.abs(far - (c - 4.5)) < 1e-9, `a tick of a ${size} px knob`);
+    }
+    assert.ok(Math.abs(k.tick - ((c - 6.5) * 1.5 * Math.PI) / 180) < 1e-9, "as wide as its wedge");
+  }
+  assert.ok(knob(132, 0.5).tick > knob(56, 0.5).tick, "a big knob's ticks are heavier");
+  assert.ok(knob(36, 0.5).tick >= 0.5, "never thinner than can be printed");
+});
+
+test("under 56 px a knob keeps a cap a hand can read: the cap and the ticks give way together", () => {
+  for (const size of [36, 40, 44, 48]) {
+    const k = knob(size, 0.5), c = size / 2, pure = c - 13;
+    assert.ok(k.ring.r > pure, `a ${size} px knob's cap is bigger than the knob less 24 px`);
+    assert.ok(k.ring.r >= 7);
+    const near = Math.hypot(k.ticks[3].from[0] - c, k.ticks[3].from[1] - c), far = Math.hypot(k.ticks[3].to[0] - c, k.ticks[3].to[1] - c);
+    assert.ok(near - (k.ring.r + 1) >= 2.9, "the ticks clear the cap's hard shadow");
+    assert.ok(far - near > 2.49 && Math.abs(far - (c - 4.5)) < 1e-9, "and still end where the travel begins");
+  }
+  assert.ok(knob(44, 0.5).ring.r > knob(40, 0.5).ring.r - 2 && knob(55, 0.5).ring.r <= knob(56, 0.5).ring.r + 0.6, "with no jump at 56");
+});
+
+test("a knob's needle stops a pixel short of the cap's outline; a big knob prints heavier", () => {
+  const k = knob(56, 0.5);
+  assert.deepEqual(k.needleUp, { from: [28, 28], to: [28, 15] });
+  assert.deepEqual([k.needleW, k.shadow], [2.5, 2]);
+  const big = knob(132, 0.64);
+  assert.equal(big.ring.r, 53);
+  assert.deepEqual([big.needleW, big.shadow], [3, 3]);
 });
 
 test("the travel grows from the anchor, and is empty at it", () => {
   assert.equal(knob(44, 0).travel, "");
-  assert.match(knob(44, 1).travel, /^M.* A15 15 0 1 1 /, "the whole sweep is the large arc");
+  assert.match(knob(44, 1).travel, /^M.* A20.5 20.5 0 1 1 /, "the whole sweep is the large arc");
   assert.equal(knob(44, 0.5, 0.5).travel, "", "a pan in the middle draws nothing");
   assert.notEqual(knob(44, 0.2, 0.5).travel, "");
 });
@@ -89,88 +132,141 @@ test("a fader in dB: square-law travel, unity where it belongs, readable values"
   assert.equal(dbText(-60), "−∞");
 });
 
-// ------------------------------------------------------------ the surfaces
-import { barBeat, blackKey, strike, computerKey, COMPUTER_KEYS, COMPUTER_PADS, pitchName, isRoot, rollSizes, zoomBy, rollStep, rollAt, rollNote, rulerMarks, padPlace, hertz, ease, trigger, transportLeds, clock, position } from "./geometry.ts";
-
-test("black keys sit between their white keys, narrower than them", () => {
-  const { whites, blacks } = keyboard(48, 2);
-  assert.equal(whites.length, 15);
-  const k = blackKey(blacks[0].at, whites.length);
-  assert.ok(k.left > 0 && k.left < 1 / 15, "c♯ sits over the line between c and d");
-  assert.ok(k.width < 1 / 15);
+test("a fader's marks sit where the travel puts their dB, written short", () => {
+  const t = dbTaper(1.4);
+  const m = faderMarks(t, [0, -6, -60]);
+  assert.ok(Math.abs(m[0].share - t.unity) < 1e-9, "0 dB is the unity tick");
+  assert.ok(m[1].share < m[0].share && m[1].share > 0);
+  assert.equal(m[2].share, 0, "the floor is the bottom");
+  assert.deepEqual(m.map((x) => x.text), ["0", "−6", "−∞"]);
+  assert.equal(faderMarks(t, [3]).at(0).text, "+3");
 });
 
-test("a key struck harder at its far end, never silent", () => {
-  assert.equal(strike(1), 1);
-  assert.equal(strike(0), 0.35);
-  assert.equal(strike(0, 0.5), 0.5);
-  assert.equal(strike(NaN), 1);
-  assert.equal(strike(7), 1);
+test("an 88-key piano runs from A0 to C8, with 52 white keys and 36 black", () => {
+  const k = keys(21, 108);
+  assert.equal(k.whites.length, 52);
+  assert.equal(k.blacks.length, 36);
+  assert.equal(k.whites[0], 21);
+  assert.equal(k.whites.at(-1), 108);
+  assert.deepEqual(k.blacks[0], { pitch: 22, at: 1 }, "A#0 between A0 and B0");
+  assert.deepEqual(keyboard(60, 2), keys(60, 84), "a keyboard from C is the keys from C to C");
+  assert.equal(keys(61, 63).whites[0], 62, "a black key at an end is left out");
 });
 
-test("the computer keyboard plays from the keyboard's lowest key", () => {
-  assert.equal(computerKey("a", 48), 48);
-  assert.equal(computerKey("W", 48), 49);
-  assert.equal(computerKey("k", 48), 60, "k is the octave above a");
-  assert.equal(computerKey("x", 48), -1);
-  assert.equal(COMPUTER_KEYS.length, 17);
-  assert.equal(COMPUTER_PADS.length, 16);
+test("an envelope's points follow its stages, and read back to them", () => {
+  const s = { attack: 0.5, hold: 0.25, decay: 1, sustain: 0.6, release: 0.5 };
+  const p = envelopePoints(s);
+  assert.equal(p.length, 6);
+  assert.deepEqual(p[0], { x: 0, y: 0 });
+  assert.equal(p[1].y, 1);
+  assert.equal(p[3].y, 0.6);
+  for (let i = 1; i < p.length; i++) assert.ok(p[i].x >= p[i - 1].x, "in order across");
+  const back = envelopeStages(p, s);
+  for (const k of Object.keys(s)) assert.ok(Math.abs(back[k] - s[k]) < 1e-9, k);
+  assert.equal(envelopePoints({ attack: 0, decay: 0, sustain: 1, release: 0 }).length, 5, "no hold, no point for it");
 });
 
-test("pitches are named with their octave, middle c being c4", () => {
-  assert.equal(pitchName(60), "c4");
-  assert.equal(pitchName(54), "f♯3");
-  assert.ok(isRoot(57, 9) && isRoot(45, 9) && !isRoot(58, 9));
+test("a handle says only its own stage", () => {
+  const s = { attack: 0.5, decay: 0.5, sustain: 0.5, release: 0.5 };
+  const p = envelopePoints(s);
+  // the attack's peak dragged across and down: only the attack moves
+  const moved = p.map((q, i) => (i === 1 ? { x: q.x + 0.05, y: 0.4 } : q));
+  const r = envelopeStages(moved, s);
+  assert.ok(r.attack > s.attack);
+  assert.equal(r.sustain, 0.5);
+  // the plateau's end raised: the sustain follows it
+  const up = p.map((q, i) => (i === 3 ? { ...q, y: 0.8 } : q));
+  assert.equal(envelopeStages(up, s).sustain, 0.8);
 });
 
-test("the roll is bigger under a finger, zooms within bounds and finds a touch inside", () => {
-  assert.ok(rollSizes(true).row > rollSizes(false).row);
-  assert.equal(zoomBy(1, 0), 1);
-  assert.ok(zoomBy(1, -100) > 1 && zoomBy(1, 100) < 1);
-  assert.equal(zoomBy(4, -1000), 4);
-  assert.equal(zoomBy(0.25, 1000), 0.25);
-  assert.equal(rollStep(358, 38, 16, 10), 20);
-  assert.equal(rollStep(100, 38, 64, 10), 10, "never under the smallest step");
-  assert.equal(rollStep(358, 38, 16, 10, 2), 40);
-  assert.deepEqual(rollAt(-5, 999, 20, 20, 16, 10), { step: 0, row: 9 });
-  const n = rollNote(4, 2, 3, 1, 20, 20);
-  assert.deepEqual([n.left, n.width, n.top, n.height, n.strength], [80, 39, 61, 18, 1]);
-  assert.equal(rollNote(0, 0.01, 0, 0, 20, 20).width, 4, "a note is never thinner than a grip");
+test("an envelope with no hold fills its frame, and its plateau's end is the sustain's handle (2.0)", () => {
+  const full = envelopePoints({ attack: 1, decay: 1, sustain: 0.6, release: 1 });
+  assert.ok(Math.abs(full[4].x - 1) < 1e-9, "every stage at its longest reaches the right edge");
+  assert.ok(Math.abs(full[3].x - full[2].x - 0.3) < 1e-9, "the plateau takes the share a hold would");
+  const held = envelopePoints({ attack: 1, hold: 1, decay: 1, sustain: 0.6, release: 1 });
+  assert.ok(Math.abs(held[5].x - 1) < 1e-9);
+  assert.ok(Math.abs(held[4].x - held[3].x - 0.16) < 1e-9, "with a hold the plateau keeps its own");
+  // the plateau's end dragged up and across: the sustain follows, the release stays
+  const s = { attack: 0.5, decay: 0.5, sustain: 0.5, release: 0.5 };
+  const p = envelopePoints(s);
+  const r = envelopeStages(p.map((q, i) => (i === 3 ? { x: q.x - 0.04, y: 0.7 } : q)), s);
+  assert.equal(r.sustain, 0.7);
+  assert.ok(Math.abs(r.release - 0.5) < 1e-9, "only its own stage");
+  assert.ok(Math.abs(r.decay - 0.5) < 1e-9);
+  // the release's end still says the release
+  const out = envelopeStages(p.map((q, i) => (i === 4 ? { ...q, x: q.x + 0.05 } : q)), s);
+  assert.ok(out.release > 0.5);
 });
 
-test("the ruler numbers every fourth bar and names the sections where they start", () => {
-  const m = rulerMarks(9, 4, [{ bar: 4, name: "b" }]);
-  assert.deepEqual(m.map((x) => x.text), ["1", "b", "9"]);
-  assert.ok(m[1].section);
+test("a plot spreads frequencies on a log ruler and levels on a dB grid", () => {
+  assert.equal(plotX(20), 0);
+  assert.equal(plotX(20000), 1);
+  assert.ok(Math.abs(plotX(632.456) - 0.5) < 1e-3, "the middle is the geometric mean");
+  assert.equal(plotY(0), 0.5);
+  assert.equal(plotY(99), 1);
+  const g = plot(() => 0, 240, 64);
+  assert.match(g.path, /^M0\.0 32\.0/);
+  assert.deepEqual(g.decades.map((d) => d.hz), [100, 1000, 10000]);
+  assert.deepEqual(g.levels.map((l) => l.db), [-24, -12, 0, 12, 24]);
+  assert.equal(g.levels.filter((l) => l.zero).length, 1);
 });
 
-test("pads go up from the bottom left, as on a controller", () => {
-  assert.deepEqual(padPlace(0), { row: 4, column: 1 });
-  assert.deepEqual(padPlace(15), { row: 1, column: 4 });
+test("a band dragged on a plot reads its frequency and level back where it is", () => {
+  for (const hz of [20, 120, 1000, 8700, 20000]) assert.ok(Math.abs(plotHz(plotX(hz)) - hz) < 1e-6 * hz, `${hz} Hz`);
+  for (const db of [-18, -3.5, 0, 6, 18]) assert.ok(Math.abs(plotDb(plotY(db, -18, 18), -18, 18) - db) < 1e-9, `${db} dB`);
+  assert.equal(plotHz(-1), 20, "past the ruler it stays on it");
+  assert.equal(plotDb(2, -18, 18), 18);
 });
 
-test("the tuner says Hz from the note and the cents, and eases its needle", () => {
-  assert.equal(hertz(69, 0), 440);
-  assert.ok(Math.abs(hertz(69, 0, 432) - 432) < 1e-9);
-  assert.ok(Math.abs(hertz(69, 100) - hertz(70, 0)) < 1e-9);
-  assert.equal(ease(0, 10, 0), 0);
-  assert.ok(Math.abs(ease(0, 10, 100) - 10 * (1 - Math.exp(-1))) < 1e-9);
-  assert.ok(ease(0, 10, 1000) > 9.99);
+test("a wavetable draws the frame that plays in front and at most a dozen behind", () => {
+  const frames = Array.from({ length: 64 }, (_, f) => Array.from({ length: 32 }, (_, i) => Math.sin((i / 32) * 2 * Math.PI) * (1 + f / 64)));
+  const t = wavetable(frames, 10, 300, 120);
+  assert.equal(t.at, 10);
+  assert.ok(t.back.length <= 14);
+  assert.ok(t.back.every((b) => b.opacity > 0 && b.opacity <= 0.4));
+  assert.match(t.area, /Z$/);
+  assert.equal(wavetable([], 0, 300, 120).front, "");
+  assert.equal(wavetable(frames, 999, 300, 120).at, 63, "a place past the end is the last frame");
 });
 
-test("the scope starts on a rising zero crossing", () => {
-  const s = Array.from({ length: 200 }, (_, i) => Math.sin((i + 13) * 0.2));
-  const at = trigger(s);
-  assert.ok(s[at - 1] <= 0 && s[at] > 0);
-  assert.equal(trigger(new Float32Array(64)), 0, "silence starts at the start");
+test("a clock reads the second it is in, with hours only when there are", () => {
+  assert.equal(clock(0), "0:00");
+  assert.equal(clock(49.9), "0:49", "it does not round up");
+  assert.equal(clock(301), "5:01");
+  assert.equal(clock(3725), "1:02:05");
+  assert.equal(clock(-3), "0:00");
+  assert.equal(clock(NaN), "0:00");
 });
 
-test("a dragged time reads as bar.beat, with the sixteenth off the beat", () => {
-  assert.equal(barBeat(0), "1.1");
-  assert.equal(barBeat(4), "1.2");
-  assert.equal(barBeat(17), "2.1.2");
-  assert.equal(barBeat(6, 2, 3), "2.1", "six eighths in 3/4 is the second bar");
+test("a position sits along its recording, and never past either end", () => {
+  assert.equal(positionShare(30, 120), 0.25);
+  assert.equal(positionShare(-1, 120), 0);
+  assert.equal(positionShare(200, 120), 1);
+  assert.equal(positionShare(10, 0), 0, "a recording of no length has nowhere to be");
 });
+
+test("the transport's clock and bar.beat", () => {
+  assert.equal(clockText(0), "0:00.0");
+  assert.equal(clockText(103.27), "1:43.2");
+  assert.equal(clockText(59.96), "0:59.9", "tenths are cut, never rounded up past the second");
+  assert.equal(clockText(103.9, false), "1:43");
+  assert.equal(clockText(3723.4), "1:02:03.4");
+  assert.equal(clockText(-3), "0:00.0");
+  assert.equal(barBeat(0, 120), "1.1");
+  assert.equal(barBeat(0.5, 120), "1.2");
+  assert.equal(barBeat(2, 120), "2.1");
+  assert.equal(barBeat(3.5, 120, 4), "2.4");
+  assert.equal(barBeat(1, 120, 3, 1), "1.1", "counted from the downbeat");
+  assert.equal(barBeat(5, 0), "1.1", "no tempo, no bars");
+});
+
+test("marks on the position bar are shares inside it", () => {
+  assert.deepEqual(positionMarks([0, 30, 60, 120], 120), [0.25, 0.5]);
+  assert.deepEqual(positionMarks([10], 0), []);
+});
+
+// ------------------------------------------------------------ the transport keys (Bifrost Pocket's foot)
+import { transportLeds, position } from "./geometry.ts";
 
 test("the transport's LEDs say stopped, playing, armed, counting in and recording", () => {
   assert.deepEqual(transportLeds({ playing: false, armed: false }), { play: "off", rec: "off" });
@@ -188,7 +284,52 @@ test("a clock and a position", () => {
   assert.deepEqual(position(1, 3, 103), { at: "2.4", time: "1:43" });
 });
 
-test("a dragged row of a chain lands on the nearest place, inside the chain", () => {
+test("a gain reduction holds what it took and falls slowly, from the right on its scale", () => {
+  assert.equal(reductionHeld(6, 0), 6);
+  assert.equal(reductionHeld(0, 6), 6 * 0.94 - 0.02, "it falls, it does not drop");
+  assert.equal(reductionHeld(0, 0.04), 0, "a whisper is nothing");
+  assert.equal(reductionHeld(-3, 0), 0, "nothing is taken below 0");
+  // by the time that passed, not by the frame: ten frames at 6 fps fall as far as a hundred at 60
+  let slow = 20, fast = 20;
+  for (let i = 0; i < 10; i++) slow = reductionHeld(0, slow, 1 / 6);
+  for (let i = 0; i < 100; i++) fast = reductionHeld(0, fast, 1 / 60);
+  assert.ok(Math.abs(slow - fast) < 1e-9, `${slow} vs ${fast}`);
+  let held = 10;
+  for (let i = 0; i < 120; i++) held = reductionHeld(0, held);
+  assert.equal(held, 0, "two seconds of quiet and it is at rest");
+  assert.equal(reductionShare(3), 0.25);
+  assert.equal(reductionShare(40, 24), 1);
+  assert.deepEqual(reductionMarks(24).map((m) => m.db), [0, 6, 12, 18, 24]);
+});
+
+test("a recording's shape is one outline mirrored about its middle, a column a peak", () => {
+  const d = waveShape([0, 1, 0.5], 100);
+  assert.match(d, /^M0 50/);
+  assert.match(d, /Z$/);
+  assert.ok(d.includes("L1.5 4.00") && d.includes("L1.5 96.00"), "full scale reaches 92 % of the half height up and down");
+  assert.ok(d.includes("L2.5 27.00") && d.includes("L2.5 73.00"));
+  assert.equal(waveShape([], 100), "M0 50Z");
+  assert.ok(!waveShape([NaN, 2], 100).includes("NaN"), "a bad peak is nothing, a loud one full scale");
+  assert.equal(waveX(0.5, 2), 0.25);
+  assert.equal(waveX(3, 2), 1);
+  assert.equal(waveAt(0.25, 2), 0.5);
+});
+
+test("an xy pad's point: across from the left, up from the bottom, its lines through it, a press read back", () => {
+  const p = xyPad(0.62, 0.7);
+  assert.equal(p.cross.across, 62);
+  assert.ok(Math.abs(p.cross.down - 30) < 1e-9);
+  assert.equal(p.centre, 50);
+  assert.deepEqual(p.fill, { width: 62, height: 70 }, "the quarter below and left of the point, printed with dots (2.0)");
+  assert.deepEqual(xyPad(-1, 2), { x: 0, y: 1, cross: { across: 0, down: 0 }, fill: { width: 0, height: 100 }, centre: 50 }, "kept on the pad");
+  assert.deepEqual(xyPad(NaN, 0).x, 0);
+  assert.deepEqual(xyAt(50, 25, 200, 100), { x: 0.25, y: 0.75 });
+  assert.deepEqual(xyAt(-5, 500, 200, 100), { x: 0, y: 0 }, "a press outside is kept on the edge");
+  assert.deepEqual(xyAt(10, 10, 0, 0), { x: 0, y: 0 });
+});
+
+test("a chain's row dragged lands a row further for every row's height, inside the chain", async () => {
+  const { chainDrop, deviceState } = await import("./geometry.ts");
   assert.equal(chainDrop(0, 0, 44, 3), 0);
   assert.equal(chainDrop(0, 21, 44, 3), 0, "under half a row stays");
   assert.equal(chainDrop(0, 23, 44, 3), 1);
@@ -196,160 +337,6 @@ test("a dragged row of a chain lands on the nearest place, inside the chain", ()
   assert.equal(chainDrop(2, -500, 44, 3), 0, "never before the start");
   assert.equal(chainDrop(1, -44, 44, 3), 0);
   assert.equal(chainDrop(0, 10, 44, 0), 0);
-});
-
-test("a device says its state in a few words, or that it is bypassed", () => {
-  assert.equal(deviceState(["1/8.", false, "ping pong"]), "1/8. · ping pong");
+  assert.equal(deviceState(["+7 st", false, "smooth"]), "+7 st · smooth");
   assert.equal(deviceState(["+7 st"], false), "bypassed");
-  assert.equal(deviceState([], true), "");
-});
-
-test("a waveform's places and x agree, inside its pads", () => {
-  assert.equal(waveX(0, 300), WAVE_PAD);
-  assert.equal(waveX(1, 300), 300 - WAVE_PAD);
-  assert.equal(waveX(0.5, 232, 16), 116);
-  assert.equal(waveX(-3, 300), WAVE_PAD, "never before the start");
-  for (const f of [0, 0.25, 0.731, 1]) assert.ok(Math.abs(waveAt(waveX(f, 300), 300) - f) < 1e-9);
-  assert.equal(waveAt(-50, 300), 0);
-  assert.equal(waveAt(999, 300), 1);
-  assert.equal(waveAt(10, 20), 0, "too narrow to draw: the start");
-});
-
-test("a sound's peaks are the loudest of each stretch, as 0..1", () => {
-  const s = [0, 0.5, -0.9, 0.1, 0, 0, -0.2, 0.3];
-  assert.deepEqual(wavePeaks(s, 4), [0.5, 0.9, 0, 0.3]);
-  assert.deepEqual(wavePeaks([2, -3], 8), [1, 1], "a short sound keeps its length; a peak over full is full");
-  assert.deepEqual(wavePeaks([], 8), []);
-});
-
-test("the shape is the peaks above the zero line and mirrored under it", () => {
-  const d = waveShape([1, 1, 1, 1], 0, 1, 0, 100, 50, 20, 50);
-  // three columns along the top at 30, then back along the bottom at 70
-  assert.equal(d, "M0.0 30.0 L50.0 30.0 L100.0 30.0 L100.0 70.0 L50.0 70.0 L0.0 70.0 Z");
-  assert.equal(waveShape([1, 0], 0.4, 0.4, 0, 10, 5, 5), "", "an empty stretch draws nothing");
-  assert.equal(waveShape([], 0, 1, 0, 10, 5, 5), "");
-  // more peaks than columns: the loudest under each column is kept
-  const spike = new Array(1000).fill(0);
-  spike[503] = 1;
-  assert.match(waveShape(spike, 0, 1, 0, 10, 5, 5, 5), /L5\.0 0\.0/);
-});
-
-test("a waveform marks what plays, its hits, its handles and the loop", () => {
-  const peaks = Array.from({ length: 64 }, (_, i) => (i % 8 === 0 ? 0.9 : 0.2));
-  const d = waveform(peaks, 300, 150, { start: 0.1, end: 0.9, loop: 0.5, hits: [0, 0.25, 0.5, 1.2] });
-  assert.ok(d.top > 0 && d.bottom < 150 && d.top < d.mid && d.mid < d.bottom, "a band kept clear for the corners");
-  assert.equal(d.mid, Math.round((d.top + d.bottom) / 2));
-  assert.notEqual(d.before, "");
-  assert.notEqual(d.played, "");
-  assert.notEqual(d.after, "");
-  assert.deepEqual(d.hits, [16, 83, 150], "a hit outside the sound is not drawn");
-  assert.equal(d.start, Math.round(waveX(0.1, 300)) + 0.5, "a hairline on a whole pixel");
-  assert.equal(d.end, Math.round(waveX(0.9, 300)) + 0.5);
-  assert.equal(d.loop, 150.5);
-  assert.match(d.bracket, /^M150\.5 /);
-  assert.equal(d.zero.length, Math.ceil(300 / 8));
-  const whole = waveform(peaks, 300, 150, { start: 0, end: 1 });
-  assert.equal(whole.before, "", "nothing before the start");
-  assert.equal(whole.after, "");
-  assert.equal(whole.loop, null);
-  assert.equal(whole.bracket, "", "no loop, no bracket");
-  const crossed = waveform(peaks, 300, 150, { start: 0.8, end: 0.2, loop: 0.95 });
-  assert.ok(crossed.start < crossed.end, "start and end are put in order");
-  assert.equal(crossed.loop, crossed.end, "a loop past the end sits on it");
-});
-
-test("a moved handle keeps the order: start, loop, end", () => {
-  const m = { start: 0.2, end: 0.8, loop: 0.5 };
-  assert.deepEqual(waveOrder(m, "start", 0.1), { start: 0.1, end: 0.8, loop: 0.5 });
-  assert.deepEqual(waveOrder(m, "start", 0.7), { start: 0.5, end: 0.8, loop: 0.5 }, "the start stops at the loop");
-  assert.deepEqual(waveOrder(m, "end", 0.3), { start: 0.2, end: 0.5, loop: 0.5 }, "the end stops at the loop");
-  assert.deepEqual(waveOrder(m, "loop", 0.95), { start: 0.2, end: 0.8, loop: 0.8 });
-  assert.deepEqual(waveOrder(m, "loop", 0), { start: 0.2, end: 0.8, loop: 0.2 });
-  const plain = waveOrder({ start: 0.2, end: 0.3 }, "start", 0.9, 0.01);
-  assert.equal(plain.loop, null);
-  assert.ok(Math.abs(plain.start - 0.29) < 1e-9, "at least the gap before the end");
-  assert.equal(waveOrder({ start: 0, end: 0.5 }, "end", 2).end, 1);
-});
-
-test("a place reads as seconds in the corners", () => {
-  assert.equal(waveTime(0.5, 2.5), "1.250");
-  assert.equal(waveTime(0.06054, 1.85), "0.112");
-  assert.equal(waveTime(2, 1), "1.000");
-});
-
-import { hzText, plot, plotGain, plotHz, plotShare, plotY, qStep, reductionEase, reductionShare, reductionText, PLOT_RANGE } from "./geometry.ts";
-
-test("a plot's ruler is log across 20 Hz to 20 kHz, ±12 dB up and down", () => {
-  assert.equal(plotShare(20), 0);
-  assert.equal(plotShare(20000), 1);
-  assert.ok(Math.abs(plotShare(632.46) - 0.5) < 1e-4, "the middle is 632 Hz");
-  assert.ok(Math.abs(plotHz(plotShare(420)) - 420) < 1e-6);
-  assert.equal(plotShare(5), 0, "below the ruler stays at its start");
-  assert.equal(plotY(0, 120), 60);
-  assert.equal(plotY(12, 120), 0);
-  assert.equal(plotY(-30, 120), 120, "past the range stays at the edge");
-  assert.equal(PLOT_RANGE, 12);
-});
-
-test("the curve is the bands' and the cuts' sum, the engine's own filters", () => {
-  const flat = [{ kind: "low", hz: 100, db: 0 }, { kind: "bell", hz: 1000, db: 0, q: 1 }];
-  assert.equal(plotGain(flat, {}, 1000), 0, "bands at 0 dB do nothing");
-  const bell = [{ kind: "bell", hz: 1000, db: 6, q: 1 }];
-  assert.ok(Math.abs(plotGain(bell, {}, 1000) - 6) < 0.05, "a bell is its gain at its frequency");
-  assert.ok(Math.abs(plotGain(bell, {}, 50)) < 0.1, "and nothing far from it");
-  const shelf = [{ kind: "low", hz: 200, db: -6 }];
-  assert.ok(Math.abs(plotGain(shelf, {}, 25) + 6) < 0.2, "a low shelf holds its gain under it");
-  assert.ok(Math.abs(plotGain(shelf, {}, 200) + 3) < 0.3, "and is half way at its frequency");
-  const high = [{ kind: "high", hz: 8000, db: 4 }];
-  assert.ok(Math.abs(plotGain(high, {}, 19000) - 4) < 0.3);
-  assert.ok(plotGain([], { low: 100 }, 25) < -20, "a low cut takes the bottom away, 24 dB an octave");
-  assert.ok(Math.abs(plotGain([], { low: 100 }, 1000)) < 0.1);
-  assert.ok(Math.abs(plotGain([], { high: 5000 }, 5000) + 3) < 0.2, "a high cut is 3 dB down at its frequency");
-  const sum = plotGain([...bell, ...high], {}, 1000) - plotGain(bell, {}, 1000) - plotGain(high, {}, 1000);
-  assert.ok(Math.abs(sum) < 1e-9, "the bands add");
-});
-
-test("a plot draws its grid, its curve and a square for each band", () => {
-  const bands = [{ kind: "low", hz: 80, db: 3 }, { kind: "bell", hz: 420, db: -3.5, q: 1.2 }, { kind: "bell", hz: 3000, db: 0, q: 1 }, { kind: "high", hz: 10000, db: 30 }];
-  const d = plot(bands, { low: 30 }, 260, 120);
-  assert.deepEqual(d.rows.map((r) => r.db), [-12, -6, 0, 6, 12]);
-  assert.equal(d.rows.find((r) => r.db === 0).y, 60.5, "lines sit on the pixel");
-  assert.deepEqual(d.columns.map((c) => c.hz), [20, 100, 1000, 10000, 20000]);
-  assert.equal(d.columns[0].x, 0.5);
-  assert.equal(d.columns[4].x, 259.5, "the last line stays inside");
-  assert.match(d.curve, /^M0\.0 /);
-  assert.equal(d.curve.split("L").length - 1, 130, "a point every two pixels");
-  assert.match(d.wash, / Z$/);
-  assert.equal(d.handles.length, 4);
-  assert.ok(Math.abs(d.handles[1].x - plotShare(420) * 260) < 1e-9);
-  assert.equal(d.handles[3].y, 0, "a gain past the ruler sits on its edge");
-  const empty = plot(bands, {}, 0, 120);
-  assert.equal(empty.curve, "");
-  assert.equal(empty.wash, "");
-});
-
-test("frequencies read as the plot says them; the wheel widens and narrows a bell", () => {
-  assert.equal(hzText(85.4), "85 Hz");
-  assert.equal(hzText(4200), "4.2 kHz");
-  assert.equal(hzText(1000), "1 kHz");
-  assert.equal(hzText(12345), "12 kHz");
-  assert.equal(hzText(0), "off");
-  assert.ok(qStep(1, -100) > 1, "up narrows");
-  assert.ok(qStep(1, 100) < 1);
-  assert.equal(qStep(9.9, -4000), 10);
-  assert.equal(qStep(0.11, 4000), 0.1);
-});
-
-test("a compressor's reduction is a line from the right, falling at once and coming back slowly", () => {
-  assert.equal(reductionShare(0), 0);
-  assert.equal(reductionShare(-6), 0.5);
-  assert.equal(reductionShare(-30), 1);
-  assert.equal(reductionShare(2), 0, "a gain is not a reduction");
-  assert.equal(reductionShare(NaN), 0);
-  assert.equal(reductionText(-3.14), "−3.1 dB");
-  assert.equal(reductionText(0), "0.0 dB");
-  assert.equal(reductionText(1), "0.0 dB");
-  assert.equal(reductionEase(-1, -6, 16), -6, "it bites at once");
-  const back = reductionEase(-6, 0, 16);
-  assert.ok(back < -5 && back > -6, "and lets go slowly");
 });
