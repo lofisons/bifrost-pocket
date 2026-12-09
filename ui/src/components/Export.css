@@ -15,7 +15,7 @@
     :is(:scope, :scope *):is(.sheet) {
       width: min(480px, 100%);
       background: var(--ground);
-      border: 1px solid var(--edge);
+      border: var(--edge-w) solid var(--edge);
       padding: 16px;
       display: flex;
       flex-direction: column;
@@ -25,9 +25,6 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-    }
-    :is(:scope, :scope *):is(.title) {
-      font: var(--title);
     }
     :is(:scope, :scope *):is(.line) {
       display: flex;

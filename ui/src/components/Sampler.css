@@ -12,7 +12,7 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      border: 1px solid var(--line);
+      border: var(--hair-w) solid var(--edge);
     }
     :is(:scope, :scope *):is(.switches) {
       display: flex;

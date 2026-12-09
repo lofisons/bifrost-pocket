@@ -206,7 +206,7 @@ export default function Loops() {
           </HoldButton>
         ))}
         {tracks.length < 8 && (
-          <Button variant="ghost" data-pocket="loops-add-track" className="plain th add" aria-label="add a track" aria-haspopup="menu" onClick={addMenu}>
+          <Button variant="add" data-pocket="loops-add-track" className="th add" aria-label="add a track" aria-haspopup="menu" onClick={addMenu}>
             +
           </Button>
         )}

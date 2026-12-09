@@ -5,7 +5,9 @@ set -e
 cd "$(dirname "$0")/.."
 V=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)
 [ -f dist/index.html ] || { echo "build the app first: pnpm build" >&2; exit 1; }
-rm -rf docs
+# everything but the handover of the 2.0 migration, which lives beside the site
+mkdir -p docs
+find docs -mindepth 1 -maxdepth 1 ! -name MIGRATION-2.0.md ! -name migration-2.0 -exec rm -rf {} +
 mkdir -p docs/img
 cp -r dist docs/app
 sed "s/@VERSION@/$V/g" site/index.html > docs/index.html

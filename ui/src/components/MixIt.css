@@ -6,7 +6,7 @@
       grid-template-columns: minmax(0, 1fr) auto auto;
       gap: 8px;
       padding: 12px 0;
-      border-bottom: 1px solid var(--line);
+      border-bottom: var(--hair-w) solid var(--edge);
     }
     /* the key fills from the left as the mix listens */
     :is(:scope, :scope *):is(.go) {
@@ -18,7 +18,7 @@
     :is(:scope, :scope *):is(.go .fill) {
       position: absolute;
       inset: 0;
-      background: var(--line);
+      background: var(--shade);
       transform: scaleX(var(--done, 0));
       transform-origin: left;
       transition: transform var(--dur-fast) linear;
@@ -46,7 +46,7 @@
     :is(:scope, :scope *):is(.sheet) {
       width: min(480px, 100%);
       background: var(--ground);
-      border: 1px solid var(--edge);
+      border: var(--edge-w) solid var(--edge);
       padding: 16px;
       display: flex;
       flex-direction: column;

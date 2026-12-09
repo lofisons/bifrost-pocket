@@ -50,7 +50,7 @@
       margin: 0;
       padding: 0;
       overflow-y: auto;
-      border-top: 1px solid var(--line);
+      border-top: var(--hair-w) solid var(--edge);
     }
     :is(:scope, :scope *):is(.item) {
       width: 100%;
@@ -61,14 +61,15 @@
       align-items: center;
       gap: var(--s3);
       border: 0;
-      border-bottom: 1px solid var(--line);
+      border-bottom: var(--hair-w) solid var(--edge);
       padding: var(--s2) 0;
       text-align: left;
       white-space: normal;
     }
     :is(:scope, :scope *):is(.item[aria-pressed="true"]) {
-      background: var(--selected);
-      color: inherit;
+      /* the loop being heard is printed in negative */
+      background: var(--ink);
+      color: var(--ground);
     }
     :is(:scope, :scope *):is(.said) {
       flex: 1;

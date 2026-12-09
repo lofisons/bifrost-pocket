@@ -107,7 +107,7 @@ export default function Setup() {
         <div className="group">{tx("projects")}</div>
         <div className="sets" role="list">
           {app.sets.map((s) => (
-            <div key={s.id} className={cx("row", { open: s.id === app.set })} data-pocket="set-row" data-open={s.id === app.set ? "" : undefined} role="listitem">
+            <div key={s.id} className={cx("row", { open: s.id === app.set })} data-pocket="set-row" data-open={s.id === app.set ? "" : undefined} data-negative={s.id === app.set ? "" : undefined} role="listitem">
               <div className="pick">
                 <Button variant="ghost" data-pocket="set-pick" aria-current={s.id === app.set} onClick={() => openSet(s.id)}>
                   <span className="sname" data-pocket="set-name">{s.name.toLowerCase()}</span>

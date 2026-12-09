@@ -13,7 +13,7 @@ import Toggle from "./kit/Toggle";
 import List from "./kit/List";
 import Tabs from "./kit/Tabs";
 import Effects from "./Effects";
-import { Input, Led } from "./lofisounds/react/ui";
+import { Display, Input, Led } from "./lofisounds/react/ui";
 import { Button } from "./kit/Button";
 
 interface Choice {
@@ -216,7 +216,9 @@ export default function Sound() {
   if (!t) return null;
   return (
     <div className="sound" data-s="Sound">
-      <div className="name" data-pocket="sound-name">{name.toLowerCase()}</div>
+      <Display as="h2" size="title" className="name" data-pocket="sound-name">
+        {name.toLowerCase()}
+      </Display>
 
       <Tabs
         name="sound-shelf"

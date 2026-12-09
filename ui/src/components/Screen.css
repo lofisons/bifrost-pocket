@@ -1,92 +1,85 @@
 /* Screen's own styles, scoped to what it draws as Svelte scoped them: from its
-   elements marked data-s="Screen" down to the next part's. */
+   elements marked data-s="Screen" down to the next part's.
+   2.0: the screen is a plate of the shell (its outlines are the shell's), the
+   scope fills it with its grid of dots, the readings in its corners; the
+   numerals of a screen (the bar, the tempo) in the pixel face. */
 @scope ([data-s="Screen"]) to ([data-s]) {
 
     :is(:scope, :scope *):is(.screen) {
       position: relative;
-      border-bottom: 1px solid var(--line);
       min-height: 72px;
       overflow: hidden;
+      border-bottom: var(--edge-w) solid var(--edge);
     }
     :is(:scope, :scope *):is(.sand) {
       position: absolute;
       inset: 0;
-      width: 100%;
-      height: 100%;
-      display: block;
     }
-    :is(:scope, :scope *):is(.tl),
-    :is(:scope, :scope *):is(.tr),
-    :is(:scope, :scope *):is(.bl),
-    :is(:scope, :scope *):is(.br) {
-      position: absolute;
+    /* the plate is outlined by the shell: the scope keeps no frame of its own */
+    :is(:scope, :scope *):is(.sand > .lofi-scope) {
+      box-sizing: border-box;
+      border: 0;
+      min-height: 0;
+    }
+    :is(:scope, :scope *):is(.tl, .tr, .bl, .br) {
       display: flex;
       gap: 6px;
-      align-items: baseline;
-      pointer-events: none;
-    }
-    :is(:scope, :scope *):is(.tl) {
-      top: 8px;
-      left: 16px;
-    }
-    :is(:scope, :scope *):is(.tr) {
-      top: 8px;
-      right: 16px;
-    }
-    /* the bottom two readings share one line: the same box, centred in it,
-       whether the reading on the right is a button (taller under a finger) or not */
-    :is(:scope, :scope *):is(.bl),
-    :is(:scope, :scope *):is(.br) {
-      bottom: 0;
-      height: 34px;
       align-items: center;
     }
-    :is(:scope, :scope *):is(.bl) {
-      left: 16px;
+    :is(:scope, :scope *):is(.tl) {
+      min-width: 0;
+      max-width: calc(100vw - 160px);
+    }
+    :is(:scope, :scope *):is(.tl .lofi-readout) {
+      align-items: baseline;
+      min-width: 0;
+    }
+    /* the track's name as the view's loud word: one line, cut when long */
+    :is(:scope, :scope *):is(.loud) {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      line-height: 1.1;
     }
     :is(:scope, :scope *):is(.quiet) {
       color: var(--soft);
     }
-    /* the one reading on the screen that is also a control */
+    :is(:scope, :scope *):is([data-pocket="screen-position"], [data-pocket="screen-tempo"]) [data-slot="readout-value"] {
+      font: 400 20px / 1 var(--pixel, var(--mono));
+      letter-spacing: 0.04em;
+    }
     :is(:scope, :scope *):is(.br) {
-      pointer-events: auto;
-      gap: 2px;
-      right: 8px;
+      gap: 0;
     }
     :is(:scope, :scope *):is(.tempo.keys) {
       display: block;
       padding: 8px;
       width: min(340px, calc(100vw - 16px));
     }
+    /* what floats: the paper, a 2 px outline, the hollow hard shadow */
     :is(:scope, :scope *):is(.tempo) {
       position: fixed;
       z-index: 60;
       display: flex;
       align-items: center;
       gap: 4px;
-      padding: 6px;
+      padding: 8px;
       background: var(--ground);
-      border: 1px solid var(--edge);
+      border: var(--edge-w) solid var(--edge);
+      box-shadow: var(--float);
     }
     :is(:scope, :scope *):is(.tempo button) {
-      height: 36px;
       min-width: 40px;
       padding: 0 8px;
-      border-color: var(--line);
     }
     :is(:scope, :scope *):is(.tempo .now) {
       min-width: 4ch;
       text-align: center;
-      font: var(--ui-strong);
+      font: 400 20px / 1 var(--pixel, var(--mono));
       font-variant-numeric: tabular-nums;
     }
     @media (pointer: coarse) {
-      :is(:scope, :scope *):is(.bl),
-    :is(:scope, :scope *):is(.br) {
-        height: var(--h-big);
-      }
       :is(:scope, :scope *):is(.tempo button) {
-        height: 44px;
         min-width: 44px;
       }
     }

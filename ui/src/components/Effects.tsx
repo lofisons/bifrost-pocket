@@ -69,6 +69,7 @@ export default function Effects({ track }: { track: number | null }) {
         }}
         tail={
           <Button
+            variant="add"
             data-pocket="fx-add"
             disabled={full}
             aria-haspopup="menu"

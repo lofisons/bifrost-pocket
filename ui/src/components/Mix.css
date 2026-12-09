@@ -14,11 +14,16 @@
       grid-template-columns: minmax(72px, 0.9fr) minmax(88px, 2fr) auto auto;
       align-items: center;
       gap: 4px 12px;
-      padding: 8px 0;
-      border-bottom: 1px solid var(--line);
+      padding: 8px 0 8px 14px;
+      border-bottom: var(--hair-w) solid var(--edge);
+      /* the strip's band, a rule down its left */
+      box-shadow: inset 4px 0 0 var(--tone, transparent);
     }
+    /* the strip in hand: its name in negative */
     :is(:scope, :scope *):is(.strip.sel .name) {
-      color: var(--ink);
+      color: var(--ground);
+      background: var(--ink);
+      padding: 0 8px;
     }
     :is(:scope, :scope *):is(.name) {
       display: flex;
@@ -56,12 +61,20 @@
       display: flex;
       gap: 6px;
     }
+    /* mute, solo and lock: keys side by side in one outline, a hairline between */
     :is(:scope, :scope *):is(.gates) {
       display: flex;
-      gap: 4px;
+      gap: 0;
     }
     :is(:scope, :scope *):is(.gates button) {
       padding: 0 8px;
+    }
+    /* (the first, "···", is there on a phone only) */
+    :is(:scope, :scope *):is(.gates > button + button:not(:nth-child(2))) {
+      border-left: 0;
+    }
+    :is(:scope, :scope *):is(.gates > button:not(:last-child)) {
+      border-right-width: var(--hair-w);
     }
     :is(:scope, :scope *):is(.fx) {
       display: none;
@@ -69,6 +82,8 @@
     :is(:scope, :scope *):is(.master) {
       grid-template-columns: minmax(72px, 0.9fr) minmax(88px, 2fr);
       border-bottom: 0;
+      box-shadow: none;
+      padding-left: 0;
     }
     :is(:scope, :scope *):is(.loud) {
       margin: 0;
@@ -84,7 +99,7 @@
       justify-self: end;
     }
     :is(:scope, :scope *):is(.found) {
-      border-top: 1px solid var(--line);
+      border-top: var(--hair-w) solid var(--edge);
       padding: 8px 0;
     }
     :is(:scope, :scope *):is(.found header) {
@@ -126,6 +141,9 @@
       :is(:scope, :scope *):is(.strip .gates) {
         grid-area: gates;
       }
+      :is(:scope, :scope *):is(.gates > .fx + button) {
+        border-left: 0;
+      }
       :is(:scope, :scope *):is(.fx) {
         display: inline-flex;
         align-items: center;
@@ -147,6 +165,6 @@
       grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
       gap: var(--s6);
       padding: var(--s4) 0;
-      border-bottom: 1px solid var(--line);
+      border-bottom: var(--hair-w) solid var(--edge);
     }
 }

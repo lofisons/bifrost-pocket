@@ -18,7 +18,7 @@
     :is(:scope, :scope *):is(.sheet) {
       width: min(560px, 100%);
       background: var(--ground);
-      border: 1px solid var(--edge);
+      border: var(--edge-w) solid var(--edge);
       padding: 16px;
       display: flex;
       flex-direction: column;
@@ -29,14 +29,13 @@
       align-items: center;
       justify-content: space-between;
     }
-    :is(:scope, :scope *):is(.title) {
-      font: var(--title);
-    }
     :is(:scope, :scope *):is(.group) {
-      font: var(--ui-strong);
+      font: 600 var(--t-legend) / 1.2 var(--mono);
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
       padding-bottom: 4px;
       margin-bottom: 4px;
-      border-bottom: 1px solid var(--line);
+      border-bottom: var(--hair-w) solid var(--edge);
     }
     :is(:scope, :scope *):is(.row) {
       display: grid;

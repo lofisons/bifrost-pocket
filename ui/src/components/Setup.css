@@ -10,11 +10,14 @@
       height: 100%;
       overflow-y: auto;
     }
+    /* a group's word: a legend in capitals over a hairline, as a plate's head */
     :is(:scope, :scope *):is(.group) {
-      font: var(--ui-strong);
-      padding-bottom: 4px;
+      font: 600 var(--t-legend) / 1.2 var(--mono);
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      padding-bottom: 6px;
       margin-bottom: 12px;
-      border-bottom: 1px solid var(--line);
+      border-bottom: var(--hair-w) solid var(--edge);
     }
     :is(:scope, :scope *):is(.line) {
       display: flex;
@@ -39,10 +42,11 @@
       display: flex;
       align-items: center;
       gap: 4px;
-      border-bottom: 1px solid var(--line);
+      border-bottom: var(--hair-w) solid var(--edge);
     }
+    /* the project open is printed in negative (data-negative turns the keys in it too) */
     :is(:scope, :scope *):is(.row.open) {
-      box-shadow: inset 2px 0 0 var(--ink);
+      padding-right: 4px;
     }
     /* a set: its name is the key that opens it, what it holds a line below */
     :is(:scope, :scope *):is(.pick) {
@@ -82,8 +86,9 @@
       gap: 8px;
       margin-left: auto;
     }
+    /* the tempo, a screen's numerals */
     :is(:scope, :scope *):is(.big) {
-      font: var(--title);
+      font: 400 24px / 1 var(--pixel, var(--mono));
       min-width: 3ch;
       text-align: center;
     }

@@ -23,7 +23,7 @@
       font: inherit;
       color: inherit;
       background: var(--ground);
-      border: 1px solid var(--edge);
+      border: var(--edge-w) solid var(--edge);
       border-radius: 0;
       height: var(--row);
       padding: 0 var(--s2);

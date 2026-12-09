@@ -27,10 +27,10 @@
       min-width: 0;
     }
     :is(:scope, :scope *):is(.bar) {
-      border-bottom: 1px solid var(--line);
+      border-bottom: var(--hair-w) solid var(--edge);
     }
     :is(:scope, :scope *):is(.playbar) {
-      border-top: 1px solid var(--line);
+      border-top: var(--hair-w) solid var(--edge);
     }
     :is(:scope, :scope *):is(.grow) {
       flex: 1;
@@ -43,12 +43,11 @@
       gap: 6px;
       height: 32px;
       padding: 0 10px;
-      border-color: var(--line);
       font-variant-numeric: tabular-nums;
     }
     :is(:scope, :scope *):is(.tool .label) {
       color: inherit;
-      opacity: 0.62;
+      font-weight: 400;
     }
     :is(:scope, :scope *):is(.tool.sq) {
       width: 32px;
@@ -97,7 +96,7 @@
       display: flex;
       flex-direction: column;
       background: var(--ground);
-      border-bottom: 1px solid var(--edge);
+      border-bottom: var(--edge-w) solid var(--edge);
       animation: drop-Melodic var(--dur-fast) var(--ease);
     }
 
@@ -109,7 +108,7 @@
       padding: 10px 16px;
     }
     :is(:scope, :scope *):is(.line + .line) {
-      border-top: 1px solid var(--line);
+      border-top: var(--hair-w) solid var(--edge);
     }
     :is(:scope, :scope *):is(.line > .label) {
       flex: none;
@@ -119,13 +118,12 @@
       height: 36px;
       min-width: 40px;
       padding: 0 10px;
-      border-color: var(--line);
     }
     :is(:scope, :scope *):is(.sep) {
       width: 1px;
       height: 20px;
       margin: 0 4px;
-      background: var(--line);
+      background: var(--edge);
     }
 
     :is(:scope, :scope *):is(.surface) {
@@ -177,5 +175,17 @@
       :is(:scope, :scope *):is(.line > .label) {
         width: 100%;
       }
+    }
+    /* keys and pads: keys of one choice, one outline, a hairline between */
+    :is(:scope, :scope *):is([data-pocket="surface-keys"]) {
+      border-right-width: var(--hair-w);
+    }
+    :is(:scope, :scope *):is([data-pocket="surface-keys"] + [data-pocket="surface-pads"]) {
+      border-left: 0;
+      margin-left: -6px;
+    }
+    /* both say the surface is open; only the one shown is pressed */
+    :is(:scope, :scope *):is(:is([data-pocket="surface-keys"], [data-pocket="surface-pads"])[aria-expanded="true"]:not([aria-pressed="true"])) {
+      background: none;
     }
 }
