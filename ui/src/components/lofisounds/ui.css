@@ -2002,7 +2002,7 @@ kbd {
 @media (pointer: coarse) {
   [data-slot="toggle-group"] > *,
   [data-slot="tabs-list"][data-variant="keys"] > :is([data-slot="tabs-trigger"], [data-slot="tabs-tab"]) {
-    height: calc(var(--h-big) - 2 * var(--edge-w));
+    height: var(--h-big);
     padding: 0 14px;
     font-size: var(--t);
   }
@@ -2132,6 +2132,12 @@ kbd {
 }
 [data-slot="choice"]:has(:disabled, [aria-disabled="true"], [data-disabled]) {
   cursor: default;
+}
+/* under a finger the row it is hit by is a finger tall */
+@media (pointer: coarse) {
+  [data-slot="choice"] {
+    min-height: var(--h-big);
+  }
 }
 
 /* ---------------------------------------------------------------- what floats (2.0) */

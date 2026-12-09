@@ -15,7 +15,7 @@
 // along its foot. Controlled: the app keeps the bands, takes the changes from
 // `onBandChange` (in Hz, dB and Q, not yet rounded or clamped: the app knows
 // its knobs) and draws the response its filters make.
-import { useEffect, useRef, useState, type ComponentProps } from "react";
+import { useEffect, useRef, useState, type ComponentProps, type KeyboardEvent } from "react";
 import { plot, plotDb, plotHz, plotX, plotY, PLOT_STEP } from "../core/geometry";
 
 export type PlotBand = {
@@ -57,6 +57,8 @@ export type PlotProps = {
   onBandReset?: (id: string) => void;
   /** What the app hangs on each band's handle (its name for it, for hints and tests). */
   bandProps?: (band: PlotBand) => Record<string, string | undefined>;
+  /** An app whose keys are its own: a key on a band's handle becomes this change (`null`: taken, nothing changes); `undefined` leaves the key to the part. */
+  bandKey?: (band: PlotBand, event: KeyboardEvent) => PlotChange | null | undefined;
   className?: string;
 } & Omit<ComponentProps<"div">, "children" | "onChange">;
 
@@ -66,7 +68,7 @@ const DECADES = [
   [10000, "10k"],
 ] as const;
 
-export function Plot({ response, label, min = -24, max = 24, step = 12, washTo = "floor", bands, ruler = true, onGestureStart = () => {}, onBandChange = () => {}, onBandReset = () => {}, bandProps, className, ...rest }: PlotProps) {
+export function Plot({ response, label, min = -24, max = 24, step = 12, washTo = "floor", bands, ruler = true, onGestureStart = () => {}, onBandChange = () => {}, onBandReset = () => {}, bandProps, bandKey, className, ...rest }: PlotProps) {
   const box = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState({ w: 240, h: 64 });
   const [held, setHeld] = useState<string | null>(null);
@@ -171,6 +173,16 @@ export function Plot({ response, label, min = -24, max = 24, step = 12, washTo =
               window.addEventListener("pointercancel", end);
             }}
             onKeyDown={(event) => {
+              const own = bandKey?.(band, event);
+              if (own !== undefined) {
+                event.preventDefault();
+                event.stopPropagation();
+                if (own) {
+                  onGestureStart();
+                  onBandChange(band.id, own);
+                }
+                return;
+              }
               const s = event.shiftKey ? PLOT_STEP.fine : PLOT_STEP;
               const up = event.key === "ArrowUp";
               let change: PlotChange | null = null;
@@ -206,7 +218,7 @@ export function Plot({ response, label, min = -24, max = 24, step = 12, washTo =
           ))}
         </ol>
       ) : null}
-      <p className="read" aria-live="polite">
+      <p className="read" data-slot="plot-read" aria-live="polite">
         {said ? (
           <>
             <span className="legend">{said.label}</span> {said.valueText}

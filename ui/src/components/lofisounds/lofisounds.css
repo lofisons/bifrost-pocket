@@ -1792,6 +1792,8 @@
   overflow: auto;
   overscroll-behavior: contain;
   background: var(--ground);
+  /* its layers (ruler, velocity, playhead) stay inside it: what the app lays over it stays over it */
+  isolation: isolate;
 }
 [data-slot="piano-roll-sheet"] {
   display: flex;
@@ -2395,6 +2397,19 @@ button[data-slot="timeline-track-name"]:focus-visible {
 [data-slot="timeline-clip"]:focus-visible {
   outline: 2px solid var(--focus);
   outline-offset: 2px;
+}
+/* the readout beside a clip being dragged: where it is going, ink negative */
+[data-slot="timeline-readout"] {
+  position: absolute;
+  z-index: 4;
+  padding: 0 4px;
+  font: 600 10px / 14px var(--mono);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ground);
+  background: var(--ink);
+  white-space: nowrap;
+  pointer-events: none;
 }
 [data-slot="timeline-clip-label"] {
   left: 4px;

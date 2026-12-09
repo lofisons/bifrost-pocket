@@ -17,7 +17,8 @@
 //
 // Controlled: the clips are drawn where `tracks` says, except the one being
 // dragged; `onMoveClip` says where it is while it moves, `onMoveClipCommit`
-// once when it is let go (one step of undo).
+// once when it is let go (one step of undo); without it a clip has no handle
+// for its length.
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { barAt, dragClip, previewRange, previewRects, rulerMarks, sectionSpans, songLength, type DrawnNote, type PlayheadSource } from "../core/grid";
 import { usePlayhead } from "./PianoRoll";
@@ -124,7 +125,7 @@ export function Timeline({
   onSelectTrack,
   onGestureStart = () => {},
   onMoveClip = () => {},
-  onMoveClipCommit = () => {},
+  onMoveClipCommit,
   onSeek,
   onPlace,
   onOpenClip,
@@ -180,7 +181,7 @@ export function Timeline({
     const d = dragRef.current;
     if (!d) return;
     setDrag(null);
-    if (d.moved && (d.at.start !== d.from.start || d.at.length !== d.from.length || d.copy)) onMoveClipCommit(said(d));
+    if (d.moved && (d.at.start !== d.from.start || d.at.length !== d.from.length || d.copy)) onMoveClipCommit?.(said(d));
   }
   // Escape gives up a drag: the clip goes back where it was
   useEffect(() => {
@@ -205,7 +206,7 @@ export function Timeline({
       const move = { id: c.id, track, ...at, copy: false };
       onGestureStart();
       onMoveClip(move);
-      onMoveClipCommit(move);
+      onMoveClipCommit?.(move);
     } else if (e.key === "Enter") {
       e.preventDefault();
       if (onOpenClip) onOpenClip(c.id);
@@ -331,7 +332,8 @@ export function Timeline({
                   {c.notes?.length ? <ClipNotes notes={c.notes} beats={at.length * beatsPerBar} loop={c.loop ? c.loop * beatsPerBar : undefined} /> : null}
                   {name && <span data-slot="timeline-clip-label">{name}</span>}
                   {renderClip?.(c, t)}
-                  {extra.role ? (
+                  {/* a clip's length is changed only where the app takes the change */}
+                  {extra.role && onMoveClipCommit ? (
                     <span
                       data-slot="timeline-clip-handle"
                       aria-hidden="true"
@@ -375,6 +377,17 @@ export function Timeline({
               {fades.in > 0 && <polygon points={`0,0 0,${height - ruler} ${fades.in * barWidth},0`} />}
               {fades.out > 0 && <polygon points={`${fades.end * barWidth},0 ${fades.end * barWidth},${height - ruler} ${(fades.end - fades.out) * barWidth},0`} />}
             </svg>
+          )}
+          {drag && drag.moved && tracks.some((t) => t.id === drag.track) && (
+            // where the clip is going, beside it
+            <span
+              data-slot="timeline-readout"
+              className="readout"
+              aria-hidden="true"
+              style={{ left: drag.at.start * barWidth, top: ruler + tracks.findIndex((t) => t.id === drag.track) * LANE - 14 }}
+            >
+              {drag.mode === "move" ? `bar ${+(drag.at.start + 1).toFixed(2)}${drag.copy ? " · copy" : ""}` : `${+drag.at.length.toFixed(2)} bars`}
+            </span>
           )}
           {head.shown && <span data-slot="playhead" ref={head.ref} aria-hidden="true" style={head.style} />}
         </div>
