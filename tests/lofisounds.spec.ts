@@ -1,6 +1,7 @@
-// lofisounds 1.1's checks on every face and sheet: nothing round but a knob or
-// a LED, no text under 10px, a key as tall as a row (32, or 40 under a finger),
-// the switch square and on the right when on.
+// lofisounds' checks on every face and sheet: nothing round but a knob, a LED
+// or a radio (2.0: round as it is in the world), no text under 10px, a key as
+// tall as a row (32, or 40 under a finger), the switch square and on the right
+// when on.
 import { expect, test, type Page } from "@playwright/test";
 
 const FACES = ["loops", "track", "sound", "timeline", "mix", "set"] as const;
@@ -11,7 +12,7 @@ async function audit(page: Page, where: string) {
   await page.waitForTimeout(250);
   const found = await page.evaluate(() => {
     const round = [...document.querySelectorAll("*")]
-      .filter((e) => parseFloat(getComputedStyle(e).borderTopLeftRadius) > 0 && !e.closest(".lofi-knob,[data-slot=led],[data-slot=knob-thumb]"))
+      .filter((e) => parseFloat(getComputedStyle(e).borderTopLeftRadius) > 0 && !e.closest(".lofi-knob,.lofi-led,[data-slot=led],[data-slot=knob-thumb],[data-slot=radio],[data-slot=radio-group-item],[data-slot=radio-input]"))
       .map((e) => e.outerHTML.slice(0, 80));
     const small = [...document.querySelectorAll("body *")]
       .filter((e) => [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent!.trim()) && (e as HTMLElement).offsetParent !== null)
@@ -22,7 +23,8 @@ async function audit(page: Page, where: string) {
       .filter((e) => (e as HTMLElement).offsetParent !== null)
       // a surface's cells and lane heads are as tall as their grid: not keys
       .filter((e) => !e.matches('[data-pocket="loops-cell"], [data-pocket="loops-row"], [data-pocket="punch-key"], [data-pocket="song-track"]'))
-      .filter((e) => Math.round(e.getBoundingClientRect().height) !== row)
+      // keys of one choice share one outline: the row is the group's, round the keys (2.0)
+      .filter((e) => Math.round(e.getBoundingClientRect().height) !== row && !(e.parentElement?.matches('[data-slot="toggle-group"]') && Math.round(e.parentElement.getBoundingClientRect().height) === row))
       .map((e) => `${Math.round(e.getBoundingClientRect().height)} ${e.outerHTML.slice(0, 80)}`);
     return { round, small, keys, row };
   });
