@@ -1,7 +1,7 @@
 // The fader's parts for React, on the UI SDK (`@ui-sdk/react`).
 import { createParts } from "@ui-sdk/react/primitive";
 import { useEffect, useRef, type ComponentProps, type ReactNode } from "react";
-import { editableReadout, fader, type FaderPublicState } from "../core";
+import { editableReadout, typedNumber as typedNumberOf, fader, type FaderPublicState } from "../core";
 
 /** Which element each part is. */
 const parts = createParts(fader, {
@@ -43,10 +43,14 @@ function Thumb({
 function Value({
   children,
   editable = false,
+  parse,
   ...rest
-}: Omit<ComponentProps<typeof parts.Value>, "children"> & { children?: (state: FaderPublicState) => ReactNode; editable?: boolean }) {
+}: Omit<ComponentProps<typeof parts.Value>, "children"> & { children?: (state: FaderPublicState) => ReactNode; editable?: boolean; parse?: (text: string) => number | null }) {
   const el = useRef<HTMLOutputElement>(null);
-  useEffect(() => (editable && el.current ? editableReadout(el.current, "fader") : undefined), [editable]);
+  // the latest parse, without laying the field again when it changes
+  const read = useRef(parse);
+  read.current = parse;
+  useEffect(() => (editable && el.current ? editableReadout(el.current, "fader", (t) => (read.current ? read.current(t) : typedNumberOf(t))) : undefined), [editable]);
   return (
     <parts.Value {...(rest as ComponentProps<typeof parts.Value>)} ref={el}>
       {(state: FaderPublicState) => (children ? children(state) : state.formatted)}

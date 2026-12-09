@@ -8,10 +8,9 @@
 // keeps and does not play, greyed or hatched, its reason as its hint.
 import { useEffect, useRef, useState } from "react";
 import { tx } from "../lib/i18n";
-import NotePreview from "./NotePreview";
-import { app, act, openCell, trackStyle, slotAt, rowOf, rowNow } from "../lib/app";
-import { barTicks, type AudioClip, type SongClip } from "../lib/api";
-import { css } from "../lib/dom";
+import { app, act, openCell, slotAt, rowOf, rowNow } from "../lib/app";
+import { barTicks, TICKS_PER_STEP, type AudioClip, type SongClip } from "../lib/api";
+import { bandStyle, trackHue } from "../lib/bands";
 import { Timeline } from "./lofisounds/react/Timeline";
 import "./Song.css";
 import Toggle from "./kit/Toggle";
@@ -146,10 +145,43 @@ export default function Song() {
     return () => window.removeEventListener("keydown", on);
   }, []);
 
-  const playX = (() => {
+  const playAt = (() => {
     const st = app.status;
-    if (!st?.playing || !st.song_mode) return -1;
-    return (st.tick / barTicks(app.project?.meter)) * barW;
+    if (!st?.playing || !st.song_mode) return null;
+    return st.tick / barTicks(app.project?.meter);
+  })();
+
+  // the timeline's tracks: a lane each, then those past the sixteen (listed, kept, not played)
+  const idOfItem = (c: Item, i: number) => `${c.audio ? "a" : "c"}${i}`;
+  const itemOf = new Map(items.map((c, i) => [idOfItem(c, i), c]));
+  const lanes = [
+    ...tracks.map((t, ti) => ({
+      id: String(ti),
+      name: t.name.toLowerCase(),
+      hue: trackHue(t),
+      dim: !!t.silent || (t.kind !== "audio" && (hand == null || !t.slots[slotAt(ti, hand)])),
+      clips: items
+        .map((c, i) => [c, i] as const)
+        .filter(([c]) => c.lane === ti)
+        .map(([c, i]) => {
+          const p = c.audio ? null : patternOf(c);
+          return {
+            id: idOfItem(c, i),
+            start: c.start,
+            length: c.bars,
+            label: c.audio ? undefined : letter(rowOf(c.lane, c.slot)),
+            // a loop's notes, in beats, repeated as often as the clip is longer
+            notes: p?.notes.map((n) => ({ pitch: n.pitch, start: n.start / TICKS_PER_STEP / 4, length: n.length / TICKS_PER_STEP / 4 })),
+            loop: p ? p.bars : undefined,
+          };
+        }),
+    })),
+    ...unplayed.map((u, k) => ({ id: `past${k}`, name: u.name.toLowerCase(), dim: true, clips: [] })),
+  ];
+  const pickedId = (() => {
+    if (!picked) return null;
+    const i = items.findIndex((c) => !c.audio && c.track === picked.track && c.at === picked.start);
+    return i >= 0 ? idOfItem(items[i], i) : null;
   })();
 
   return (
@@ -164,7 +196,7 @@ export default function Song() {
                 </Button>
               ))}
             </span>
-            <Button data-pocket="song-append" className="add" disabled={hand == null} onClick={() => hand != null && act({ type: "append_scene", scene: hand })}>
+            <Button data-pocket="song-append" variant="add" className="add" disabled={hand == null} onClick={() => hand != null && act({ type: "append_scene", scene: hand })}>
               {tx("add to the end")}
             </Button>
           </>
@@ -175,56 +207,48 @@ export default function Song() {
         {pickedIndex >= 0 && <Button data-pocket="song-remove-clip" onClick={remove}>{tx("remove clip")}</Button>}
       </div>
 
-      <Timeline<Item>
+      <Timeline
         className="body"
         rootProps={{ "data-pocket": "song-timeline" }}
-        lanes={[
-          ...tracks.map((t, ti) => ({
-            name: t.name.toLowerCase(),
-            style: css(trackStyle(t)),
-            picked: app.track === ti,
-            dim: !!t.silent || (t.kind !== "audio" && (hand == null || !t.slots[slotAt(ti, hand)])),
-          })),
-          ...unplayed.map((u) => ({ name: u.name.toLowerCase(), dim: true })),
-        ]}
-        clips={items}
+        tracks={lanes}
         bars={shownBars}
+        beatsPerBar={beats}
         barWidth={barW}
-        sections={markers}
-        playhead={playX}
-        start={startBar}
+        sections={markers.map((m) => ({ start: m.bar, name: m.name }))}
+        playhead={playAt}
+        startBar={startBar}
+        selected={pickedId}
+        activeTrack={String(app.track)}
         fades={{ in: song?.fade_in ?? 0, out: song?.fade_out ?? 0, end: songBars }}
-        isPicked={(c) => !c.audio && !!picked && c.track === picked.track && c.at === picked.start}
-        isGhost={(c) => !!why(c, tracks[c.lane]?.silent)}
-        clipLabel={(c) =>
-          c.audio ? `recording ${c.audio.name || c.audio.audio}, bar ${+(c.start + 1).toFixed(2)}` : `loop ${letter(rowOf(c.lane, c.slot))}, bar ${+(c.start + 1).toFixed(2)}, ${+c.bars.toFixed(2)} bars`
-        }
-        corner={<span className="label">{songBars} bars</span>}
-        head={(ti) =>
+        toneStyle={(hue) => bandStyle(hue) as React.CSSProperties}
+        label="timeline"
+        clipLabel={(clip) => {
+          const c = itemOf.get(clip.id)!;
+          return c.audio ? `recording ${c.audio.name || c.audio.audio}, bar ${+(c.start + 1).toFixed(2)}` : `loop ${letter(rowOf(c.lane, c.slot))}, bar ${+(c.start + 1).toFixed(2)}, ${+c.bars.toFixed(2)} bars`;
+        }}
+        renderHead={(lane, ti) =>
           ti >= tracks.length ? (
             // a track past the sixteen: listed, kept in the file, not played
-            <span className="tname past" data-pocket="song-track-past" data-at={ti}>
-              {unplayed[ti - tracks.length].name.toLowerCase()}
+            <span className="tname past" data-slot="timeline-track-name" data-pocket="song-track-past" data-at={ti}>
+              {lane.name}
             </span>
           ) : (
-            <Button
-              variant="ghost"
+            <button
+              type="button"
+              data-slot="timeline-track-name"
               data-pocket={tracks[ti].silent ? `song-silent-${tracks[ti].silent}` : tracks[ti].kind === "audio" ? "song-audio-track" : "song-track"}
               data-at={ti}
-              className="plain tname"
+              className="tname"
+              aria-pressed={app.track === ti}
               onClick={() => (app.track = ti)}
             >
-              {tracks[ti].name.toLowerCase()}
-            </Button>
+              {lane.name}
+            </button>
           )
         }
-        onPlace={(ti, bar) => void place(ti, bar)}
-        onSeek={(bar) => void act({ type: "seek", bar })}
-        onPick={(c) => !c.audio && setPicked({ track: c.track, start: c.at })}
-        onMove={(c, to) => void moved(c, to)}
-        onOpen={(c) => !c.audio && openCell(c.lane, c.slot, rowOf(c.lane, c.slot))}
-      >
-        {(c, v) => {
+        renderClip={(clip) => {
+          const c = itemOf.get(clip.id);
+          if (!c) return null;
           const reason = why(c, tracks[c.lane]?.silent);
           if (c.audio)
             return (
@@ -233,16 +257,24 @@ export default function Song() {
                 <span className="tag">{(c.audio.name || c.audio.audio).toLowerCase()}</span>
               </span>
             );
-          const p = patternOf(c);
-          return (
-            <>
-              {p && <NotePreview pattern={p} drums={tracks[c.lane].kind === "drums"} repeat={v.bars / p.bars} />}
-              <span className="tag">{letter(rowOf(c.lane, c.slot))}</span>
-              {reason && <span className="hatch" data-pocket={reason} />}
-            </>
-          );
+          return reason ? <span className="hatch" data-pocket={reason} /> : null;
         }}
-      </Timeline>
+        onPlace={(id, bar) => void place(Number(id), bar)}
+        onSeek={(bar) => void act({ type: "seek", bar })}
+        onSelectClip={(id) => {
+          const c = id ? itemOf.get(id) : null;
+          if (c && !c.audio) setPicked({ track: c.track, start: c.at });
+          else if (!id) setPicked(null);
+        }}
+        onMoveClipCommit={(m) => {
+          const c = itemOf.get(m.id);
+          if (c) void moved(c, { start: m.start, bars: m.length, copy: m.copy });
+        }}
+        onOpenClip={(id) => {
+          const c = itemOf.get(id);
+          if (c && !c.audio) openCell(c.lane, c.slot, rowOf(c.lane, c.slot));
+        }}
+      />
 
       <div className="tools foot">
         <span className="time">

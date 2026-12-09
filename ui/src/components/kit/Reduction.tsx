@@ -11,5 +11,5 @@ export type ReductionProps = {
 };
 
 export default function Reduction({ name, read, label }: ReductionProps) {
-  return <LofiReduction read={read} label={label} rootProps={{ "data-pocket": name }} />;
+  return <LofiReduction read={read} label={label} legend={label} data-pocket={name} />;
 }

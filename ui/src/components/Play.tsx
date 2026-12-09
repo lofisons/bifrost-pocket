@@ -8,7 +8,7 @@ import NoteDetail from "./NoteDetail";
 import { TICKS_PER_STEP } from "../lib/api";
 import { cx } from "../lib/dom";
 import Pads from "./kit/Pads";
-import { StepLanes } from "./lofisounds/react/StepLanes";
+import { StepLane } from "./lofisounds/react/Pads";
 import "./Play.css";
 import Toggle from "./kit/Toggle";
 import { Button } from "./kit/Button";
@@ -143,22 +143,31 @@ export default function Play() {
       </div>
 
       <div className={cx("stage", { tall: !padsShown })}>
-        <StepLanes
-          rootProps={{ "data-pocket": "step-lanes" }}
-          className="lanes"
-          lanes={lanes.map((lane) => ({ name: lane.name, steps: lit.get(lane.pitch) ?? new Set<number>(), picked: app.pad === lane.i }))}
-          playhead={head >= 0 && Math.floor(head / 16) === app.page ? head % 16 : -1}
-          isPicked={(l, i) => isPicked(i, lanes[l].pitch)}
-          onToggle={(l, i) => void toggleStep(app.page * 16 + i, lanes[l].pitch)}
-          onPick={(l, i) => pickStep(i, lanes[l].pitch)}
-          onLaneDown={(l) => {
-            app.pad = lanes[l].i;
-            live({ type: "pad_on", track: app.track, pad: lanes[l].i, velocity: 0.85 });
-          }}
-          onLaneUp={(l) => live({ type: "pad_off", track: app.track, pad: lanes[l].i })}
-        >
+        <div className="lanes" data-pocket="step-lanes" role="group" aria-label="steps">
+          {lanes.map((lane) => {
+            const on = lit.get(lane.pitch) ?? new Set<number>();
+            const picked = Array.from({ length: 16 }, (_, i) => i).find((i) => isPicked(i, lane.pitch));
+            return (
+              <StepLane
+                key={lane.i}
+                className="lane"
+                label={lane.name}
+                steps={Array.from({ length: 16 }, (_, i) => ({ on: on.has(i) }))}
+                playing={head >= 0 && Math.floor(head / 16) === app.page ? head % 16 : null}
+                picked={picked ?? null}
+                active={app.pad === lane.i}
+                onToggle={(i) => void toggleStep(app.page * 16 + i, lane.pitch)}
+                onPick={(i) => pickStep(i, lane.pitch)}
+                onPlay={(velocity) => {
+                  app.pad = lane.i;
+                  live({ type: "pad_on", track: app.track, pad: lane.i, velocity });
+                }}
+                onRelease={() => live({ type: "pad_off", track: app.track, pad: lane.i })}
+              />
+            );
+          })}
           <p className="hint label">{tx("a pad you play gets a lane of its own")}</p>
-        </StepLanes>
+        </div>
       </div>
 
       {sheet && (

@@ -1,78 +1,84 @@
-// lofisounds' transport: the keys every app's foot has, in one row, and the
-// position as a readout. Play is pressed while it plays; the LED beside a
-// key says the state (`transportLeds`): off when stopped, go when playing,
-// blinking stop when armed or counting in, steady stop while recording.
-// Space playing and stopping is the app's (its shortcuts), not the bar's.
-import { position as at, transportLeds } from "../core/geometry";
+// The transport, at an app's foot: its keys side by side (to the start, play
+// with its LED, stop, and the app's own after them), the position as a
+// readout (bar.beat with a tempo, then the time), the song's position bar,
+// and what plays now at the end. Space plays and stops is the app's to bind.
+// Play is a toggle, pressed while it plays; stop, when stopped, returns to
+// the start. The keys are the interface's (react/ui), drawn by ui.css.
+import type { ReactNode } from "react";
+import { barBeat, clockText } from "../core/geometry";
+import type { TimeSource } from "../core/time";
 import { Icon } from "./Icon";
+import { Position, useTenths } from "./Position";
+import { Button, ButtonGroup, Led, Toggle } from "./ui/keys";
 
-type Key = Record<string, string | undefined>;
+export type TransportWords = {
+  start: string;
+  play: string;
+  stop: string;
+  position: string;
+};
+
+const ENGLISH: TransportWords = { start: "to the start", play: "play", stop: "stop", position: "position" };
 
 export type TransportProps = {
   playing: boolean;
-  /** Recording is armed (rec is pressed). */
-  armed?: boolean;
-  countingIn?: boolean;
+  time: TimeSource;
+  duration: number;
   onPlay: () => void;
-  onRecord?: () => void;
-  /** The song goes round: shown when given. */
-  loop?: boolean;
-  onLoop?: (loop: boolean) => void;
-  /** Back to the start: shown when given. */
-  onStart?: () => void;
-  /** The position, from 0: shown when given. */
-  position?: { bar: number; beat: number; seconds: number };
-  /** Words, for another language. */
-  words?: { play: string; stop: string; rec: string; loop: string; start: string };
-  /** What the app hangs on each key (its name for it). */
-  keyProps?: { play?: Key; rec?: Key; loop?: Key; start?: Key; position?: Key };
-  /** Each key's element, for what the app hangs on it (a controller to learn). */
-  keyRef?: (key: "play" | "rec" | "loop" | "start", el: HTMLButtonElement | null) => void;
-  /** The app's own keys, after the transport's (fx, hints). */
-  children?: React.ReactNode;
-  /** The app's own keys before the transport's. */
-  before?: React.ReactNode;
-  rootProps?: Record<string, string | undefined>;
-  className?: string;
+  onStop: () => void;
+  /** While dragging the bar too: where to hear it from. */
+  onSeek: (seconds: number) => void;
+  /** Let go: where it stays (one step of undo, where the app keeps one). */
+  onSeekCommitted?: (seconds: number) => void;
+  /** With a tempo, the readout says bar.beat before the time. */
+  bpm?: number;
+  beatsPerBar?: number;
+  downbeat?: number;
+  /** Sections, or the songs of a set, marked on the bar. */
+  marks?: readonly number[];
+  disabled?: boolean;
+  /** The words, in the app's language. */
+  words?: Partial<TransportWords>;
+  /** Keys of the app's own after stop (loop, rec, click), in the same group. */
+  children?: ReactNode;
+  /** What plays now, at the row's end (a song, a scene). */
+  aside?: ReactNode;
 };
 
-const WORDS = { play: "play", stop: "stop", rec: "rec", loop: "loop", start: "back to the start" };
-
-export function Transport({ playing, armed = false, countingIn = false, onPlay, onRecord, loop, onLoop, onStart, position, words = WORDS, keyProps = {}, keyRef, children, before, rootProps, className }: TransportProps) {
-  const led = transportLeds({ playing, armed, countingIn });
-  const p = position && at(position.bar, position.beat, position.seconds);
+function Readout({ time, duration, bpm, beatsPerBar, downbeat }: { time: TimeSource; duration: number; bpm?: number; beatsPerBar?: number; downbeat?: number }) {
+  const now = useTenths(time);
   return (
-    <div {...rootProps} className={className ? `lofi-transport ${className}` : "lofi-transport"} role="group" aria-label="transport">
-      {before}
-      {onStart && (
-        <button {...keyProps.start} ref={keyRef ? (el) => void keyRef("start", el) : undefined} type="button" data-slot="transport-start" aria-label={words.start} onClick={onStart}>
-          <Icon name="back" size={16} />
-        </button>
-      )}
-      {p && (
-        <span {...keyProps.position} className="lofi-readout" data-slot="transport-position" data-size="screen">
-          <span data-slot="readout-value">{p.at}</span>
-          <span data-slot="readout-sub">{p.time}</span>
-        </span>
-      )}
-      {children}
-      {onLoop && (
-        <button {...keyProps.loop} ref={keyRef ? (el) => void keyRef("loop", el) : undefined} type="button" data-slot="transport-loop" aria-pressed={!!loop} onClick={() => onLoop(!loop)}>
-          <Icon name="loop" size={16} />
-          {words.loop}
-        </button>
-      )}
-      {onRecord && (
-        <button {...keyProps.rec} ref={keyRef ? (el) => void keyRef("rec", el) : undefined} type="button" data-slot="transport-rec" aria-pressed={armed} onClick={onRecord}>
-          <span className="lofi-led" data-slot="led" data-led={led.rec} aria-hidden="true" />
-          {words.rec}
-        </button>
-      )}
-      <button {...keyProps.play} ref={keyRef ? (el) => void keyRef("play", el) : undefined} type="button" data-slot="transport-play" aria-pressed={playing} aria-label={playing ? words.stop : words.play} onClick={onPlay}>
-        <span className="lofi-led" data-slot="led" data-led={led.play} aria-hidden="true" />
-        <Icon name={playing ? "stop" : "play"} size={12} />
-        {playing ? words.stop : words.play}
-      </button>
+    <span className="lofi-transport-pos" aria-hidden="true">
+      {bpm ? <b>{barBeat(now, bpm, beatsPerBar, downbeat)}</b> : null}
+      <span>{clockText(now)}</span>
+      <span className="of">/ {clockText(duration)}</span>
+    </span>
+  );
+}
+
+export function Transport({ playing, time, duration, onPlay, onStop, onSeek, onSeekCommitted, bpm, beatsPerBar = 4, downbeat = 0, marks, disabled, words, children, aside }: TransportProps) {
+  const w = { ...ENGLISH, ...words };
+  return (
+    <div className="lofi-transport" role="group" aria-label={w.position}>
+      <div className="lofi-transport-keys">
+        <ButtonGroup aria-label={w.position}>
+          <Button size="icon" aria-label={w.start} title={`${w.start} · home`} disabled={disabled} onClick={() => onSeek(0)} data-transport="start">
+            <Icon name="start" />
+          </Button>
+          <Toggle pressed={playing} title={`${w.play} · space`} disabled={disabled} onPressedChange={(p: boolean) => (p ? onPlay() : onStop())} data-transport="play">
+            <Led signal={playing ? "go" : "off"} />
+            <Icon name="play" />
+            {w.play}
+          </Toggle>
+          <Button size="icon" aria-label={w.stop} title={w.stop} disabled={disabled} onClick={() => (playing ? onStop() : onSeek(0))} data-transport="stop">
+            <Icon name="stop" />
+          </Button>
+          {children}
+        </ButtonGroup>
+        <Readout time={time} duration={duration} bpm={bpm} beatsPerBar={beatsPerBar} downbeat={downbeat} />
+      </div>
+      <Position time={time} duration={duration} label={w.position} marks={marks} disabled={disabled} onSeek={(t) => onSeek(t)} onSeekCommitted={(t) => onSeekCommitted?.(t)} />
+      {aside ? <span className="lofi-transport-aside">{aside}</span> : null}
     </div>
   );
 }

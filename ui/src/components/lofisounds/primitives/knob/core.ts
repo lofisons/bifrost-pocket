@@ -162,7 +162,7 @@ const displayed = (state: KnobState) =>
 
 export type { ChangeDetails, CommitDetails } from "../primitive";
 /** The readout a reader types a value into, for the adapters that draw their own: React writes its field itself. */
-export { editableReadout } from "../primitive";
+export { editableReadout, typedNumber } from "../primitive";
 
 const views = new WeakMap<KnobState, KnobSnapshot>();
 

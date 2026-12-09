@@ -1,55 +1,77 @@
-// lofisounds' gain reduction: how much a compressor holds back, as a line in
-// ink drawn from the right on a 0 / −6 / −12 dB scale, with its value in
-// figures. It falls at once and comes back slowly, so the eye can follow it;
-// it paints itself, so a moving reduction never re-renders React.
-import { useEffect, useRef } from "react";
-import { reductionEase, reductionShare, reductionText } from "../core/geometry";
+// lofisounds' gain reduction: what a compressor or a limiter takes off, as
+// a slot outlined in ink that fills with ink from the right (2.0: the level's
+// slot laid down), with its scale under it (0, −6, −12 … in dB) and the number after it. It
+// falls slowly (a pump is read, not a flicker). It paints itself each frame
+// from `read` (the dB taken now, 0 or more): it never re-renders React.
+import { useEffect, useRef, type ComponentProps } from "react";
+import { reductionHeld, reductionMarks, reductionShare } from "../core/geometry";
 
 export type ReductionProps = {
-  /** The reduction now, in dB (0 or less); read every frame. */
+  /** The dB it takes off now (0 or more), read every frame. */
   read: () => number;
-  /** How many dB the whole line is. */
+  /** What it is the reduction of, for a screen reader: "gain reduction of the compressor". */
+  label: string;
+  /** The scale's reach in dB. */
   range?: number;
-  /** The word before the line. */
-  label?: string;
-  rootProps?: Record<string, string | undefined>;
+  /** The word engraved before it. */
+  legend?: string;
   className?: string;
-};
+} & Omit<ComponentProps<"div">, "children">;
 
-export function Reduction({ read, range = 12, label = "reduction", rootProps, className }: ReductionProps) {
-  const line = useRef<HTMLSpanElement>(null);
-  const value = useRef<HTMLElement>(null);
+const said = (db: number) => (db > 0 ? `−${db.toFixed(1)} dB` : "0.0 dB");
+
+export function Reduction({ read, label, range = 12, legend = "reduction", className, ...rest }: ReductionProps) {
+  const root = useRef<HTMLDivElement>(null);
+  const bar = useRef<HTMLSpanElement>(null);
+  const out = useRef<HTMLOutputElement>(null);
   const reader = useRef(read);
-  reader.current = read;
   useEffect(() => {
-    let shown = 0;
-    let at = performance.now();
-    let text = "";
+    reader.current = read;
+  });
+  useEffect(() => {
     let frame = 0;
-    const paint = (t: number) => {
-      shown = reductionEase(shown, Math.min(0, reader.current() || 0), t - at);
-      at = t;
-      if (line.current) line.current.style.transform = `scaleX(${reductionShare(shown, range).toFixed(3)})`;
-      const next = reductionText(shown);
-      if (value.current && next !== text) value.current.textContent = text = next;
+    let held = 0;
+    let shown = "";
+    let last = performance.now();
+    const paint = () => {
+      const now = performance.now();
+      held = reductionHeld(reader.current(), held, Math.min(0.5, (now - last) / 1000));
+      last = now;
+      if (bar.current) bar.current.style.transform = `scaleX(${reductionShare(held, range)})`;
+      const text = said(held);
+      if (text !== shown && out.current && root.current) {
+        shown = text;
+        out.current.textContent = text;
+        root.current.setAttribute("aria-valuenow", held.toFixed(1));
+        root.current.setAttribute("aria-valuetext", `taking ${held.toFixed(1)} dB off`);
+      }
       frame = requestAnimationFrame(paint);
     };
-    frame = requestAnimationFrame(paint);
+    paint();
     return () => cancelAnimationFrame(frame);
   }, [range]);
-  const half = Math.round(range / 2);
   return (
-    <div {...rootProps} className={className ? `lofi-reduction ${className}` : "lofi-reduction"} data-slot="reduction">
-      <span className="lbl">{label}</span>
-      <span data-slot="reduction-line" aria-hidden="true">
-        <span ref={line} data-slot="reduction-held" />
-        <i style={{ right: 0 }}>0</i>
-        <i style={{ right: "50%" }}>−{half}</i>
-        <i style={{ right: "100%" }}>−{range}</i>
+    <div
+      ref={root}
+      className={className ? `lofi-reduction ${className}` : "lofi-reduction"}
+      data-slot="reduction"
+      role="meter"
+      aria-label={label}
+      aria-valuemin={0}
+      aria-valuemax={range}
+      aria-valuenow={0}
+      {...rest}
+    >
+      <span className="legend">{legend}</span>
+      <span className="run" aria-hidden="true">
+        <span className="bar" ref={bar} />
+        {reductionMarks(range).map((m) => (
+          <i key={m.db} style={{ right: `${m.share * 100}%` }}>
+            {m.db ? `−${m.db}` : "0"}
+          </i>
+        ))}
       </span>
-      <b ref={value} data-slot="reduction-value" aria-hidden="true">
-        {reductionText(0)}
-      </b>
+      <output ref={out}>0.0 dB</output>
     </div>
   );
 }

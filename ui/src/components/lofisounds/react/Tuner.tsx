@@ -1,63 +1,167 @@
-// lofisounds' tuner: the note, how far off in cents and in Hz, a needle on a
-// ruler of ±50 cents eased over about 100 ms so it reads still, in tune
-// within ±5, and the reference pitch said (A4 = 440 Hz). Silent: it is read,
-// not announced, while it moves.
-import { useEffect, useRef, useState } from "react";
-import { ease, hertz, tuning } from "../core/geometry";
+// The tuner, Bifrost Pocket's: the note at arm's length with its octave, the cents
+// and the hertz under it, a ±50 ruler with a long middle tick and a needle.
+// Within ±5 (`data-in-tune`) the sheet prints the span it must fall in in
+// peach and the note off register (2.0: no signal colour). The needle is
+// smoothed over about a tenth of a second so it reads still. The reference pitch (A4) is said,
+// and settable when the app takes it.
+//
+// It paints itself from its source, like Level: the pitch never re-renders
+// React. It announces only when its meaning changes ("in tune").
+import { useEffect, useRef } from "react";
+import { A4, A4_RANGE, centsText, hzText, hzToMidi, pitchOf, smoothPitch, type PitchSource } from "../core/pitch";
+import { tuning } from "../core/geometry";
+import { NumberBox } from "./ui/display";
 
 export type TunerProps = {
-  /** What is heard: a MIDI note and cents off it, or nothing. */
-  reading?: { note: number; cents: number } | null;
-  a4?: number;
-  /** A note's name: "a", "f♯". */
-  name: (note: number) => string;
-  /** Words: what to do when nothing is heard, in tune, too low, too high. */
-  words?: { idle: string; inTune: string; low: string; high: string };
-  /** What the app hangs on the part as a whole (its name for it). */
-  rootProps?: Record<string, string | undefined>;
-  className?: string;
+  /** the pitch heard, pushed by the engine: `{ hz }`, null while nothing is heard */
+  source: PitchSource;
+  /** A4, in Hz (440) */
+  reference?: number;
+  /** given, the reference can be set (in `referenceRange`); without it, it is only said */
+  onReferenceChange?: (hz: number) => void;
+  /** where the reference can be set (415 … 466 Hz: baroque to modern orchestras) */
+  referenceRange?: readonly [number, number];
+  /** ms the needle takes to follow (100); 0 shows every reading as it comes */
+  smoothing?: number;
+  /** what is said while nothing is heard ("play a note") */
+  idle?: string;
+  /** its accessible name ("tuner") */
+  label?: string;
+  /** said when it comes in tune ("in tune") */
+  inTuneText?: string;
 };
 
-const WORDS = { idle: "play a string", inTune: "in tune", low: "tighten", high: "loosen" };
+const TICKS = [-50, -25, 0, 25, 50];
 
-export function Tuner({ reading, a4 = 440, name, words = WORDS, rootProps, className }: TunerProps) {
-  const heard = !!reading;
-  const [shown, setShown] = useState(reading?.cents ?? 0);
-  const target = useRef(reading?.cents ?? 0);
-  target.current = reading?.cents ?? 0;
+export function Tuner({
+  source,
+  reference = A4,
+  onReferenceChange,
+  referenceRange = A4_RANGE,
+  smoothing = 100,
+  idle = "play a note",
+  label = "tuner",
+  inTuneText = "in tune",
+}: TunerProps) {
+  const root = useRef<HTMLDivElement>(null);
+  const note = useRef<HTMLSpanElement>(null);
+  const octave = useRef<HTMLSpanElement>(null);
+  const cents = useRef<HTMLSpanElement>(null);
+  const hz = useRef<HTMLSpanElement>(null);
+  const needle = useRef<HTMLSpanElement>(null);
+  const status = useRef<HTMLSpanElement>(null);
+  // read by the painter without resubscribing
+  const opts = useRef({ reference, smoothing, idle, inTuneText });
+  opts.current = { reference, smoothing, idle, inTuneText };
+  const repaint = useRef(() => {});
+
   useEffect(() => {
-    if (!heard) return;
+    let shown: number | null = null;
+    let heard: number | null = null;
     let raf = 0;
-    let last = performance.now();
-    const step = (now: number) => {
-      setShown((s) => {
-        const next = ease(s, target.current, now - last);
-        return Math.abs(next - s) < 0.01 ? s : next;
-      });
-      last = now;
-      raf = requestAnimationFrame(step);
+    let last = 0;
+    // what is on the page, so only what changed is written
+    const on = { note: "", octave: "", cents: "", hz: "", left: "", heard: false, inTune: false };
+    const text = (el: HTMLElement | null, key: "note" | "octave" | "cents" | "hz", s: string) => {
+      if (el && on[key] !== s) el.textContent = on[key] = s;
     };
-    raf = requestAnimationFrame(step);
-    return () => cancelAnimationFrame(raf);
-  }, [heard]);
-  const t = tuning(shown);
-  const inTune = heard && tuning(reading!.cents).inTune;
+
+    const paint = () => {
+      const el = root.current;
+      if (!el) return;
+      const { reference, idle, inTuneText } = opts.current;
+      const p = shown == null ? null : pitchOf(shown, reference);
+      const r = p ? tuning(p.cents) : null;
+      text(note.current, "note", p ? p.name : "–");
+      text(octave.current, "octave", p ? String(p.octave) : "");
+      text(cents.current, "cents", p ? centsText(p.cents) : idle);
+      text(hz.current, "hz", p ? hzText(p.hz) : "");
+      if (r && needle.current) {
+        const left = `${(r.share * 100).toFixed(2)}%`;
+        if (left !== on.left) needle.current.style.left = on.left = left;
+      }
+      const isHeard = !!p;
+      if (isHeard !== on.heard) el.toggleAttribute("data-heard", (on.heard = isHeard));
+      const inTune = !!r?.inTune;
+      if (inTune !== on.inTune) {
+        el.toggleAttribute("data-in-tune", (on.inTune = inTune));
+        // said when it comes in tune; going out of tune is seen, not said
+        if (status.current) status.current.textContent = inTune && p ? `${inTuneText}: ${p.name}${p.octave}` : "";
+      }
+    };
+
+    const step = (now: number) => {
+      const dt = last ? now - last : 16;
+      last = now;
+      shown = smoothPitch(shown, heard, dt, opts.current.smoothing);
+      paint();
+      // keep stepping until the needle has arrived (a hundredth of a cent)
+      raf = shown != null && heard != null && Math.abs(heard - shown) > 1e-4 ? requestAnimationFrame(step) : 0;
+      if (!raf) last = 0;
+    };
+    const wake = () => {
+      if (!raf) raf = requestAnimationFrame(step);
+    };
+    const read = () => {
+      heard = hzToMidi(source.getSnapshot().hz, opts.current.reference);
+      if (heard == null || shown == null || Math.abs(heard - shown) > 0.5) {
+        // silence, the first reading or a new note: shown at once
+        shown = heard;
+        paint();
+        if (heard == null) return;
+      }
+      wake();
+    };
+    repaint.current = read;
+    read();
+    const off = source.subscribe(read);
+    return () => {
+      off();
+      cancelAnimationFrame(raf);
+      repaint.current = () => {};
+    };
+  }, [source]);
+
+  // a new reference re-reads the pitch heard against it; new words are written
+  useEffect(() => repaint.current(), [reference, idle, inTuneText]);
+
+  const [lo, hi] = referenceRange;
   return (
-    <div {...rootProps} className={className ? `lofi-tuner ${className}` : "lofi-tuner"} data-in-tune={inTune ? "" : undefined} data-heard={heard ? "" : undefined}>
-      <span className="note" data-slot="tuner-note">
-        {heard ? name(reading!.note) : "–"}
-      </span>
-      <span className="cents">
-        {heard ? `${reading!.cents > 0 ? "+" : reading!.cents < 0 ? "−" : ""}${Math.abs(reading!.cents).toFixed(0)} ¢ · ${hertz(reading!.note, reading!.cents, a4).toFixed(1)} Hz` : words.idle}
-      </span>
-      <div className="ruler" aria-hidden="true">
-        {[-50, -25, 0, 25, 50].map((c) => (
-          <span key={c} className="tick" data-zero={c === 0 ? "" : undefined} style={{ left: `${50 + c}%` }} />
-        ))}
-        {heard && <span className="needle" style={{ left: `${t.share * 100}%` }} />}
+    <div className="lofi-tuner" data-slot="tuner" ref={root} role="group" aria-label={label}>
+      <div data-slot="tuner-reading">
+        <span data-slot="tuner-note">
+          <span data-slot="tuner-name" ref={note} />
+          <span data-slot="tuner-octave" ref={octave} />
+        </span>
+        <span data-slot="tuner-detail">
+          <span data-slot="tuner-cents" ref={cents} />
+          <span data-slot="tuner-hz" ref={hz} />
+        </span>
       </div>
-      <span className="verdict">{inTune ? words.inTune : heard ? (reading!.cents < 0 ? words.low : words.high) : ""}</span>
-      <span className="reference">A4 = {a4} Hz</span>
+      <div data-slot="tuner-ruler" aria-hidden="true">
+        {TICKS.map((c) => (
+          <span key={c} data-slot="tuner-tick" data-middle={c === 0 ? "" : undefined} style={{ left: `${50 + c}%` }} />
+        ))}
+        <span data-slot="tuner-needle" ref={needle} />
+      </div>
+      <span data-slot="tuner-status" role="status" ref={status} />
+      {onReferenceChange ? (
+        <div data-slot="tuner-reference">
+          <NumberBox
+            label="A4"
+            unit="Hz"
+            min={lo}
+            max={hi}
+            step={1}
+            value={reference}
+            onValueChange={(v) => {
+              if (v != null && v >= lo && v <= hi) onReferenceChange(v);
+            }}
+          />
+        </div>
+      ) : (
+        <span data-slot="tuner-reference">A4 = {reference} Hz</span>
+      )}
     </div>
   );
 }

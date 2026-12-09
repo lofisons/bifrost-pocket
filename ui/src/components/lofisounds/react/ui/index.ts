@@ -5,3 +5,7 @@ export * from "./choices";
 export * from "./fields";
 export * from "./overlays";
 export * from "./display";
+export * from "./command";
+export * from "./fold";
+export * from "./swatch";
+export * from "./mention";

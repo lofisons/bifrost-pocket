@@ -27,7 +27,7 @@ import "./App.css";
 import Toggle from "./components/kit/Toggle";
 import Tabs from "./components/kit/Tabs";
 import { useAppKeys } from "./lib/keys";
-import { Transport } from "./components/lofisounds/react/Transport";
+import { TransportKeys } from "./components/lofisounds/react/TransportKeys";
 import { watchHints } from "./lib/hinting";
 import { HINTS } from "./lib/hints";
 import { Button } from "./components/kit/Button";
@@ -177,6 +177,7 @@ export default function App() {
             <Tabs
               name="face"
               className="nav"
+              variant="keys"
               label="faces"
               value={app.face}
               items={FACES.map((f) => ({ value: f, label: f === "song" ? "timeline" : f }))}
@@ -199,7 +200,8 @@ export default function App() {
           </header>
 
           <div className="work">
-            <Screen />
+            {/* the track's name is the loud word where no sound panel says it */}
+            <Screen loud={!wide && !(app.face === "loops" && app.open && app.pane === "sound")} />
             <main className="face">
               {app.tuning && <Tuner />}
               {app.shelf && <LoopShelf />}
@@ -246,7 +248,7 @@ export default function App() {
                 {tx("a newer version is out")}: {app.update.version}
               </a>
             )}
-            <Transport
+            <TransportKeys
               className="keys"
               playing={playing()}
               armed={app.project?.record.notes ?? false}
@@ -262,7 +264,7 @@ export default function App() {
               <Toggle name="punch" pressed={app.punch} onPressed={(on) => (app.punch = on)}>
                 fx
               </Toggle>
-            </Transport>
+            </TransportKeys>
           </footer>
         </div>
       )}

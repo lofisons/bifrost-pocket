@@ -2,7 +2,7 @@
 // primitive as every other adapter, its slots rendered as elements.
 import { createParts } from "@ui-sdk/react/primitive";
 import { createContext, useContext, useEffect, useRef, type ComponentProps, type ReactNode } from "react";
-import { DEFAULT_ARC_STROKE_WIDTH, editableReadout, knob, type KnobPrimitiveOptions, type KnobPublicState } from "../core";
+import { DEFAULT_ARC_STROKE_WIDTH, editableReadout, typedNumber as typedNumberOf, knob, type KnobPrimitiveOptions, type KnobPublicState } from "../core";
 
 /** Which element each part is. */
 const parts = createParts(knob, {
@@ -78,11 +78,15 @@ function Thumb({
 function Value({
   children,
   editable = false,
+  parse,
   ...rest
-}: Omit<ComponentProps<typeof parts.Value>, "children"> & { children?: (state: KnobPublicState) => ReactNode; editable?: boolean }) {
+}: Omit<ComponentProps<typeof parts.Value>, "children"> & { children?: (state: KnobPublicState) => ReactNode; editable?: boolean; parse?: (text: string) => number | null }) {
   const el = useRef<HTMLOutputElement>(null);
   // an editable readout lays a field over the text React keeps drawing
-  useEffect(() => (editable && el.current ? editableReadout(el.current, "knob") : undefined), [editable]);
+  // the latest parse, without laying the field again when it changes
+  const read = useRef(parse);
+  read.current = parse;
+  useEffect(() => (editable && el.current ? editableReadout(el.current, "knob", (t) => (read.current ? read.current(t) : typedNumberOf(t))) : undefined), [editable]);
   return (
     <parts.Value {...(rest as ComponentProps<typeof parts.Value>)} ref={el}>
       {(state: KnobPublicState) => (children ? children(state) : state.formatted)}

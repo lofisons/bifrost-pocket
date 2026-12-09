@@ -14,9 +14,9 @@ pub const TICKS_PER_STEP: u32 = PPQ / 4; // 1/16 note
 /// Ticks in a 4/4 bar (the default meter).
 pub const TICKS_PER_4_4_BAR: u32 = PPQ * 4;
 pub const MAX_TRACKS: usize = 16;
-/// The bands a new track takes in turn: the hues of the icon's crayons
+/// The bands a new track takes in turn: lofisons' nine (lofisounds 2.0, the same in every app)
 /// (`ui/src/lib/bands.ts` names them; a test there keeps the two the same).
-pub const BAND_HUES: [f32; 7] = [260.0, 274.0, 294.0, 35.0, 52.0, 85.0, 150.0];
+pub const BAND_HUES: [f32; 9] = [262.0, 248.0, 322.0, 299.0, 158.0, 135.0, 92.0, 50.0, 34.0];
 /// Loop slots per track: the most sections (grid rows) a project can have.
 /// How many rows are shown is the number of scenes.
 pub const SLOTS_PER_TRACK: usize = 16;

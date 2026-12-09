@@ -5,21 +5,29 @@
    amount, so a yellow stays a yellow. Set it with bandStyle(hue) on the
    element; everything inside reads --tone, --tone-ink and --tone-fill. */
 :root {
-  --tone-l: 0.56;
+  /* 2.0: a band is printed as its own flat ink, as the icon paints it, in
+     both themes; only text in a band's colour and the wash behind it differ. */
+  --tone-l: 0.68;
   --tone-c: 0.15;
-  --tone-ink-l: 0.4;
-  --tone-ink-c: 0.13;
-  --tone-fill-l: 0.9;
-  --tone-fill-c: 0.05;
+  --tone-ink-l: 0.46;
+  --tone-ink-c: 0.16;
+  --tone-fill-l: 0.88;
+  --tone-fill-c: 0.07;
 }
 /* After the light ones, so that it is these that hold in the dark. */
 .dark {
-  --tone-l: 0.78;
-  --tone-c: 0.12;
   --tone-ink-l: 0.86;
-  --tone-ink-c: 0.08;
-  --tone-fill-l: 0.34;
-  --tone-fill-c: 0.07;
+  --tone-ink-c: 0.09;
+  --tone-fill-l: 0.48;
+  --tone-fill-c: 0.14;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not(.light) {
+    --tone-ink-l: 0.86;
+    --tone-ink-c: 0.09;
+    --tone-fill-l: 0.48;
+    --tone-fill-c: 0.14;
+  }
 }
 [style*="--hue"] {
   --tone: oklch(calc(var(--tone-l) + var(--band-dl, 0)) calc(var(--tone-c) * var(--band-k, 1)) var(--hue));

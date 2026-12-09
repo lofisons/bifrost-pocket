@@ -1,5 +1,5 @@
-// Fields: its word engraved above, help under it, an error in its own words
-// beside the one red light. Input, textarea and select are the UI SDK's,
+// Fields: its word a legend above, help under it; an error on the word's line,
+// in vermilion, the field outlined in vermilion and hatched (2.0, board 02). Input, textarea and select are the UI SDK's,
 // drawn by ui.css.
 import type { ComponentProps, ReactNode } from "react";
 import { Field as UiField, FieldControl, FieldDescription, FieldError, FieldGroup, FieldLabel, FieldLegend, FieldSet } from "@ui-sdk/react/field";
@@ -20,13 +20,14 @@ export function InputAddon(props: ComponentProps<"span">) {
   return <span data-slot="input-group-addon" {...props} />;
 }
 
-/** The select's trigger: the chosen value and a chevron. */
-export function SelectTrigger({ children, ...props }: ComponentProps<typeof UiSelectTrigger> & { children?: ReactNode }) {
+/** The select's trigger: its word (`label`, 2.0: a legend inside the field, before what is chosen), the chosen value and an arrow. Open, it is printed in negative. `data-size="lg"` is 40 high. */
+export function SelectTrigger({ children, label, ...props }: ComponentProps<typeof UiSelectTrigger> & { children?: ReactNode; label?: ReactNode }) {
   return (
     <UiSelectTrigger {...props}>
+      {label ? <span data-slot="label">{label}</span> : null}
       {children ?? <SelectValue />}
       <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-        <path d={ICONS.expand} />
+        <path d={ICONS.down} />
       </svg>
     </UiSelectTrigger>
   );

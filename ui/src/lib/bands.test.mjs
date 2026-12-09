@@ -28,10 +28,10 @@ test("yellow is drawn lighter than cobalt; a hue that is no band moves nothing",
   assert.equal(bandStyle(200)["--hue"], 200)
 })
 
-test("eight new tracks take the seven bands and then the first again", () => {
-  const hues = Array.from({ length: 8 }, (_, n) => bandHue(n))
-  assert.equal(new Set(hues.slice(0, 7)).size, 7)
-  assert.equal(hues[7], hues[0])
+test("ten new tracks take the nine bands and then the first again", () => {
+  const hues = Array.from({ length: 10 }, (_, n) => bandHue(n))
+  assert.equal(new Set(hues.slice(0, 9)).size, 9)
+  assert.equal(hues[9], hues[0])
 })
 
 test("the engine gives new tracks the same bands in the same order", () => {
@@ -44,9 +44,12 @@ test("the engine gives new tracks the same bands in the same order", () => {
 test("a track from 0.4.0 keeps recognisably its colour", () => {
   // amber, blue, violet, teal, pink, lime, sky, orchid
   const names = [0, 1, 2, 3, 4, 5, 6, 7].map((id) => BANDS.find((b) => b.hue === trackHue({ id })).name)
-  assert.deepEqual(names, ["yellow", "cobalt", "lilac", "green", "ember", "green", "cobalt", "lilac"])
-  assert.equal(trackHue({ id: 3, hue: 52 }), 52)
-  assert.equal(nearestHue(355), 35)
+  assert.deepEqual(names, ["yellow", "cobalt", "violet", "green", "lilac", "lime", "sky", "lilac"])
+  // a track keeps its hue; it is drawn in the band nearest it (1.x's orange is 2.0's)
+  assert.equal(trackHue({ id: 3, hue: 52 }), 50)
+  assert.equal(trackHue({ id: 3, hue: 50 }), 50)
+  assert.equal(nearestHue(355), 322)
+  assert.equal(nearestHue(20), 34)
 })
 
 test("in the dark the yellow is not white and the cobalt is not black", () => {
