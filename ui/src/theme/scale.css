@@ -32,7 +32,9 @@
   --raise: var(--card);
   --screen: color-mix(in oklab, var(--muted) 55%, var(--background));
   --ink: var(--foreground);
-  --soft: color-mix(in oklab, var(--foreground) 68%, var(--background));
+  /* soft text: the ink mostly, so it reads at 4.5:1 or more in both prints
+     (68 % measured 3.8:1 on paper; 78 % is 4.8:1, and 5.7:1 in the dark) */
+  --soft: color-mix(in oklab, var(--foreground) 78%, var(--background));
   --faint: var(--muted-foreground);
   --line: var(--border);
   /* Two weights of line, and only two (2.0). An outline: what a key, a field,
