@@ -22,10 +22,22 @@
       flex-wrap: wrap;
       margin-bottom: -8px;
     }
+    /* a shelf of many: one outline, its keys cells a row tall sharing hairlines */
     :is(:scope, :scope *):is(.shelf) {
       display: grid;
       grid-template-columns: repeat(auto-fill, minmax(128px, 1fr));
-      gap: 4px;
+      gap: 0;
+    }
+    :is(:scope, :scope *):is(.shelf > *) {
+      height: var(--h);
+      margin: 0;
+      border: 0;
+      box-shadow: inset calc(var(--hair-w) * -1) calc(var(--hair-w) * -1) 0 0 var(--edge);
+    }
+    @media (pointer: coarse) {
+      :is(:scope, :scope *):is(.shelf > *) {
+        height: var(--h-big);
+      }
     }
     :is(:scope, :scope *):is(.tname) {
       flex: 1 1 120px;

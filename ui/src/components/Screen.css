@@ -82,5 +82,10 @@
       :is(:scope, :scope *):is(.tempo button) {
         min-width: 44px;
       }
+      /* a reading that opens a sheet is a finger tall, its word in the middle */
+      :is(:scope, :scope *):is(button.lofi-readout) {
+        min-height: var(--h-big);
+        align-items: center;
+      }
     }
 }
