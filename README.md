@@ -53,6 +53,13 @@ The manual is in [guide/GUIDE.md](guide/GUIDE.md).
 
 One engine and one interface run everywhere; a host only lends sound out and files. More in [guide/ARCHITECTURE.md](guide/ARCHITECTURE.md).
 
+## Migration to lofisounds 2.0 (ultramar print)
+
+Done: on `main` since the merge of the branch `claude/jolly-pascal-4da9f9` (2026-12-09), with lofisounds `main` at `4e8b6ec`; every check green. What the app looks like, what done means and what remains are in
+[`docs/MIGRATION-2.0.md`](docs/MIGRATION-2.0.md), with the approved boards: Bifrost Pocket is printed as Bifrost's board.
+
+![Bifrost's board, the print Bifrost Pocket follows](docs/migration-2.0/07-bifrost.jpg)
+
 ## Work on it
 
 Needs Rust with the `wasm32-unknown-unknown` target, Node 22 and pnpm.
