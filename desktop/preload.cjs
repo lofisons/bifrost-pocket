@@ -46,6 +46,8 @@ contextBridge.exposeInMainWorld("pocketDesktop", {
     latest: () => ipcRenderer.invoke("pocket:update-latest"),
     on: listen("pocket:update"),
   },
+  // The page's ground as its colour scheme paints it (#rrggbb), for the window behind it.
+  paint: (colour) => ipcRenderer.send("pocket:paint", String(colour)),
   // The page is ready for files handed over by the system.
   ready: () => ipcRenderer.send("pocket:ready"),
   onMenu: listen("pocket:menu"),

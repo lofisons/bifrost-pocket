@@ -13,6 +13,10 @@ import "./components/lofisounds/lofisounds.css";
 import "./components/lofisounds/ui.css";
 import "./app.css";
 import App from "./App";
+import { startScheme } from "./lib/scheme";
+
+// the colours chosen on this device (theme.js painted the first frame from them)
+startScheme();
 
 createRoot(document.getElementById("app")!).render(<App />);
 

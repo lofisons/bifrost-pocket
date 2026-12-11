@@ -26,7 +26,49 @@ export const SCOPE = {
   line: 2,
   /** 2.0: the line's register, printed again this far down and to the right, px */
   register: 2.5,
+  /** drawn (`smooth`): how many points the line is drawn through, few, so it reads as one stroke */
+  points: 40,
+  /** drawn: how fast the line leans towards the sound, and back to flat when it stops, a second */
+  follow: 6,
+  settle: 3.2,
 } as const;
+
+/**
+ * The shape a drawn line leans towards (`smooth`): the half after the
+ * trigger, gathered into `points` heights (each the mean of its stretch, so
+ * the hiss falls away), then softened twice; −1 … 1.
+ */
+export function shape(s: ArrayLike<number>, points: number = SCOPE.points, gain: number = SCOPE.gain): Float32Array {
+  const out = new Float32Array(points);
+  const n = s.length;
+  if (n < 2) return out;
+  const from = trigger(s);
+  const span = Math.floor(n / 2);
+  for (let p = 0; p < points; p++) {
+    const a = from + Math.floor((p * span) / points);
+    const b = Math.max(a + 1, from + Math.floor(((p + 1) * span) / points));
+    let sum = 0;
+    for (let i = a; i < b; i++) sum += s[Math.min(n - 1, i)];
+    const v = (sum / (b - a)) * gain;
+    out[p] = Number.isFinite(v) ? Math.max(-1, Math.min(1, v)) : 0;
+  }
+  for (let k = 0; k < 2; k++) {
+    const c = out.slice();
+    for (let p = 0; p < points; p++) out[p] = (c[Math.max(0, p - 1)] + 2 * c[p] + c[Math.min(points - 1, p + 1)]) / 4;
+  }
+  return out;
+}
+
+/** One step of a drawn line towards `target` over `seconds`, at `rate` a second; true while it still moves. */
+export function lean(line: Float32Array, target: ArrayLike<number>, seconds: number, rate: number): boolean {
+  const k = 1 - Math.exp(-rate * Math.max(0, Math.min(0.1, seconds)));
+  let moving = false;
+  for (let i = 0; i < line.length; i++) {
+    line[i] += (target[i] - line[i]) * k;
+    if (Math.abs(line[i]) > 0.002 || Math.abs(target[i] - line[i]) > 0.002) moving = true;
+  }
+  return moving;
+}
 
 /**
  * The signal as one line (2.0): its points across a screen `w` × `h`, from

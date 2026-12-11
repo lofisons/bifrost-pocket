@@ -14,6 +14,7 @@ import { controllers, clearLayout, layoutFile, takeLayout } from "../lib/control
 import { cx } from "../lib/dom";
 import "./Setup.css";
 import Setting from "./kit/Setting";
+import Scheme from "./kit/Scheme";
 import { ButtonGroup, Input } from "./lofisounds/react/ui";
 import { Button } from "./kit/Button";
 
@@ -256,6 +257,12 @@ export default function Setup() {
               español
             </Button>
           </ButtonGroup>
+        </div>
+        <div className="line wrap">
+          <span className="label">{tx("colours")}</span>
+        </div>
+        <div className="line">
+          <Scheme />
         </div>
         <div className="line wrap readings">
           <span>

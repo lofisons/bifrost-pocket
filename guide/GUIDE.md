@@ -82,7 +82,7 @@ Eight effects over the whole mix that sound only while held (a finger, or shift 
 
 ## Set
 
-Your sets are kept on this device; copy them, remove them, save them to a file or open one. Three demos show what the instrument sounds like. Here too: the set's name, tempo, swing, key (also on the screen, from any face); the metronome, snap and count-in; the theme, the language, and what MIDI controllers are connected.
+Your sets are kept on this device; copy them, remove them, save them to a file or open one. Three demos show what the instrument sounds like. Here too: the set's name, tempo, swing, key (also on the screen, from any face); the metronome, snap and count-in; the colours (lofisons' own, light or dark as the system says, or a scheme of your choosing), the language, and what MIDI controllers are connected.
 
 **Send to bifrost** hands the sketch to Bifrost, to finish it there. On a computer it goes into Bifrost's projects folder (Bifrost's Home lists it) and opens in Bifrost if Bifrost is installed; what you have here stays as it is. On a phone or in a browser it is saved as a `.lf` file: open it in Bifrost.
 

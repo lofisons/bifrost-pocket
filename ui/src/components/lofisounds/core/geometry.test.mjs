@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
-import { clock, clockText, barBeat, positionMarks, positionShare, dbTaper, dbText, faderMarks, envelopePoints, envelopeStages, knob, knobSize, keyboard, keys, levelMarks, levelShare, plot, plotX, plotY, plotHz, plotDb, reductionHeld, reductionShare, reductionMarks, waveShape, waveX, waveAt, tuning, wavetable, xyPad, xyAt, SWEEP, START } from "./geometry.ts";
+import { clock, clockText, barBeat, positionMarks, positionShare, dbTaper, dbText, faderMarks, envelopePoints, envelopeStages, knob, knobSize, keyboard, keys, levelMarks, levelShare, stereoShares, percentText, plot, plotX, plotY, plotHz, plotDb, reductionHeld, reductionShare, reductionMarks, waveShape, waveX, waveAt, tuning, wavetable, xyPad, xyAt, SWEEP, START } from "./geometry.ts";
 import { ICONS, TUNING_FORK } from "./icons.ts";
 
 test("a knob has eleven ticks, three of them long, around its ring", () => {
@@ -62,6 +62,19 @@ test("the travel grows from the anchor, and is empty at it", () => {
   assert.match(knob(44, 1).travel, /^M.* A20.5 20.5 0 1 1 /, "the whole sweep is the large arc");
   assert.equal(knob(44, 0.5, 0.5).travel, "", "a pan in the middle draws nothing");
   assert.notEqual(knob(44, 0.2, 0.5).travel, "");
+});
+
+test("the knob sweeps 270 degrees, as board 03 draws it: from −135° to +135°, symmetric about twelve o'clock", () => {
+  assert.equal(SWEEP, 270);
+  assert.equal(START, -135);
+  // the ends of the travel and the end ticks sit level with each other, a quarter turn of gap between them below
+  const k = knob(56, 1);
+  const [a, b] = [k.ticks[0].to, k.ticks[k.ticks.length - 1].to];
+  assert.ok(Math.abs(a[1] - b[1]) < 1e-9 && Math.abs(a[0] + b[0] - 56) < 1e-9);
+  assert.ok(a[1] > 28, "the ends are below the middle");
+  // the middle tick is straight up
+  const mid = k.ticks[5].to;
+  assert.ok(Math.abs(mid[0] - 28) < 1e-9 && mid[1] < 28);
 });
 
 test("the travel's sweep is the headless knob's own", () => {
@@ -339,4 +352,22 @@ test("a chain's row dragged lands a row further for every row's height, inside t
   assert.equal(chainDrop(0, 10, 44, 0), 0);
   assert.equal(deviceState(["+7 st", false, "smooth"]), "+7 st · smooth");
   assert.equal(deviceState(["+7 st"], false), "bypassed");
+});
+
+test("a stereo meter shows each channel on the level's curve; one channel on both; none, nothing", () => {
+  assert.deepEqual(stereoShares([0, -6]), [0.9, Math.round(levelShare(-6) * 500) / 500]);
+  assert.deepEqual(stereoShares([-12]), stereoShares([-12, -12]));
+  assert.deepEqual(stereoShares([]), [0, 0]);
+  assert.deepEqual(stereoShares([NaN, -Infinity]), [0, 0]);
+  // louder than full scale fills it, never past it
+  assert.deepEqual(stereoShares([12, 6]), [1, 1]);
+});
+
+test("work under way prints its share as a whole percent; unknown, nothing", () => {
+  assert.equal(percentText(64), "64 %");
+  assert.equal(percentText(63.6), "64 %");
+  assert.equal(percentText(0), "0 %");
+  assert.equal(percentText(120), "100 %");
+  assert.equal(percentText(null), "");
+  assert.equal(percentText(NaN), "");
 });

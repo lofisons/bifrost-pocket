@@ -369,6 +369,57 @@
   top: -10px;
 }
 
+/* ---- stereo meter (2.0.1) */
+/* board 06's output: the left channel over the right, two boxes 5 px high,
+   3 px apart, each outlined in a hairline of ink and lit from the left in the
+   lit-LED lime, flat. The lit line is the box scaled along itself (on the
+   compositor), with no transition: a meter shows the level as it is, it
+   never eases toward it. Its legend after it, faint. */
+.lofi-stereo {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.lofi-stereo[data-fill] {
+  display: flex;
+  width: 100%;
+}
+.lofi-stereo [data-slot="stereo-meter-channels"] {
+  display: grid;
+  gap: 3px;
+  width: var(--lofi-stereo, 120px);
+  flex: none;
+}
+.lofi-stereo[data-fill] [data-slot="stereo-meter-channels"] {
+  flex: 1 1 auto;
+  width: auto;
+  min-width: 0;
+}
+.lofi-stereo [data-slot="stereo-meter-channel"] {
+  position: relative;
+  display: block;
+  box-sizing: border-box;
+  height: 5px;
+  border: var(--hair-w) solid var(--ink);
+  overflow: hidden;
+}
+.lofi-stereo [data-slot="stereo-meter-bar"] {
+  position: absolute;
+  inset: 0;
+  background: var(--led-lit);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: none;
+}
+.lofi-stereo [data-slot="stereo-meter-label"] {
+  font: 600 var(--t-legend) / 1 var(--mono);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--faint);
+  white-space: nowrap;
+}
+
 /* ---------------------------------------------------------------- icon */
 .lofi-icon {
   display: inline-block;
@@ -2702,18 +2753,24 @@ button[data-slot="timeline-track-name"]:focus-visible {
   }
 }
 
-/* ---- scope (2.0) */
-/* the print: a hairline frame of ink on the page, a faint grid of dots, the
-   signal one 2 px line of ink over its register (drawn on the canvas, which
-   is clear); the readings in capitals in its corners, 8 px in and 6 from the
-   edge; a reading that is a control keeps its full line */
+/* ---- scope (2.0.1) */
+/* the print: the signal one 2 px line of ink over its register (drawn on the
+   canvas, which is clear), running edge to edge on the page's ground, with no
+   frame, no dots and no fill: the scope as Ragnarok draws it, the owner's
+   choice over the boards' sketches. A screen with readings (`data-framed`,
+   which a reading in a corner gives, or `framed`) keeps 2.0's: a hairline
+   frame of ink, a faint grid of dots, the readings in capitals in its corners,
+   8 px in and 6 from the edge; a reading that is a control keeps its full line */
 .lofi-scope {
+  background: none;
+  border: 0;
+}
+.lofi-scope[data-framed] {
   /* its height is the picture's */
   box-sizing: content-box;
   border: var(--hair-w) solid var(--edge);
-  background: none;
 }
-.lofi-scope::before {
+.lofi-scope[data-framed]::before {
   content: "";
   position: absolute;
   inset: 0;
@@ -3300,8 +3357,11 @@ button.lofi-readout[aria-expanded="true"] {
 /* the keyboard's wheels (pitch, mod): the upright fader with `lofi-wheel` as
    its class (`<Fader orientation="vertical" className="lofi-wheel">`). A slot
    outlined in 2 px of ink with a hairline scale inside, every 6 px; the cap a
-   plate 10 high across the whole slot, ink while it is held; its name under
-   it in capitals. `length` is its travel: the slot is 10 px taller */
+   plate 10 high across the whole slot, printed in ink (2.0.1, boards 03 and
+   06: the mod wheel's cap is ink where it rests); a wheel that springs back to
+   its middle (pitch, `anchor`) keeps its cap in the ground there and turns it
+   to ink while it is held; its name under it in capitals. `length` is its
+   travel: the slot is 10 px taller */
 .lofi-fader.lofi-wheel {
   display: flex;
   flex-direction: column;
@@ -3350,6 +3410,7 @@ button.lofi-readout[aria-expanded="true"] {
   background: var(--ground);
   outline: none;
 }
+.lofi-fader.lofi-wheel:not(.lofi-position)[data-orientation="vertical"]:not([data-anchor]) [data-slot="fader-thumb"],
 .lofi-fader.lofi-wheel:not(.lofi-position)[data-orientation="vertical"] [data-slot="fader-thumb"][data-dragging] {
   background: var(--ink);
 }

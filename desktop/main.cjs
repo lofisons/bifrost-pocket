@@ -224,6 +224,11 @@ function doors() {
     Object.assign(state, { dirty: Boolean(on), name: String(name || ""), file: file || null });
     title();
   });
+  // the window's own ground follows the page's colour scheme (seen while it resizes)
+  ipcMain.on("pocket:paint", (event, colour) => {
+    if (!fromPage(event) || !/^#[0-9a-f]{6}$/i.test(String(colour))) return;
+    win.setBackgroundColor(String(colour));
+  });
   ipcMain.on("pocket:ready", (event) => {
     if (!fromPage(event)) return;
     ready = true;

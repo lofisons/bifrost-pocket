@@ -2,9 +2,10 @@
 export { Knob, type KnobProps } from "./Knob";
 export { Fader, type FaderProps } from "./Fader";
 export { Level, type LevelProps } from "./Level";
+export { StereoMeter, type StereoMeterProps } from "./StereoMeter";
 export { Icon, type IconProps } from "./Icon";
 export {
-  dbTaper, dbText, faderMarks, knob, knobSize, levelMarks, levelShare, keyboard, keys, tuning,
+  dbTaper, dbText, faderMarks, knob, knobSize, levelMarks, levelShare, stereoShares, keyboard, keys, tuning,
   clock, clockText, barBeat, positionMarks, positionShare, transportLeds, position, type Led,
   envelopePoints, envelopeStages, STAGE_SHARE, plot, plotX, plotY, wavetable, xyPad, xyAt,
 } from "../core/geometry";

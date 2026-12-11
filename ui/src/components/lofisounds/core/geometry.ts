@@ -7,12 +7,13 @@
 // here: it is the headless primitives' (audio/ui's, on the UI SDK).
 
 /**
- * The knob's sweep: the headless knob's own (its START_ANGLE, 216°, is −144°
- * from twelve o'clock; its SWEEP_ANGLE is 288°), so the thumb it turns and
- * the travel drawn agree. A test reads the primitive and checks it.
+ * The knob's sweep: the headless knob's own (its START_ANGLE, 225°, is −135°
+ * from twelve o'clock; its SWEEP_ANGLE is 270°, as board 03 draws it, since
+ * 2.0.1), so the thumb it turns and the travel drawn agree. A test reads the
+ * primitive and checks it.
  */
-export const SWEEP = 288;
-export const START = -144;
+export const SWEEP = 270;
+export const START = -135;
 
 export type Point = [number, number];
 
@@ -104,6 +105,29 @@ export function levelShare(db: number): number {
     db < -20 ? (db + 30) * 2 + 30 :
     (db + 20) * 2.5 + 50;
   return (0.9 * pct) / 100;
+}
+
+/**
+ * A stereo meter's two lines (2.0.1, board 06's output): the left and the
+ * right channel as shares of the meter's length, on the level's curve
+ * (`levelShare`), rounded to a five-hundredth so a meter writes only what
+ * changed. A source with one channel shows it on both; with none, nothing.
+ */
+export function stereoShares(levels: readonly number[]): [number, number] {
+  const share = (db: number | undefined) => Math.round(levelShare(db ?? -120) * 500) / 500;
+  const left = levels.length ? levels[0] : undefined;
+  const right = levels.length > 1 ? levels[1] : left;
+  return [share(left), share(right)];
+}
+
+/**
+ * Work under way's figure (2.0.1, board 02's burn): its share as a whole
+ * percent with a thin space before the sign, "64 %", printed in the pixel
+ * face over the bar; nothing while how far is unknown.
+ */
+export function percentText(percent: number | null | undefined): string {
+  if (percent == null || !Number.isFinite(percent)) return "";
+  return `${Math.round(Math.min(100, Math.max(0, percent)))} %`;
 }
 
 /** The marks of a level's scale, as their dB and where they sit. */

@@ -3,9 +3,10 @@
 import type { ComponentProps, CSSProperties, ReactNode } from "react";
 import { Tabs, TabsList as UiTabsList, TabsPanel, TabsTab, TabsTabIcon } from "@ui-sdk/react/tabs";
 import { Separator } from "@ui-sdk/react/separator";
-import { Progress as UiProgress, ProgressIndicator, ProgressTrack } from "@ui-sdk/react/progress";
+import { Progress as UiProgress, ProgressIndicator, ProgressLabel, ProgressTrack, ProgressValue } from "@ui-sdk/react/progress";
 import { NumberInput, NumberInputControl, NumberInputDecrement, NumberInputIncrement, NumberInputScrubArea } from "@ui-sdk/react/number-input";
 import { ICONS } from "../../core/icons";
+import { percentText } from "../../core/geometry";
 
 /** line: words on a hairline, the open one on a rule of ink · keys: two to four faces as keys, the open one inverted */
 export function TabsList({ variant = "line", ...props }: ComponentProps<typeof UiTabsList> & { variant?: "line" | "keys" }) {
@@ -72,12 +73,27 @@ export function AlertAction(props: ComponentProps<"div">) {
   return <div data-slot="alert-action" {...props} />;
 }
 
-export type ProgressProps = Omit<ComponentProps<typeof UiProgress>, "children"> & { children?: ReactNode };
+export type ProgressProps = Omit<ComponentProps<typeof UiProgress>, "children"> & {
+  children?: ReactNode;
+  /** 2.0.1: work under way (a burn, an export): 14 high, 2 px of ink, what is done peach hatched (the same as `data-working`) */
+  working?: boolean;
+  /** 2.0.1: its word, a legend over the bar at its left ("burning · track 07 of 11") */
+  label?: ReactNode;
+  /** 2.0.1: its share as "64 %" over the bar at its right, in the pixel face while working; nothing while unknown */
+  percent?: boolean;
+};
 
-/** A bar outlined in ink that fills with ink (`--tone` when the thing has one); with no value, a block that steps along it. Its word and its figure go over it as children (`data-slot="progress-label"`, `"progress-value"`). With `data-working` (work under way) it is 18 high and what is done is peach, hatched. */
-export function Progress({ children, ...props }: ProgressProps) {
+/**
+ * A bar outlined in ink that fills with ink (`--tone` when the thing has one); with no value, a block that steps along it.
+ * Its word and its figure go over it, as `label` and `percent` (2.0.1) or as children (`data-slot="progress-label"`,
+ * `"progress-value"`: a figure of its own, "43:08 of 80 min"). With `working` (or `data-working`), work under way: 14 high
+ * as board 02's burn, what is done peach and hatched, its percent in the pixel face.
+ */
+export function Progress({ children, working, label, percent, ...props }: ProgressProps) {
   return (
-    <UiProgress {...props}>
+    <UiProgress data-working={working ? "" : undefined} {...props}>
+      {label != null && <ProgressLabel>{label}</ProgressLabel>}
+      {percent && <ProgressValue>{(state) => percentText(state.percent)}</ProgressValue>}
       {children}
       <ProgressTrack>
         {/* its share as --value: ui.css draws the travel as the groove scaled, on the compositor, not by its width */}

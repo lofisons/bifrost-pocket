@@ -341,6 +341,32 @@ test("sets are kept, copied, removed and survive a reload", async ({ page }) => 
   await expect(page.locator('[data-pocket="set-row"]')).toHaveCount(2);
 });
 
+test("the colours are chosen on the set face, painted at once and kept for the next visit", async ({ page }) => {
+  await page.emulateMedia({ colorScheme: "light" });
+  const ground = () => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+  const paper = await ground();
+  await tab(page, "set");
+  const picker = page.locator('[data-pocket="scheme"]');
+  await expect(picker.locator('[data-slot="scheme"][aria-checked="true"]')).toHaveAttribute("data-scheme", "lofisons");
+  await picker.locator('[data-scheme="gruvbox"]').click();
+  await picker.getByRole("button", { name: "dark", exact: true }).click();
+  await expect.poll(ground).toBe("rgb(40, 40, 40)");
+  await expect(page.locator("html")).toHaveClass(/\bdark\b/);
+  await expect(page.locator('meta[name="theme-color"]').first()).toHaveAttribute("content", "#282828");
+  // the next visit's first frame is painted before the app loads (theme.js)
+  await page.reload({ waitUntil: "commit" });
+  await page.waitForFunction(() => document.documentElement.classList.contains("dark"));
+  expect(await page.evaluate(() => document.documentElement.style.getPropertyValue("--background"))).toBe("#282828");
+  await expect(page.locator('[data-pocket="loops-track-name"]').first()).toBeVisible();
+  await tab(page, "set");
+  await expect(picker.locator('[data-slot="scheme"][aria-checked="true"]')).toHaveAttribute("data-scheme", "gruvbox");
+  // back to lofisons, as the system says
+  await picker.locator('[data-scheme="lofisons"]').click();
+  await picker.getByRole("button", { name: "as the system" }).click();
+  await expect.poll(ground).toBe(paper);
+  await expect(page.locator("html")).toHaveClass(/\blight\b/);
+});
+
 test("sets kept by 0.4.0 in this browser are listed and open after the update, and their rows stay", async ({ browser }) => {
   // a browser that has only ever run 0.4.0: its library holds two sets as
   // .mjolnir text, one of them the set that was open

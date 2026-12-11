@@ -5,12 +5,14 @@ import android.app.Activity;
 import android.content.ContentValues;
 import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.graphics.Color;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Environment;
 import android.provider.MediaStore;
 import android.util.Base64;
+import android.view.View;
 import android.view.WindowManager;
 import android.webkit.JavascriptInterface;
 import android.webkit.MimeTypeMap;
@@ -45,6 +47,9 @@ public class MainActivity extends Activity {
     private static final String HOME = "https://" + HOST + "/index.html";
     private static final int PICK_FILE = 1;
     private static final int ASK_MICROPHONE = 2;
+    /** Where the ground's colour is remembered for the next start. */
+    private static final String GROUND = "ground";
+    private static final String GROUND_DARK = "ground-dark";
 
     private WebView web;
     private boolean loaded;
@@ -62,6 +67,11 @@ public class MainActivity extends Activity {
 
         web = new WebView(this);
         web.setBackgroundColor(0xff0b0b0a);
+        // the ground the page was last painted in (its colour scheme), until it paints again
+        String ground = getPreferences(MODE_PRIVATE).getString(GROUND, null);
+        if (ground != null) {
+            paint(ground, getPreferences(MODE_PRIVATE).getBoolean(GROUND_DARK, true));
+        }
         web.setOverScrollMode(WebView.OVER_SCROLL_NEVER);
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);
@@ -410,6 +420,43 @@ public class MainActivity extends Activity {
             });
             return true;
         }
+
+        /** The page's ground, as its colour scheme paints it now (#rrggbb), and whether it is dark. */
+        @JavascriptInterface
+        public void paint(final String colour, final boolean dark) {
+            if (colour == null || !colour.matches("#[0-9a-fA-F]{6}")) {
+                return;
+            }
+            getPreferences(MODE_PRIVATE).edit().putString(GROUND, colour).putBoolean(GROUND_DARK, dark).apply();
+            runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    MainActivity.this.paint(colour, dark);
+                }
+            });
+        }
+    }
+
+    /**
+     * The window, the bar above it and the one below in the page's ground,
+     * their icons dark on a light ground and light on a dark one.
+     */
+    private void paint(String colour, boolean dark) {
+        int c;
+        try {
+            c = Color.parseColor(colour);
+        } catch (IllegalArgumentException e) {
+            return;
+        }
+        web.setBackgroundColor(c);
+        getWindow().setStatusBarColor(c);
+        getWindow().setNavigationBarColor(c);
+        View decor = getWindow().getDecorView();
+        int flags = decor.getSystemUiVisibility() & ~(View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
+        if (!dark) {
+            flags |= View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
+        }
+        decor.setSystemUiVisibility(flags);
     }
 
     @Override

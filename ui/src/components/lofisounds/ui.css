@@ -2876,7 +2876,8 @@ kbd {
 }
 
 /* ---------------------------------------------------------------- progress (2.0) */
-/* a bar outlined in ink. Work under way (data-working): 18 high, 2 px of ink,
+/* a bar outlined in ink. Work under way (data-working): 14 high (2.0.1, board
+   02's burn), 2 px of ink,
    what is done in peach hatched with ultramarine up to a line of ink. A
    measure (how full, how far): 11 high, 1.5 px of ink, filled with ink (or the
    thing's band). Its word a legend over it, its figure at the other end: in
@@ -2920,7 +2921,7 @@ kbd {
 }
 [data-slot="progress"][data-working]:not(:has([data-slot="progress-track"])),
 [data-slot="progress"][data-working] [data-slot="progress-track"] {
-  height: 18px;
+  height: 14px;
   border-width: var(--edge-w);
 }
 [data-slot="progress"][data-working]:has([data-slot="progress-track"]) {
@@ -3004,4 +3005,72 @@ kbd {
 }
 :is([data-slot="alert"], [data-slot="toast"]):has(> :is([data-slot="alert-description"], [data-slot="toast-description"])) > :is([data-slot="alert-action"], [data-slot="toast-action"], [data-slot="toast-close"]) {
   grid-row: 1 / span 2;
+}
+
+/* ---------------------------------------------------------------- scheme picker (2.0.5) */
+/* the modes as keys of one choice, then each scheme a card printed in its own colours (the scheme's, not the interface's) */
+[data-slot="scheme-picker"] {
+  display: grid;
+  gap: 12px;
+  justify-items: start;
+  width: 100%;
+}
+[data-slot="scheme-cards"] {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(132px, 1fr));
+  gap: 8px;
+  width: 100%;
+}
+[data-slot="scheme"] {
+  display: grid;
+  gap: 8px;
+  padding: 10px;
+  margin: 0;
+  text-align: start;
+  cursor: pointer;
+  color: var(--k);
+  background-color: var(--p);
+  background-image: var(--g, none);
+  border: var(--hair-w, 1px) solid var(--k);
+  border-radius: 0;
+  font: var(--legend);
+  transition: transform var(--dur-fast) var(--ease);
+}
+[data-slot="scheme"] b {
+  font: 400 var(--t-legend) / 1.1 var(--mono);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  overflow-wrap: anywhere;
+  text-shadow: 1px 1px 0 var(--r);
+}
+[data-slot="scheme-bands"] {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  height: 10px;
+}
+[data-slot="scheme-bands"] i {
+  background: var(--c);
+}
+/* the one chosen: the interface's own ink round it, its edge printed again (the scheme is the thing picked) */
+[data-slot="scheme"][aria-checked="true"] {
+  border-width: var(--edge-w, 2px);
+  outline: var(--edge-w, 2px) solid var(--ink, var(--foreground));
+  outline-offset: 2px;
+}
+[data-slot="scheme"]:focus-visible {
+  outline: var(--edge-w, 2px) solid var(--focus, var(--ring));
+  outline-offset: 2px;
+}
+@media (hover: hover) {
+  [data-slot="scheme"]:hover {
+    transform: translate(-1px, -1px);
+  }
+}
+[data-slot="scheme"]:active {
+  transform: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-slot="scheme"] {
+    transition: none;
+  }
 }

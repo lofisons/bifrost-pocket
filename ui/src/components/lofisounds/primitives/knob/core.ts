@@ -29,8 +29,14 @@ export type KnobDragMode = "circular" | "revolution" | "vertical";
 
 /** Center of the 48 by 48 viewBox the arcs are drawn in. */
 const VIEWBOX_CENTER = 24;
-/** Gap at the bottom of the dial: the sweep runs clockwise from bottom-left to bottom-right. */
-const ANGLE_GAP_RAD = Math.PI / 5;
+/**
+ * Gap at the bottom of the dial: the sweep runs clockwise from bottom-left to
+ * bottom-right. lofisounds 2.0.1: a quarter turn in all (45° each side), so
+ * the sweep is 270° as board 03 draws it (audio/ui's was π / 5, 288°). Only
+ * the drawn angle changes: a vertical drag and the keys step the value as
+ * they did.
+ */
+const ANGLE_GAP_RAD = Math.PI / 4;
 const TAU = Math.PI * 2;
 const toDegrees = (radians: number) => (radians * 180) / Math.PI;
 /** Rotation at `min`, in degrees clockwise from 12 o'clock. */

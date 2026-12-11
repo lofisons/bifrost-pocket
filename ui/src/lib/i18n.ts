@@ -21,6 +21,12 @@ const ES: Record<string, string> = {
   "the disk is full → free some space, or save it on another disk with save as": "el disco está lleno → libera espacio, o guárdalo en otro disco con guardar como",
   "that folder can't be written to → save it somewhere else with save as": "en esa carpeta no se puede escribir → guárdalo en otro sitio con guardar como",
   "its folder is not there any more → save it somewhere else with save as": "su carpeta ya no está → guárdalo en otro sitio con guardar como",
+  // this device's colours
+  "colours": "colores",
+  "light or dark": "claro u oscuro",
+  "as the system": "como el sistema",
+  "light": "claro",
+  "amoled": "amoled",
   // effects
   "fx": "fx",
   "master fx": "fx del máster",

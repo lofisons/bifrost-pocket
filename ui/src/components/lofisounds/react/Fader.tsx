@@ -88,6 +88,7 @@ export function Fader({
       data-show-value={showValue || undefined}
       data-orientation={orientation}
       data-fill={fill || undefined}
+      data-anchor={anchor == null ? undefined : ""}
       data-marks={marks?.length ? "" : undefined}
       style={
         {

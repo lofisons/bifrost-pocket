@@ -31,6 +31,11 @@
     :is(:scope, :scope *):is(.line input) {
       flex: 1;
     }
+    /* the colours: the picker takes the line's width, its cards as many across as fit */
+    :is(:scope, :scope *):is(.line > [data-pocket="scheme"]) {
+      flex: 1;
+      min-width: 0;
+    }
     :is(:scope, :scope *):is(.readings) {
       gap: 4px 20px;
     }

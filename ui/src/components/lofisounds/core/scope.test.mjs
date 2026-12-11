@@ -76,3 +76,33 @@ test("the signal as one line (2.0): from edge to edge, from the trigger, held to
   assert.deepEqual(trace([0.5], 600, 120), []);
   assert.equal(SCOPE.register, 2.5, "its register runs 2.5 px down and to the right");
 });
+
+// ---------------------------------------------------------------- drawn: a line that breathes
+import { lean, shape } from "./scope.ts";
+
+test("drawn (smooth): the sound gathered into a few soft points, the hiss gone", () => {
+  const s = wave(512, 0.3);
+  // hiss after the trigger, so both start on the same crossing
+  const noisy = Array.from(s, (v, i) => (i > trigger(s) + 2 ? v + (i % 2 ? 0.2 : -0.2) : v));
+  const a = shape(s);
+  const b = shape(noisy);
+  assert.equal(a.length, SCOPE.points);
+  for (let i = 0; i < a.length; i++) assert.ok(Math.abs(a[i] - b[i]) < 0.05, "a sample's hiss (0.32 drawn) is averaged away");
+  assert.ok(a.some((v) => Math.abs(v) > 0.2), "the sound still shows");
+  assert.deepEqual(Array.from(shape(new Float32Array(512))), new Array(SCOPE.points).fill(0), "silence is flat");
+});
+
+test("drawn: the line leans towards the sound, never jumps, and settles flat after it stops", () => {
+  const line = new Float32Array(4);
+  const loud = [1, -1, 1, -1];
+  lean(line, loud, 1 / 60, SCOPE.follow);
+  assert.ok(line[0] > 0 && line[0] < 0.2, "one frame moves it only a little");
+  for (let i = 0; i < 60; i++) lean(line, loud, 1 / 60, SCOPE.follow);
+  assert.ok(line[0] > 0.95, "a second later it is there");
+  const flat = [0, 0, 0, 0];
+  assert.ok(lean(line, flat, 1 / 60, SCOPE.settle), "stopped, it keeps moving a while");
+  let frames = 1;
+  while (lean(line, flat, 1 / 60, SCOPE.settle)) frames++;
+  assert.ok(frames > 30 && frames < 240, `it settles in a second or few (${frames} frames)`);
+  assert.ok(line.every((v) => Math.abs(v) <= 0.002), "and lies flat");
+});

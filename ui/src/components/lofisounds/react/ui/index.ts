@@ -9,3 +9,4 @@ export * from "./command";
 export * from "./fold";
 export * from "./swatch";
 export * from "./mention";
+export * from "./scheme";

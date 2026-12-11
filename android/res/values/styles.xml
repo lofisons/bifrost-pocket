@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- ink everywhere: the window, the bars above and below it -->
+    <!-- ink everywhere until the page paints: then the window and the bars above and below it are its ground (PocketHost.paint), remembered for the next start -->
     <style name="Pocket" parent="@android:style/Theme.Material.NoActionBar">
         <item name="android:windowBackground">@android:color/black</item>
         <item name="android:statusBarColor">#0b0b0a</item>
