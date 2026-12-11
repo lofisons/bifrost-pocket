@@ -1,15 +1,15 @@
 # Vendored crates
 
-Code from other lofisons projects that Mjolnir is built on, copied in whole
+Code from other lofisons projects that Bifrost Pocket is built on, copied in whole
 with its tests. The repositories they came from are being retired: these
-copies are now Mjolnir's to change, and are changed here like any other code.
+copies are now Bifrost Pocket's to change, and are changed here like any other code.
 All are MIT, © lofisons. Each builds alone and for `wasm32-unknown-unknown`,
 uses only `std`, its listed crates and the crates beside it, and is a member
 of the workspace, so `cargo test --workspace` runs its tests.
 
-| Crate | What Mjolnir uses it for | From | Revision | Licence |
+| Crate | What Bifrost Pocket uses it for | From | Revision | Licence |
 |---|---|---|---|---|
-| `valkyria-engine` | the instrument: pianos, organs, a wavetable synth and Mjolnir's own sounds as one set of parameters and programs | github.com/lofisons/Valkyria, `crates/engine` | `55b03ab` | MIT; piano recordings CC0 (see `SAMPLES.md`) |
+| `valkyria-engine` | the instrument: pianos, organs, a wavetable synth and Bifrost Pocket's own sounds as one set of parameters and programs | github.com/lofisons/Valkyria, `crates/engine` | `55b03ab` | MIT; piano recordings CC0 (see `SAMPLES.md`) |
 | `freya-engine` | mixing: loudness, analysis, notes, the presets by genre and role, `auto_mix`, `fit_master`, the per-track chain | github.com/lofisons/freya, `crates/engine` | `88a1dd8` | MIT |
 | `heimdall` | the tuner: the tunings, YIN pitch detection, the reference tone | github.com/lofisons/heimdall, `core` | `4f58bf2` | MIT |
 | `lazy-core` | what the four below share: parameters and their values, the DSP pieces, WAV reading and writing | github.com/lofisons/volundr, `crates/lazy-core` | `def0d2d` | MIT |

@@ -46,7 +46,7 @@ rm -f "$WORK/assets/app/sw.js"
 
 javac -nowarn --release 8 -cp "$TOOLS/android-all.jar" -d "$WORK/classes" \
   $(find src "$WORK/gen" -name '*.java') 2>&1 | grep -v "^warning\|^Note:\|^1 warning\|^[0-9]* warnings" || true
-[ -f "$WORK/classes/com/lofisons/mjolnir/MainActivity.class" ] || { echo "the Java sources did not compile"; exit 1; }
+[ -f "$WORK/classes/com/lofisons/bifrostpocket/MainActivity.class" ] || { echo "the Java sources did not compile"; exit 1; }
 java -cp "$TOOLS/dx.jar" com.android.dx.command.Main --dex --min-sdk-version=26 \
   --output="$WORK/classes.dex" "$WORK/classes"
 (cd "$WORK" && zip -q -j base.apk classes.dex)
@@ -54,14 +54,14 @@ python3 tools/zipalign.py "$WORK/base.apk" "$WORK/aligned.apk"
 
 # the key that says every build of Bifrost Pocket comes from the same hands
 KEYS="$ROOT/android/.keys"
-if [ ! -f "$KEYS/mjolnir.p12" ]; then
+if [ ! -f "$KEYS/pocket.p12" ]; then
   mkdir -p "$KEYS"
-  keytool -genkeypair -keystore "$KEYS/mjolnir.p12" -storetype PKCS12 -storepass mjolnir -keypass mjolnir \
-    -alias mjolnir -keyalg RSA -keysize 2048 -validity 12000 -dname "CN=Bifrost Pocket, O=lofisons" 2>/dev/null
+  keytool -genkeypair -keystore "$KEYS/pocket.p12" -storetype PKCS12 -storepass pocket -keypass pocket \
+    -alias pocket -keyalg RSA -keysize 2048 -validity 12000 -dname "CN=Bifrost Pocket, O=lofisons" 2>/dev/null
 fi
 javac -nowarn -cp "$TOOLS/apksig.jar" -d "$WORK/sign" tools/Sign.java
 # this apksig reaches into the JDK's own certificate classes
 java --add-exports java.base/sun.security.x509=ALL-UNNAMED \
-  -cp "$TOOLS/apksig.jar:$WORK/sign" Sign "$KEYS/mjolnir.p12" mjolnir mjolnir \
+  -cp "$TOOLS/apksig.jar:$WORK/sign" Sign "$KEYS/pocket.p12" pocket pocket \
   "$WORK/aligned.apk" "$OUT/Bifrost-Pocket-$VERSION.apk"
 ls -la "$OUT/Bifrost-Pocket-$VERSION.apk"

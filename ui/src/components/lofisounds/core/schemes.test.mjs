@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import { existsSync, readFileSync } from "node:fs";
 import assert from "node:assert/strict";
-import { CUSTOM, FIRST_PAINT, schemesIn, withMode, SCHEME_KEY, THEME_CHOICE, choiceModes, followScheme, keepChoice, loadChoice, paint, paintOf, readChoice, saveChoice, SCHEME_MODES, schemeModes, SCHEME_ORDER, SCHEMES, applyScheme, clearScheme, contrast, interfaceTokens, paletteOf, resolveScheme, schemeTokens } from "./schemes.ts";
+import { CUSTOM, FIRST_PAINT, PICKER_MODES, cardOn, choiceLabel, customReads, pickerCards, pickerMode, withCustom, schemesIn, withMode, SCHEME_KEY, THEME_CHOICE, choiceModes, followScheme, keepChoice, loadChoice, paint, paintOf, readChoice, saveChoice, SCHEME_MODES, schemeModes, SCHEME_ORDER, SCHEMES, applyScheme, clearScheme, contrast, interfaceTokens, paletteOf, resolveScheme, schemeTokens } from "./schemes.ts";
 
 test("every scheme has the modes it offers; lofisons comes first, the picture's and your own last", () => {
   assert.equal(SCHEME_ORDER[0], "lofisons");
@@ -281,4 +281,38 @@ test("a light picked that the scheme lacks moves to its pair, or to lofisons", (
   assert.deepEqual(withMode({ scheme: "softpaper", mode: "light" }, "system"), { scheme: "lofisons", mode: "system" });
   assert.deepEqual(withMode({ scheme: "nord", mode: "dark" }, "light"), { scheme: "nord", mode: "light" });
   assert.deepEqual(withMode({ scheme: "nord", mode: "dark" }, "amoled"), { scheme: "monochrome", mode: "amoled" });
+});
+
+// ---- 2.0.8: the picker as every app shows it
+
+test("the picker's lights are the system's, light and dark: AMOLED is a dark, a card after Monochrome", () => {
+  assert.deepEqual(PICKER_MODES, ["system", "light", "dark"]);
+  const dark = pickerCards({ scheme: "lofisons", mode: "dark" }, "dark").map((c) => c.id);
+  assert.equal(dark[dark.indexOf("monochrome") + 1], "amoled");
+  assert.ok(dark.includes("softcarbon") && !dark.includes("softpaper"));
+  const light = pickerCards({ scheme: "lofisons", mode: "light" }, "light").map((c) => c.id);
+  assert.ok(light.includes("softpaper") && !light.includes("amoled") && !light.includes("softcarbon"));
+  const system = pickerCards({ scheme: "lofisons", mode: "system" }, "system").map((c) => c.id);
+  assert.ok(!system.includes("softpaper") && !system.includes("softcarbon") && !system.includes("amoled"));
+  const amoled = { scheme: "monochrome", mode: "amoled" };
+  assert.equal(pickerMode(amoled), "dark");
+  const cards = pickerCards(amoled, "dark");
+  assert.deepEqual(cards.filter((c) => cardOn(c, amoled)).map((c) => c.id), ["amoled"]);
+  assert.deepEqual(cards.find((c) => c.id === "amoled").choice, { scheme: "monochrome", mode: "amoled" });
+  assert.equal(choiceLabel(amoled), "Monochrome AMOLED");
+});
+
+test("your own is a card once made, under any light; the picture's only where an app offers pictures", () => {
+  assert.ok(!pickerCards(THEME_CHOICE, "system").some((c) => c.id === "custom"), "not made yet: no card");
+  const own = withCustom(THEME_CHOICE, { paper: "#101820" , ink: "#f0e6d2", accent: "#e0a040" });
+  assert.equal(own.scheme, "custom");
+  assert.equal(own.mode, "dark", "painted in the light its paper is");
+  for (const m of PICKER_MODES) assert.ok(pickerCards(own, m).some((c) => c.id === "custom"), m);
+  assert.equal(choiceLabel(own), "Your own");
+  const picture = paletteOf(Uint8ClampedArray.from([250, 248, 240, 255, 20, 20, 30, 255, 220, 30, 30, 255]));
+  const withPicture = { scheme: "picture", mode: "light", picture };
+  assert.ok(!pickerCards(withPicture, "light").some((c) => c.id === "picture"), "an app without pictures: no card");
+  assert.ok(pickerCards(withPicture, "light", { pictures: true }).some((c) => c.id === "picture"));
+  assert.equal(customReads({ paper: "#ffffff", ink: "#000000", accent: "#ff0000" }).reads, true);
+  assert.equal(customReads({ paper: "#ffffff", ink: "#eeeeee", accent: "#ff0000" }).reads, false);
 });

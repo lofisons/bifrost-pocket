@@ -8,7 +8,7 @@ type P = { tracks: { effects?: { kind: string; on: boolean; values: number[] }[]
 const project = (page: Page) => page.evaluate(() => (window as unknown as { pocket: { project: () => P } }).pocket.project());
 
 async function soundPage(page: Page, isMobile: boolean) {
-  await page.addInitScript(() => localStorage.setItem("mjolnir.welcomed", "1"));
+  await page.addInitScript(() => localStorage.setItem("pocket.welcomed", "1"));
   await page.goto("/");
   await expect(page.locator('[data-pocket="loops-track-name"]').first()).toBeVisible();
   // a row's letter plays it: the song is playing while the effects change
@@ -100,7 +100,7 @@ test("on a phone the chain and an effect's knobs fit one screen", async ({ page,
 });
 
 test("the master's echo is the tape echo, and the master has effects too", async ({ page }) => {
-  await page.addInitScript(() => localStorage.setItem("mjolnir.welcomed", "1"));
+  await page.addInitScript(() => localStorage.setItem("pocket.welcomed", "1"));
   await page.goto("/");
   await page.locator('[data-pocket="face"]', { hasText: /^mix$/ }).click();
   await expect(page.locator('[data-pocket="mix-echo"]')).toContainText("1/8.");

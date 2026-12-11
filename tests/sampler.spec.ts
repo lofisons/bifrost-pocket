@@ -42,7 +42,7 @@ const brk = () => {
 };
 
 async function yours(page: Page, isMobile: boolean, track: number) {
-  await page.addInitScript(() => localStorage.setItem("mjolnir.welcomed", "1"));
+  await page.addInitScript(() => localStorage.setItem("pocket.welcomed", "1"));
   await page.goto("/");
   await expect(page.locator('[data-pocket="loops-track-name"]').first()).toBeVisible();
   await page.locator('[data-pocket="loops-track"]').nth(track).click();

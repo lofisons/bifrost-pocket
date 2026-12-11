@@ -15,6 +15,7 @@ import { cx } from "../lib/dom";
 import "./Setup.css";
 import Setting from "./kit/Setting";
 import Scheme from "./kit/Scheme";
+import Colours from "./Colours";
 import { ButtonGroup, Input } from "./lofisounds/react/ui";
 import { Button } from "./kit/Button";
 
@@ -264,6 +265,7 @@ export default function Setup() {
         <div className="line">
           <Scheme />
         </div>
+        <Colours />
         <div className="line wrap readings">
           <span>
             <span className="label">{tx("output")}</span> {Math.round(engine.sampleRate() / 100) / 10} kHz · {engine.latencyMs()} ms

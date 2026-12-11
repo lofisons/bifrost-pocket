@@ -23,15 +23,6 @@ const ES: Record<string, string> = {
   "its folder is not there any more → save it somewhere else with save as": "su carpeta ya no está → guárdalo en otro sitio con guardar como",
   // this device's colours
   "colours": "colores",
-  "light or dark": "claro u oscuro",
-  "as the system": "como el sistema",
-  "light": "claro",
-  "amoled": "amoled",
-  "from a picture": "de una imagen",
-  "your own": "los tuyos",
-  "another picture": "otra imagen",
-  "ink": "tinta",
-  "accent": "acento",
   // effects
   "fx": "fx",
   "master fx": "fx del máster",
@@ -355,7 +346,7 @@ const ES: Record<string, string> = {
 // language on its own left a screen that read as English with stray words.
 function first(): string {
   try {
-    const kept = localStorage.getItem("mjolnir.lang.chosen");
+    const kept = localStorage.getItem("pocket.lang.chosen");
     if (kept) return kept;
   } catch {
     /* private window */
@@ -369,7 +360,7 @@ export function setLang(code: string): void {
   lang.code = code;
   document.documentElement.lang = code;
   try {
-    localStorage.setItem("mjolnir.lang.chosen", code);
+    localStorage.setItem("pocket.lang.chosen", code);
   } catch {
     /* private window */
   }

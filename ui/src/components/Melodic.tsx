@@ -17,7 +17,7 @@ const CHORDS: [ChordKind | null, string][] = [[null, "off"], ["triad", "triad"],
 type Sheet = "length" | "bars" | "chords" | "edit";
 
 // ---- the keyboard folds away: on a small screen the roll needs the room
-const KEPT = "mjolnir.keys";
+const KEPT = "pocket.keys";
 function firstKeys(): boolean {
   try {
     const kept = localStorage.getItem(KEPT);

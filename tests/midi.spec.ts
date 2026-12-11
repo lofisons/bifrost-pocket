@@ -4,7 +4,7 @@ import { expect, test, type Page } from "@playwright/test";
 
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {
-    localStorage.setItem("mjolnir.welcomed", "1");
+    localStorage.setItem("pocket.welcomed", "1");
     const inputs = new Map<string, { name: string; onmidimessage: ((e: { data: Uint8Array }) => void) | null }>();
     for (const name of ["Knobs One", "Pads Two"]) inputs.set(name, { name, onmidimessage: null });
     const sent: number[][] = [];

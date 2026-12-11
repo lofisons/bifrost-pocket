@@ -13,7 +13,7 @@ const updates = require("./updates.cjs");
 const bifrost = require("./bifrost.cjs");
 
 const ROOT = path.join(__dirname, "app");
-const ORIGIN = "app://mjolnir/";
+const ORIGIN = "app://pocket/";
 // its own scheme, treated like https: storage, workers and audio worklets all work
 protocol.registerSchemesAsPrivileged([
   { scheme: "app", privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true, codeCache: true } },
@@ -21,19 +21,9 @@ protocol.registerSchemesAsPrivileged([
 // sound may start without waiting for a click
 app.commandLine.appendSwitch("autoplay-policy", "no-user-gesture-required");
 // a test (or a second copy) keeps its data and its library apart
-// Bifrost Pocket was Mjolnir until 1.0.0: where Mjolnir kept its settings and
-// its projects is used as it is, so a person who had it loses nothing.
 if (process.env.POCKET_USER_DATA) app.setPath("userData", process.env.POCKET_USER_DATA);
-else {
-  const before = path.join(app.getPath("appData"), "Mjolnir");
-  if (!fs.existsSync(app.getPath("userData")) && fs.existsSync(before)) app.setPath("userData", before);
-}
-// The projects folder: Documents/Bifrost Pocket, or Mjolnir's if that is the one there is.
-const projectsFolder = () => {
-  const now = path.join(app.getPath("documents"), "Bifrost Pocket");
-  const before = path.join(app.getPath("documents"), "Mjolnir");
-  return !fs.existsSync(now) && fs.existsSync(before) ? before : now;
-};
+// The projects folder: Documents/Bifrost Pocket.
+const projectsFolder = () => path.join(app.getPath("documents"), "Bifrost Pocket");
 
 let win = null;
 /** Files handed over by the system (double click, "open with", the command line), waiting for the page. */

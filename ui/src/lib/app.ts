@@ -18,10 +18,10 @@ import { reactive, streaming } from "./store";
 
 export type Face = "loops" | "song" | "mix" | "set";
 export type Pane = "notes" | "sound";
-const RECOVERY = "mjolnir.recovery";
-const CURRENT = "mjolnir.set";
+const RECOVERY = "pocket.recovery";
+const CURRENT = "pocket.set";
 /** On a desktop: the browser's library of an earlier version was carried into the folder. */
-const CARRIED = "mjolnir.carried-to-folder";
+const CARRIED = "pocket.carried-to-folder";
 
 export const app = reactive({
   ready: false,
@@ -305,8 +305,6 @@ export async function start(): Promise<void> {
 /** The project that was open last time, in this browser's library; older versions kept a single copy elsewhere. */
 async function startInBrowser(): Promise<Project | undefined> {
     let project: Project | undefined;
-    // the library's sets from before 0.5.0 become projects, once (the old rows stay)
-    await library.carryOver((json) => engine.call<library.FileInfo>({ type: "convert_set", json, written: now() })).catch(() => 0);
     app.set = safe(() => localStorage.getItem(CURRENT)) ?? "";
     let saved = app.set ? await library.loadSet(app.set) : null;
     const old = safe(() => localStorage.getItem(RECOVERY));
@@ -330,7 +328,7 @@ async function startInBrowser(): Promise<Project | undefined> {
             .catch(() => null)
         : null;
       if (demo) project = await engine.call<Project>({ type: "open_project", lf: library.toBase64(new Uint8Array(demo)), minutes: minutes() }).catch(() => undefined);
-      app.welcome = first && !safe(() => localStorage.getItem("mjolnir.welcomed"));
+      app.welcome = first && !safe(() => localStorage.getItem("pocket.welcomed"));
       project ??= await engine.call<Project>({ type: "get_project" });
       unsaved = true;
     }
@@ -345,7 +343,7 @@ async function firstProject(): Promise<Project> {
         .then((r) => (r.ok ? r.arrayBuffer() : null))
         .catch(() => null)
     : null;
-  app.welcome = first && !safe(() => localStorage.getItem("mjolnir.welcomed"));
+  app.welcome = first && !safe(() => localStorage.getItem("pocket.welcomed"));
   const project = demo ? await engine.call<Project>({ type: "open_project", lf: library.toBase64(new Uint8Array(demo)), minutes: minutes() }).catch(() => undefined) : undefined;
   return project ?? (await engine.call<Project>({ type: "new_project" }));
 }
@@ -358,7 +356,6 @@ async function firstProject(): Promise<Project> {
 async function startOnDesktop(): Promise<Project | undefined> {
   const d = desktop!;
   if (!safe(() => localStorage.getItem(CARRIED))) {
-    await library.carryOver((json) => engine.call<library.FileInfo>({ type: "convert_set", json, written: now() })).catch(() => 0);
     for (const s of await library.listSets()) {
       const lf = await library.loadSet(s.id);
       if (lf) await d.projects.add(s.name, lf).catch(() => null);
@@ -1081,7 +1078,7 @@ export interface ExportChoice {
   what: ExportWhat;
   bits: 16 | 24;
 }
-const EXPORT_KEY = "mjolnir.export";
+const EXPORT_KEY = "pocket.export";
 const WHATS: ExportWhat[] = ["song", "row", "stems", "midi", "project"];
 
 /** The choices made last time, which the sheet opens on. */

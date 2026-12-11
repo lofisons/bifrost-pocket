@@ -3,7 +3,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
 test.beforeEach(async ({ page }) => {
-  await page.addInitScript(() => localStorage.setItem("mjolnir.welcomed", "1"));
+  await page.addInitScript(() => localStorage.setItem("pocket.welcomed", "1"));
   await page.goto("/");
   await expect(page.locator('[data-pocket="loops-track-name"]').first()).toBeVisible();
 });

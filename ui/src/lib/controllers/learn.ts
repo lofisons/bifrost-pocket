@@ -66,7 +66,7 @@ export function pickup(state: Pickup, hardware: number, onScreen: number): { sta
 }
 
 /** A layout as the small file people pass around. */
-export const exportLayout = (layout: Layout) => JSON.stringify({ mjolnir: "controller", ...layout }, null, 1);
+export const exportLayout = (layout: Layout) => JSON.stringify({ pocket: "controller", ...layout }, null, 1);
 
 /** A layout from such a file, checked; throws a sentence when it is not one. */
 export function importLayout(text: string): Layout {
@@ -76,8 +76,8 @@ export function importLayout(text: string): Layout {
   } catch {
     throw new Error("that file is not a controller layout");
   }
-  const o = v as Partial<Layout> & { mjolnir?: string };
-  if (!o || o.mjolnir !== "controller" || typeof o.controller !== "string" || !Array.isArray(o.bindings)) throw new Error("that file is not a controller layout");
+  const o = v as Partial<Layout> & { pocket?: string; mjolnir?: string };
+  if (!o || (o.pocket ?? o.mjolnir) !== "controller" || typeof o.controller !== "string" || !Array.isArray(o.bindings)) throw new Error("that file is not a controller layout");
   const ok = (b: Binding) =>
     b && b.from && ["cc", "note", "program"].includes(b.from.kind) && Number.isInteger(b.from.ch) && Number.isInteger(b.from.num) && b.to && typeof b.to.part === "string";
   return { controller: o.controller, bindings: o.bindings.filter(ok) };

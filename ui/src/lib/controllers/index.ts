@@ -8,7 +8,7 @@ import { reactive } from "../store";
 import { openMenu } from "../../components/kit/Menu";
 import { bind, boundTo, exportLayout, forget, importLayout, pickup, read, type Layout, type Pickup, type Target } from "./learn";
 
-const KEY = "mjolnir.controllers";
+const KEY = "pocket.controllers";
 
 export const controllers = reactive({
   /** The controllers connected now, by name. */

@@ -299,10 +299,10 @@ function setLang(l) {
   document.documentElement.dataset.lang = l;
   document.documentElement.lang = l;
   for (const b of document.querySelectorAll("[data-set-lang]")) b.setAttribute("aria-pressed", String(b.dataset.setLang === l));
-  try { localStorage.setItem("mjolnir-site-lang", l); } catch {}
+  try { localStorage.setItem("pocket-site-lang", l); } catch {}
 }
 let lang = (navigator.language || "en").toLowerCase().startsWith("es") ? "es" : "en";
-try { lang = localStorage.getItem("mjolnir-site-lang") || lang; } catch {}
+try { lang = localStorage.getItem("pocket-site-lang") || lang; } catch {}
 setLang(lang);
 for (const b of document.querySelectorAll("[data-set-lang]")) b.addEventListener("click", () => setLang(b.dataset.setLang));
 

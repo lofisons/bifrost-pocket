@@ -7,7 +7,7 @@ Bifrost Pocket is Bifrost's sketchbook: a person makes a beat and a song from lo
 ### The products
 
 **Bifrost Pocket**:
-The app, Bifrost's sketchbook (Mjolnir until 1.0.0). `bifrost pocket` in its own corner, 🌈 with its name in writing.
+The app, Bifrost's sketchbook (it grew out of Mjolnir, an app of its own). `bifrost pocket` in its own corner, 🌈 with its name in writing.
 
 **Bifrost**:
 lofisons' desktop workstation, with an assistant. It defines the **Project file**; Bifrost Pocket reads and writes it.

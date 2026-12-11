@@ -21,7 +21,7 @@ public class Sign {
         PrivateKey key = (PrivateKey) ks.getKey(alias, password.toCharArray());
         X509Certificate cert = (X509Certificate) ks.getCertificate(alias);
         ApkSigner.SignerConfig signer =
-                new ApkSigner.SignerConfig.Builder("mjolnir", key, Collections.singletonList(cert)).build();
+                new ApkSigner.SignerConfig.Builder("pocket", key, Collections.singletonList(cert)).build();
         new ApkSigner.Builder(Collections.singletonList(signer))
                 .setInputApk(new File(a[3]))
                 .setOutputApk(new File(a[4]))

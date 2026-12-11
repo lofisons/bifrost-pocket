@@ -1,6 +1,6 @@
 # Working on Bifrost Pocket with an agent
 
-Bifrost Pocket is Bifrost's sketchbook: a beat caught fast, on a phone, in a browser or on a desktop, without having to know music, then sent to Bifrost to be finished. The two share one project file (`.lf`). It was Mjolnir until 1.0.0 (`plans/adr/0009`).
+Bifrost Pocket is Bifrost's sketchbook: a beat caught fast, on a phone, in a browser or on a desktop, without having to know music, then sent to Bifrost to be finished. The two share one project file (`.lf`). It grew out of Mjolnir, which is an app of its own (`plans/adr/0009`, `plans/adr/0010`).
 
 Read `CONTRIBUTING.md` (the bar, the layout, the words), `guide/ARCHITECTURE.md` and `GLOSSARY.md` before changing anything.
 
@@ -68,7 +68,7 @@ No other lofisons product is named in the interface, the manual, the site or an 
 
 Bifrost is named only as the sibling app it feeds (*send to bifrost*). In the app Bifrost Pocket is `bifrost pocket`, in code `pocket`; in writing, 🌈 with its name.
 
-Bifrost Pocket was Mjolnir until 1.0.0. What a person's data is kept under keeps that name, and is never renamed: the storage keys (`mjolnir.*`), the browser database `mjolnir`, the origins `app://mjolnir/` and `mjolnir.app`, the application id `com.lofisons.mjolnir`, the signing key, old `.mjolnir` sets and `engine: "mjolnir"` in a project file (the list is in `plans/adr/0009`).
+Bifrost Pocket is not Mjolnir, which is an app of its own (`plans/adr/0010`): nothing of this app's is named for it. Its own names are `pocket`: the Android package and the desktop app id `com.lofisons.bifrostpocket`, the origins `app://pocket/` and `pocket.app`, the storage keys `pocket.*`, the browser database `pocket`, the signing key `android/.keys/pocket.p12` (never committed). Only formats and other apps' identifiers keep the name: old `.mjolnir` sets still open, and `engine: "mjolnir"` stays in a project file.
 
 ## Before a ticket is done
 

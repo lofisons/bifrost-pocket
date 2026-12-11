@@ -31,6 +31,7 @@ import { TransportKeys } from "./components/lofisounds/react/TransportKeys";
 import { watchHints } from "./lib/hinting";
 import { HINTS } from "./lib/hints";
 import { Button } from "./components/kit/Button";
+import { schemeBack } from "./lib/scheme";
 
 // the play key learns a controller once, however often the foot is drawn
 const learnt = new WeakSet<HTMLElement>();
@@ -110,6 +111,7 @@ export default function App() {
     // the one door, for a script or a test: every action by name, and what the screen holds
     host.pocket = { actions: ACTIONS, run, project: () => snapshot(app.project), status: () => snapshot(app.status), hint: (name: string) => HINTS[name] ?? null };
     host.pocketBack = () => {
+      if (schemeBack()) return true;
       if (app.help) app.help = false;
       else if (app.open) app.open = false;
       else if (app.face !== "loops") app.face = "loops";

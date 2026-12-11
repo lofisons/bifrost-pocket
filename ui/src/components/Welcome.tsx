@@ -15,7 +15,7 @@ export default function Welcome() {
   // asked once
   useEffect(() => {
     try {
-      localStorage.setItem("mjolnir.welcomed", "1");
+      localStorage.setItem("pocket.welcomed", "1");
     } catch {
       /* private window */
     }

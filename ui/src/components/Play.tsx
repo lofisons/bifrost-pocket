@@ -14,7 +14,7 @@ import Toggle from "./kit/Toggle";
 import { Button } from "./kit/Button";
 
 type Sheet = "bars" | "edit";
-const KEPT = "mjolnir.pads";
+const KEPT = "pocket.pads";
 
 export default function Play() {
   const head = playhead();

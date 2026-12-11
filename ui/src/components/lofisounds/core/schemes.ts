@@ -366,8 +366,8 @@ export function readChoice(v: unknown): SchemeChoice {
   return { scheme, mode, ...(custom && { custom }), ...(picture && { picture }) }
 }
 
-/** The lights a picker offers above its cards: the system's, light, dark, and amoled (monochrome's alone). */
-export const PICKER_MODES: ChoiceMode[] = ["system", "light", "dark", "amoled"]
+/** The lights a picker offers above its cards: the system's, light, dark. AMOLED is a dark (2.0.8): a card among the dark schemes. */
+export const PICKER_MODES: ChoiceMode[] = ["system", "light", "dark"]
 
 /** Schemes printed in one light alone, and the one printed in the other: soft paper and soft carbon. */
 export const SCHEME_PAIRS: Record<string, string> = { softpaper: "softcarbon", softcarbon: "softpaper" }
@@ -396,6 +396,69 @@ export function withMode(choice: SchemeChoice, mode: ChoiceMode): SchemeChoice {
     : pair && choiceModes(pair).includes(mode) ? pair
     : schemesIn(mode, o).find((n) => n !== "custom" && n !== "picture") ?? "lofisons"
   return readChoice({ ...c, scheme, mode })
+}
+
+// ---- the picker (2.0.8): what every app's picker shows, the same words in every app and language
+
+/** The light a choice is shown under in a picker: AMOLED is one of the darks. */
+export const pickerMode = (choice: SchemeChoice): ChoiceMode => {
+  const m = readChoice(choice).mode
+  return m === "amoled" ? "dark" : m
+}
+
+/** A card of the picker: the choice it makes, and its name (never translated: a scheme's name is a name). */
+export type PickerCard = { id: string; label: string; choice: SchemeChoice }
+
+/** Your own scheme's name, the picture's, and AMOLED's, as every picker prints them. */
+export const CARD_LABELS: Record<string, string> = { custom: "Your own", picture: "From a picture", amoled: "AMOLED" }
+
+/**
+ * The cards a picker shows under a light, in order: the named schemes
+ * printed in it (soft paper only under light, soft carbon only under dark,
+ * neither under the system's); under dark, AMOLED (monochrome's pure black)
+ * right after Monochrome; your own once it has been made (under any light: it
+ * is painted in the light its paper is); the picture's only in an app that
+ * offers pictures (`pictures`), once there is one.
+ */
+export function pickerCards(choice: SchemeChoice, mode: ChoiceMode, o: { pictures?: boolean } = {}): PickerCard[] {
+  const c = readChoice(choice)
+  const keep = { ...(c.custom && { custom: c.custom }), ...(c.picture && { picture: c.picture }) }
+  const cards: PickerCard[] = []
+  for (const n of Object.keys(SCHEMES)) {
+    if (!choiceModes(n).includes(mode)) continue
+    cards.push({ id: n, label: SCHEMES[n].label, choice: readChoice({ ...keep, scheme: n, mode }) })
+    if (mode === "dark" && SCHEMES[n].amoled) cards.push({ id: "amoled", label: CARD_LABELS.amoled, choice: readChoice({ ...keep, scheme: n, mode: "amoled" }) })
+  }
+  if (o.pictures && c.picture) cards.push({ id: "picture", label: CARD_LABELS.picture, choice: readChoice({ ...keep, scheme: "picture", mode: mode === "amoled" ? "dark" : mode }) })
+  if (c.custom) cards.push({ id: "custom", label: CARD_LABELS.custom, choice: readChoice({ ...keep, scheme: "custom" }) })
+  return cards
+}
+
+/** Whether a card is the one chosen. */
+export function cardOn(card: PickerCard, choice: SchemeChoice): boolean {
+  const c = readChoice(choice)
+  if (card.id === "amoled") return c.scheme === card.choice.scheme && c.mode === "amoled"
+  if (c.mode === "amoled" && SCHEMES[c.scheme]?.amoled) return false
+  return card.id === c.scheme
+}
+
+/** A choice's name as a picker's summary prints it: the scheme's name, AMOLED's, your own's or the picture's. */
+export function choiceLabel(choice: SchemeChoice): string {
+  const c = readChoice(choice)
+  if (c.mode === "amoled" && SCHEMES[c.scheme]?.amoled) return `${SCHEMES[c.scheme].label} ${CARD_LABELS.amoled}`
+  return SCHEMES[c.scheme]?.label ?? CARD_LABELS[c.scheme] ?? c.scheme
+}
+
+/** Your own scheme with one colour changed, chosen, in the light its paper is. */
+export function withCustom(choice: SchemeChoice, change: Partial<CustomScheme>): SchemeChoice {
+  const c = readChoice(choice)
+  return readChoice({ ...c, scheme: "custom", custom: { ...CUSTOM, ...c.custom, ...change } })
+}
+
+/** How well your own ink reads on its paper, for the editor: the ratio, and whether it reads (4.5 : 1). */
+export function customReads(custom: CustomScheme): { ratio: number; reads: boolean } {
+  const ratio = contrast(custom.paper, custom.ink)
+  return { ratio, reads: ratio >= 4.5 }
 }
 
 /** How the interface is painted: light or dark, and the tokens to set (null: the theme's own sheet holds). */

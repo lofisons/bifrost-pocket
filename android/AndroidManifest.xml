@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="com.lofisons.mjolnir">
+    package="com.lofisons.bifrostpocket">
 
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
@@ -24,7 +24,7 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-            <!-- a project (.lf) or an older set (.mjolnir) opened from a file manager or a message -->
+            <!-- a project (.lf) opened from a file manager or a message (an older .mjolnir set is Mjolnir's: it opens from "open a file") -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
@@ -35,8 +35,6 @@
                 <data android:mimeType="*/*" />
                 <data android:pathPattern=".*\\.lf" />
                 <data android:pathPattern=".*\\..*\\.lf" />
-                <data android:pathPattern=".*\\.mjolnir" />
-                <data android:pathPattern=".*\\..*\\.mjolnir" />
             </intent-filter>
             <!-- the same by its type, as Bifrost and file managers that know it say -->
             <intent-filter>

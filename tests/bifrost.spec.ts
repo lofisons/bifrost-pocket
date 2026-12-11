@@ -6,7 +6,7 @@ import { expect, test, type Page } from "@playwright/test";
 const tab = (page: Page, name: string) => page.locator('[data-pocket="face"]', { hasText: new RegExp(`^${name}$`) }).click();
 
 test.beforeEach(async ({ page }) => {
-  await page.addInitScript(() => localStorage.setItem("mjolnir.welcomed", "1"));
+  await page.addInitScript(() => localStorage.setItem("pocket.welcomed", "1"));
   await page.goto("/");
   await expect(page.locator('[data-pocket="loops-track-name"]').first()).toBeVisible();
 });
@@ -39,7 +39,7 @@ test("a song with four things bifrost pocket can't play says them once, a line e
 });
 
 test("the sheet is in Spanish too", async ({ page }) => {
-  await page.evaluate(() => localStorage.setItem("mjolnir.lang.chosen", "es"));
+  await page.evaluate(() => localStorage.setItem("pocket.lang.chosen", "es"));
   await page.reload();
   await expect(page.locator('[data-pocket="loops-track-name"]').first()).toBeVisible();
   await tab(page, "set");

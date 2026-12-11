@@ -44,4 +44,8 @@ test("a layout goes out as a file and comes back; anything else is refused", () 
   assert.deepEqual(importLayout(exportLayout(l)), l);
   assert.throws(() => importLayout("{}"), /not a controller layout/);
   assert.throws(() => importLayout("nope"), /not a controller layout/);
+  // written as this app's; a layout Mjolnir wrote still opens (ADR 0010)
+  assert.equal(JSON.parse(exportLayout(l)).pocket, "controller");
+  assert.equal(JSON.parse(exportLayout(l)).mjolnir, undefined);
+  assert.deepEqual(importLayout(JSON.stringify({ mjolnir: "controller", ...l })), l);
 });

@@ -6,13 +6,21 @@
 // is painted on :root, followed when the system changes its mind, and the
 // ground's colour is handed to what is outside the page: the browser's bar
 // (theme-color), the phone's bars (PocketHost) and the desktop window.
-// The picture's scheme and your own three colours (2.0.6) are kept in the
-// same choice, and stay there while another scheme is chosen.
-import { followScheme, loadChoice, paletteOf, readChoice, type CustomScheme, type SchemeChoice } from "../components/lofisounds/core/schemes.ts";
+// Your own three colours (2.0.6) are kept in the same choice, and stay there
+// while another scheme is chosen. The picker is a sub-menu of the set face
+// (2.0.8): `open` says which, so the back button can step out of it.
+import { followScheme, loadChoice, readChoice, type SchemeChoice } from "../components/lofisounds/core/schemes.ts";
 import { reactive } from "./store.ts";
-import { pickFile } from "./engine.ts";
 
-export const scheme = reactive({ choice: loadChoice() });
+export const scheme = reactive({ choice: loadChoice(), open: "" as "" | "picker" | "custom" });
+
+/** The back button inside the colours: from making your own to the picker, from the picker out. Whether it stepped. */
+export function schemeBack(): boolean {
+  if (scheme.open === "custom") scheme.open = "picker";
+  else if (scheme.open === "picker") scheme.open = "";
+  else return false;
+  return true;
+}
 
 type Outside = {
   PocketHost?: { paint?: (colour: string, dark: boolean) => void };
@@ -62,25 +70,3 @@ export function setScheme(choice: SchemeChoice): void {
   outside();
 }
 
-/** A picture asked for and read small (48 × 48): its scheme painted at once. Nothing changes when none is given or it cannot be read. */
-export async function pickPicture(): Promise<void> {
-  const file = await pickFile("image/*");
-  if (!file) return;
-  try {
-    const bitmap = await createImageBitmap(file);
-    const c = document.createElement("canvas");
-    c.width = c.height = 48;
-    const g = c.getContext("2d", { willReadFrequently: true });
-    if (!g) return;
-    g.drawImage(bitmap, 0, 0, 48, 48);
-    bitmap.close();
-    setScheme({ ...scheme.choice, scheme: "picture", picture: paletteOf(g.getImageData(0, 0, 48, 48).data) });
-  } catch {
-    /* not a picture this browser can read */
-  }
-}
-
-/** One of your own three colours changed: your scheme painted with it. */
-export function setCustom(custom: CustomScheme): void {
-  setScheme({ ...scheme.choice, scheme: "custom", custom });
-}

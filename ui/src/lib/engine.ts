@@ -23,7 +23,7 @@ export async function boot(): Promise<void> {
   if (session) session.type = "playback";
   ctx = new AudioContext({ latencyHint: "interactive" });
   await addWorklet(ctx, asset("worklet.js"));
-  node = new AudioWorkletNode(ctx, "mjolnir", {
+  node = new AudioWorkletNode(ctx, "pocket", {
     // one input: the microphone, connected only while the tuner listens
     numberOfInputs: 1,
     numberOfOutputs: 1,

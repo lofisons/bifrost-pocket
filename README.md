@@ -2,7 +2,7 @@
 
 Bifrost's sketchbook: an open instrument for catching a beat the moment it comes, on a phone, in a browser or on a desktop, then carrying it to [Bifrost](https://github.com/lofisons/bifrost) to finish it. Pads, steps, a piano roll, loops and a small timeline. Made for slow, dark, dusty music.
 
-Bifrost Pocket was called Mjolnir until 1.0.0. It is a sketching app and nothing else: no assistant, no AI, no plugin. The project file is Bifrost's own (`.lf`), so a sketch opens in Bifrost as it is, and **send to bifrost** hands it over in one key.
+Bifrost Pocket grew out of Mjolnir, which is an app of its own. It is a sketching app and nothing else: no assistant, no AI, no plugin. The project file is Bifrost's own (`.lf`), so a sketch opens in Bifrost as it is, and **send to bifrost** hands it over in one key.
 
 ![The loops grid, a drum track, a piano roll and the sound browser on a phone](guide/img/phones.jpg)
 

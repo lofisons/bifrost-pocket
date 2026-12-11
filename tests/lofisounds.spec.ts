@@ -37,7 +37,7 @@ test("lofisounds: square, legible, a row tall, on every face", async ({ page, is
   await page.goto("/");
   await expect(page.locator('[data-pocket="welcome"]')).toBeVisible();
   await audit(page, "welcome");
-  await page.evaluate(() => localStorage.setItem("mjolnir.welcomed", "1"));
+  await page.evaluate(() => localStorage.setItem("pocket.welcomed", "1"));
   await page.goto("/");
   await expect(page.locator('[data-pocket="loops-track-name"]').first()).toBeVisible();
   for (const face of FACES) {
@@ -78,7 +78,7 @@ test("lofisounds: square, legible, a row tall, on every face", async ({ page, is
 
 test("lofisounds: a knob with its value shown reads it in the same place while turned", async ({ page, isMobile }) => {
   test.skip(isMobile, "turned with a pointer here; a finger turns it the same way");
-  await page.addInitScript(() => localStorage.setItem("mjolnir.welcomed", "1"));
+  await page.addInitScript(() => localStorage.setItem("pocket.welcomed", "1"));
   await page.goto("/");
   await page.locator('[data-pocket="face"]', { hasText: /^mix$/ }).click();
   const knob = page.locator('.lofi-knob:has(.lofi-knob-at-rest)', { has: page.locator('[data-pocket="strip-room"]') }).first();

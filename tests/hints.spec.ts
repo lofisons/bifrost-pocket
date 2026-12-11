@@ -15,7 +15,7 @@ test("every part on screen, face by face, has a hint in both languages", async (
   await tryDo(() => fresh.locator('[data-pocket="welcome-start"]').click({ timeout: 2000 }));
   await grab(fresh);
   await fresh.close();
-  await page.addInitScript(() => localStorage.setItem("mjolnir.welcomed", "1"));
+  await page.addInitScript(() => localStorage.setItem("pocket.welcomed", "1"));
   await page.goto("/");
   await expect(page.locator('[data-pocket="loops-track-name"]').first()).toBeVisible();
   page.setDefaultTimeout(3000);
@@ -64,7 +64,7 @@ test("every part on screen, face by face, has a hint in both languages", async (
 });
 
 test("in hint mode a touch on a pad says what it does and plays nothing", async ({ page }) => {
-  await page.addInitScript(() => localStorage.setItem("mjolnir.welcomed", "1"));
+  await page.addInitScript(() => localStorage.setItem("pocket.welcomed", "1"));
   await page.goto("/");
   await page.locator('[data-pocket="loops-cell"][data-filled][data-track="0"]').first().dblclick();
   const pad = page.locator('[data-pocket="pad"]').first();
@@ -84,14 +84,14 @@ test("in hint mode a touch on a pad says what it does and plays nothing", async 
 });
 
 test("the mouse over a part says what it does on the status line", async ({ page }) => {
-  await page.addInitScript(() => localStorage.setItem("mjolnir.welcomed", "1"));
+  await page.addInitScript(() => localStorage.setItem("pocket.welcomed", "1"));
   await page.goto("/");
   await page.locator('[data-pocket="transport-play"]').hover();
   await expect(page.locator('[data-pocket="status-sentence"]')).toHaveText("play or stop · space");
 });
 
 test("the help sheet keeps the keys and gains the nine words", async ({ page }) => {
-  await page.addInitScript(() => localStorage.setItem("mjolnir.welcomed", "1"));
+  await page.addInitScript(() => localStorage.setItem("pocket.welcomed", "1"));
   await page.goto("/");
   await expect(page.locator('[data-pocket="loops-track-name"]').first()).toBeVisible();
   await page.keyboard.press("?");

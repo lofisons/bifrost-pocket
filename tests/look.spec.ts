@@ -10,7 +10,7 @@ for (const scheme of ["light", "dark"] as const) {
   test(`look: every face in ${scheme}`, async ({ page, isMobile }, info) => {
     test.skip(!process.env.SHOTS, "pictures only when asked for");
     await page.emulateMedia({ colorScheme: scheme });
-    await page.addInitScript(() => localStorage.setItem("mjolnir.welcomed", "1"));
+    await page.addInitScript(() => localStorage.setItem("pocket.welcomed", "1"));
     const widths = info.project.name === "desk" ? [1280, 1440, 1920] : [0];
     for (const width of widths) {
     if (width) await page.setViewportSize({ width, height: 800 });

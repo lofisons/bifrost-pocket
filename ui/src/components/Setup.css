@@ -31,24 +31,6 @@
     :is(:scope, :scope *):is(.line input) {
       flex: 1;
     }
-    /* the colours: the picker takes the line's width, its cards as many across as fit */
-    :is(:scope, :scope *):is(.line > [data-pocket="scheme"]) {
-      flex: 1;
-      min-width: 0;
-    }
-    /* your own colours (a swatch and its word each), or another picture, under the cards */
-    :is(:scope, :scope *):is([data-pocket="scheme"] .own) {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px 16px;
-      align-items: center;
-      margin-top: 12px;
-    }
-    :is(:scope, :scope *):is([data-pocket="scheme"] .colour) {
-      display: inline-flex;
-      gap: 8px;
-      align-items: center;
-    }
     :is(:scope, :scope *):is(.readings) {
       gap: 4px 20px;
     }

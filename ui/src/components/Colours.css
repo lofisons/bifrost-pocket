@@ -1,0 +1,37 @@
+/* Colours' own styles: the colours' sub-menu over the set face, from its
+   elements marked data-s="Colours" down to the next part's. */
+@scope ([data-s="Colours"]) to ([data-s]) {
+
+    :is(:scope, :scope *):is(.veil) {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: color-mix(in srgb, var(--ground) 72%, transparent);
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      padding: 8vh 16px 24px;
+    }
+    /* as wide as four cards across; the cards scroll inside it on a small screen */
+    :is(:scope, :scope *):is(.sheet) {
+      width: min(640px, 100%);
+      max-height: calc(100dvh - 8vh - 24px);
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      background: var(--ground);
+      border: var(--edge-w) solid var(--edge);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    :is(:scope, :scope *):is(.top) {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    :is(:scope, :scope *):is(.title) {
+      font: var(--title);
+    }
+}

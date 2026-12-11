@@ -1,4 +1,4 @@
-package com.lofisons.mjolnir;
+package com.lofisons.bifrostpocket;
 
 import android.Manifest;
 import android.app.Activity;
@@ -43,7 +43,7 @@ import java.util.Map;
  */
 public class MainActivity extends Activity {
     /** The app answers at this address, from its own assets: nothing goes to the network. */
-    private static final String HOST = "mjolnir.app"; // the origin the WebView keeps its storage under: Mjolnir's, kept so nothing saved is lost
+    private static final String HOST = "pocket.app"; // the origin the WebView keeps its storage under
     private static final String HOME = "https://" + HOST + "/index.html";
     private static final int PICK_FILE = 1;
     private static final int ASK_MICROPHONE = 2;

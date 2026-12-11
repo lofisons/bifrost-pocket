@@ -3080,3 +3080,105 @@ kbd {
     transition: none;
   }
 }
+
+/* ---------------------------------------------------------------- scheme summary, more, editor (2.0.8) */
+/* the settings' one line: a small card of the scheme chosen, its name, its light, and the way in */
+[data-slot="scheme-summary"] {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: var(--row, 32px);
+  padding: 4px 10px 4px 4px;
+  color: var(--ink, var(--foreground));
+  background: transparent;
+  border: var(--edge-w, 2px) solid var(--ink, var(--foreground));
+  border-radius: 0;
+  font: var(--ui);
+  cursor: pointer;
+  text-align: start;
+}
+[data-slot="scheme-summary"] [data-slot="scheme"] {
+  width: 44px;
+  padding: 4px;
+  gap: 0;
+  cursor: inherit;
+  transition: none;
+  transform: none;
+}
+[data-slot="scheme-summary"] [data-slot="scheme-bands"] {
+  height: 8px;
+}
+[data-slot="scheme-summary"] b {
+  font: var(--ui-strong);
+  text-transform: uppercase;
+}
+[data-slot="scheme-light"] {
+  font: var(--legend);
+  text-transform: uppercase;
+  color: var(--soft, var(--muted-foreground));
+}
+[data-slot="scheme-open"] {
+  margin-inline-start: auto;
+}
+@media (hover: hover) {
+  [data-slot="scheme-summary"]:hover {
+    background: var(--hover);
+  }
+}
+[data-slot="scheme-summary"]:focus-visible {
+  outline: var(--edge-w, 2px) solid var(--focus, var(--ring));
+  outline-offset: 2px;
+}
+/* the ways to the other sub-menus: make your own, a picture */
+[data-slot="scheme-more"] {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+/* your own: what to do, the three colours with what each is for, and whether the ink reads */
+[data-slot="scheme-editor"] {
+  display: grid;
+  gap: 16px;
+  justify-items: start;
+  max-width: 520px;
+}
+[data-slot="scheme-how"] {
+  margin: 0;
+  font: 400 var(--t) / 1.5 var(--mono);
+}
+[data-slot="scheme-roles"] {
+  display: grid;
+  gap: 10px;
+}
+[data-slot="scheme-role"] {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font: var(--legend);
+  line-height: 1.5;
+  color: var(--soft, var(--muted-foreground));
+}
+[data-slot="scheme-role"] b {
+  color: var(--ink, var(--foreground));
+  font: var(--ui-strong);
+  text-transform: uppercase;
+}
+[data-slot="scheme-preview"] {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 132px 1fr;
+  align-items: center;
+  gap: 12px;
+}
+[data-slot="scheme-preview"] [data-slot="scheme"] {
+  cursor: default;
+  transform: none;
+}
+[data-slot="scheme-reads"] {
+  font: var(--legend);
+  line-height: 1.5;
+  color: var(--stop, var(--destructive));
+}
+[data-slot="scheme-reads"][data-reads] {
+  color: var(--soft, var(--muted-foreground));
+}

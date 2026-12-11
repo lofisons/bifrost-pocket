@@ -11,3 +11,5 @@
 node_modules
 !/ui/public/demos/*.mjolnir
 __pycache__/
+# the Android signing key: kept by whoever signs releases, never committed
+/android/.keys

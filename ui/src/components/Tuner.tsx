@@ -12,7 +12,7 @@ import { Card, CardHeader, NumberBox } from "./lofisounds/react/ui";
 import { Button } from "./kit/Button";
 import Choose from "./kit/Choose";
 
-const KEY = "mjolnir.tuner";
+const KEY = "pocket.tuner";
 const name = (midi: number) => NOTE_NAMES[midi % 12].replace("#", "♯").toLowerCase();
 // the pitch the engine hears, read again each frame while the tuner is open
 const PITCH = {

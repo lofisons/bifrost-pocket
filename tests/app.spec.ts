@@ -18,7 +18,7 @@ test.beforeEach(async ({ page }) => {
   page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
   // the welcome is asked once; these tests start after it (one of them looks at it)
   await page.addInitScript(() => {
-    if (!sessionStorage.getItem("keep-welcome")) localStorage.setItem("mjolnir.welcomed", "1");
+    if (!sessionStorage.getItem("keep-welcome")) localStorage.setItem("pocket.welcomed", "1");
   });
   await page.goto("/");
   await expect(page.locator('[data-pocket="shell"]')).toBeVisible();
@@ -341,134 +341,75 @@ test("sets are kept, copied, removed and survive a reload", async ({ page }) => 
   await expect(page.locator('[data-pocket="set-row"]')).toHaveCount(2);
 });
 
-test("the colours are chosen on the set face, painted at once and kept for the next visit", async ({ page }) => {
+test("the colours are one line on the set face; its sub-menu picks a scheme, painted at once and kept", async ({ page }) => {
   await page.emulateMedia({ colorScheme: "light" });
   const ground = () => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
   const paper = await ground();
   await tab(page, "set");
-  const picker = page.locator('[data-pocket="scheme"]');
-  await expect(picker.locator('[data-slot="scheme"][aria-checked="true"]')).toHaveAttribute("data-scheme", "lofisons");
-  await picker.locator('[data-scheme="gruvbox"]').click();
-  await picker.getByRole("button", { name: "dark", exact: true }).click();
+  // one line, not the picker
+  const line = page.locator('[data-pocket="scheme"] [data-slot="scheme-summary"]');
+  await expect(line).toContainText("lofisons");
+  await expect(page.locator('[data-slot="scheme-picker"]')).toHaveCount(0);
+  await line.click();
+  const menu = page.locator('[data-pocket="colours"]');
+  await expect(menu.locator('[data-slot="scheme-picker"]')).toBeVisible();
+  await expect(menu.locator('[data-slot="scheme"][aria-checked="true"]')).toHaveAttribute("data-scheme", "lofisons");
+  // the lights are three keys; amoled is a card among the darks
+  await expect(menu.getByRole("button", { name: "amoled", exact: true })).toHaveCount(0);
+  await menu.getByRole("button", { name: "dark", exact: true }).click();
+  await expect(menu.locator('[data-scheme="amoled"]')).toHaveCount(1);
+  await expect(menu.locator('[data-scheme="softpaper"]')).toHaveCount(0);
+  await expect(menu.locator('[data-scheme="picture"]')).toHaveCount(0);
+  await menu.locator('[data-scheme="gruvbox"]').click();
   await expect.poll(ground).toBe("rgb(40, 40, 40)");
   await expect(page.locator("html")).toHaveClass(/\bdark\b/);
   await expect(page.locator('meta[name="theme-color"]').first()).toHaveAttribute("content", "#282828");
+  // done closes it; the line says what was chosen
+  await page.locator('[data-pocket="colours-back"]').click();
+  await expect(menu).toHaveCount(0);
+  await expect(line).toContainText(/gruvbox/i);
   // the next visit's first frame is painted before the app loads (theme.js)
   await page.reload({ waitUntil: "commit" });
   await page.waitForFunction(() => document.documentElement.classList.contains("dark"));
   expect(await page.evaluate(() => document.documentElement.style.getPropertyValue("--background"))).toBe("#282828");
   await expect(page.locator('[data-pocket="loops-track-name"]').first()).toBeVisible();
-  await tab(page, "set");
-  await expect(picker.locator('[data-slot="scheme"][aria-checked="true"]')).toHaveAttribute("data-scheme", "gruvbox");
   // back to lofisons, as the system says
-  await picker.locator('[data-scheme="lofisons"]').click();
-  await picker.getByRole("button", { name: "as the system" }).click();
+  await tab(page, "set");
+  await line.click();
+  await menu.getByRole("button", { name: "system", exact: true }).click();
+  await menu.locator('[data-scheme="lofisons"]').click();
   await expect.poll(ground).toBe(paper);
   await expect(page.locator("html")).toHaveClass(/\blight\b/);
 });
 
-test("each light lists its own schemes, and a picture's or your own colours paint the app", async ({ page }) => {
+test("your own colours are made in a sub-menu of the colours, and the phone's back steps out", async ({ page }) => {
   await page.emulateMedia({ colorScheme: "light" });
   const ground = () => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
   await tab(page, "set");
-  const picker = page.locator('[data-pocket="scheme"]');
-  // soft paper only under the light, soft carbon only under the dark
-  await picker.getByRole("button", { name: "light", exact: true }).click();
-  await expect(picker.locator('[data-scheme="softpaper"]')).toHaveCount(1);
-  await expect(picker.locator('[data-scheme="softcarbon"]')).toHaveCount(0);
-  await picker.locator('[data-scheme="softpaper"]').click();
-  await picker.getByRole("button", { name: "dark", exact: true }).click();
-  await expect(picker.locator('[data-slot="scheme"][aria-checked="true"]')).toHaveAttribute("data-scheme", "softcarbon");
-  await expect(picker.locator('[data-scheme="softpaper"]')).toHaveCount(0);
-  // your own (printed in the light its paper is): three swatches, the paper given by its hex
-  await picker.getByRole("button", { name: "light", exact: true }).click();
-  await picker.locator('[data-scheme="custom"]').click();
-  await expect(page.locator('[data-pocket="scheme-own"] [data-swatch]')).toHaveCount(3);
-  const before = await ground();
-  await page.locator('[data-pocket="scheme-own"] [data-slot="popover-trigger"]').first().click();
+  await page.locator('[data-pocket="scheme"] [data-slot="scheme-summary"]').click();
+  const menu = page.locator('[data-pocket="colours"]');
+  await menu.getByRole("button", { name: /make your own/ }).click();
+  const editor = menu.locator('[data-slot="scheme-editor"]');
+  await expect(editor).toContainText("Pick three colours.");
+  await expect(editor.locator("[data-swatch]")).toHaveCount(3);
+  await editor.locator('[data-slot="popover-trigger"]').first().click();
   const hex = page.getByRole("textbox", { name: "paper · hex" });
   await hex.fill("#204060");
   await hex.press("Enter");
   await expect.poll(ground).toBe("rgb(32, 64, 96)");
-  expect(before).not.toBe("rgb(32, 64, 96)");
   await page.keyboard.press("Escape");
-  // a picture: asked for, read small, painted
-  const chooser = page.waitForEvent("filechooser");
-  await picker.locator('[data-scheme="picture"]').click();
-  await (await chooser).setFiles("ui/public/icon-512.png");
-  await expect(picker.locator('[data-slot="scheme"][aria-checked="true"]')).toHaveAttribute("data-scheme", "picture");
-  await expect.poll(ground).not.toBe("rgb(32, 64, 96)");
-  await expect(page.locator('[data-pocket="scheme-picture"]')).toBeVisible();
-  // both are kept for the next visit
+  // back to the picker, where your own is now a card, chosen
+  await page.evaluate(() => (window as { pocketBack?: () => boolean }).pocketBack?.());
+  await expect(menu.locator('[data-slot="scheme-picker"]')).toBeVisible();
+  await expect(menu.locator('[data-slot="scheme"][aria-checked="true"]')).toHaveAttribute("data-scheme", "custom");
+  await page.evaluate(() => (window as { pocketBack?: () => boolean }).pocketBack?.());
+  await expect(menu).toHaveCount(0);
+  // kept for the next visit
   await page.reload();
   await expect(page.locator('[data-pocket="loops-track-name"]').first()).toBeVisible();
   const kept = await page.evaluate(() => JSON.parse(localStorage.getItem("lofisons-scheme") ?? "{}"));
-  expect(kept.scheme).toBe("picture");
+  expect(kept.scheme).toBe("custom");
   expect(kept.custom.paper).toBe("#204060");
-  expect(kept.picture.light.paper).toMatch(/^#/);
-});
-
-test("sets kept by 0.4.0 in this browser are listed and open after the update, and their rows stay", async ({ browser }) => {
-  // a browser that has only ever run 0.4.0: its library holds two sets as
-  // .mjolnir text, one of them the set that was open
-  const context = await browser.newContext();
-  const page = await context.newPage();
-  const errors: string[] = [];
-  page.on("pageerror", (e) => errors.push(e.message));
-  await page.goto("/manifest.webmanifest");
-  await page.evaluate(async () => {
-    const text = async (f: string) => (await fetch(`/demos/${f}`)).text();
-    const [fog, signal] = [await text("fog.mjolnir"), await text("signal.mjolnir")];
-    const db = await new Promise<IDBDatabase>((ok, err) => {
-      const r = indexedDB.open("mjolnir", 1);
-      r.onupgradeneeded = () => r.result.createObjectStore("sets", { keyPath: "id" });
-      r.onsuccess = () => ok(r.result);
-      r.onerror = () => err(r.error);
-    });
-    await new Promise((ok, err) => {
-      const t = db.transaction("sets", "readwrite");
-      t.objectStore("sets").put({ id: "old-fog", name: "Fog", updated: 2000, bpm: 60, tracks: 7, json: fog });
-      t.objectStore("sets").put({ id: "old-signal", name: "Signal", updated: 1000, bpm: 92, tracks: 6, json: signal });
-      t.oncomplete = ok;
-      t.onerror = () => err(t.error);
-    });
-    db.close();
-    localStorage.setItem("mjolnir.set", "old-fog");
-    localStorage.setItem("mjolnir.welcomed", "1");
-  });
-  // the update
-  await page.goto("/");
-  await expect(page.locator('[data-pocket="loops-track-name"]')).toHaveText(["drums", "shadow sub", "night strings", "fog choir", "singing bowl", "wind", "silent lead"]);
-  await page.locator('[data-pocket="face"]', { hasText: /^set$/ }).click();
-  await expect(page.locator('[data-pocket="set-row"]')).toHaveCount(2);
-  await expect(page.locator('[data-pocket="set-row"][data-open] [data-pocket="set-name"]')).toHaveText("fog");
-  await page.locator('[data-pocket="set-name"]', { hasText: "signal" }).click();
-  await expect(page.locator('[data-pocket="loops-track-name"]').first()).toBeVisible();
-  await page.locator('[data-pocket="face"]', { hasText: /^set$/ }).click();
-  await expect(page.locator('[data-pocket="set-row"][data-open] [data-pocket="set-name"]')).toHaveText("signal");
-  // the old rows are where they were, and the new ones are project files
-  const stores = await page.evaluate(async () => {
-    const db = await new Promise<IDBDatabase>((ok) => {
-      const r = indexedDB.open("mjolnir");
-      r.onsuccess = () => ok(r.result);
-    });
-    const all = (s: string) =>
-      new Promise<{ id: string; json?: string; lf?: Uint8Array }[]>((ok) => {
-        const r = db.transaction(s).objectStore(s).getAll();
-        r.onsuccess = () => ok(r.result);
-      });
-    const [old, now] = [await all("sets"), await all("projects")];
-    db.close();
-    return { old: old.map((r) => [r.id, typeof r.json]), now: now.map((r) => [r.id, r.lf?.[0], r.lf?.[1]]) };
-  });
-  expect(stores.old).toEqual([["old-fog", "string"], ["old-signal", "string"]]);
-  expect(stores.now).toEqual(expect.arrayContaining([["old-fog", 0x50, 0x4b], ["old-signal", 0x50, 0x4b]]));
-  // and a reload does not bring them over again
-  await page.reload();
-  await page.locator('[data-pocket="face"]', { hasText: /^set$/ }).click();
-  await expect(page.locator('[data-pocket="set-row"]')).toHaveCount(2);
-  expect(errors).toEqual([]);
-  await context.close();
 });
 
 test("a project is saved as a project file (.lf) and opens again", async ({ page }) => {

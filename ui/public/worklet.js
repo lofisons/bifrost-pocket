@@ -65,4 +65,4 @@ class Pocket extends AudioWorkletProcessor {
   }
 }
 
-registerProcessor("mjolnir", Pocket);
+registerProcessor("pocket", Pocket);
