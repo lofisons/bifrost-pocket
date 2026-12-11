@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import { existsSync, readFileSync } from "node:fs";
 import assert from "node:assert/strict";
-import { CUSTOM, FIRST_PAINT, SCHEME_KEY, THEME_CHOICE, choiceModes, followScheme, keepChoice, loadChoice, paint, paintOf, readChoice, saveChoice, SCHEME_MODES, schemeModes, SCHEME_ORDER, SCHEMES, applyScheme, clearScheme, contrast, interfaceTokens, paletteOf, resolveScheme, schemeTokens } from "./schemes.ts";
+import { CUSTOM, FIRST_PAINT, schemesIn, withMode, SCHEME_KEY, THEME_CHOICE, choiceModes, followScheme, keepChoice, loadChoice, paint, paintOf, readChoice, saveChoice, SCHEME_MODES, schemeModes, SCHEME_ORDER, SCHEMES, applyScheme, clearScheme, contrast, interfaceTokens, paletteOf, resolveScheme, schemeTokens } from "./schemes.ts";
 
 test("every scheme has the modes it offers; lofisons comes first, the picture's and your own last", () => {
   assert.equal(SCHEME_ORDER[0], "lofisons");
@@ -150,12 +150,35 @@ test("a picker offers the system first where a scheme has both lights, amoled on
   assert.deepEqual(choiceModes("softcarbon"), ["dark"]);
 });
 
-test("a kept choice is made sound: lofisons following the system by default, the work's own schemes not for the interface", () => {
+test("a kept choice is made sound: lofisons following the system by default; the picture's and your own only with their colours", () => {
   assert.deepEqual(readChoice(null), THEME_CHOICE);
-  assert.deepEqual(readChoice({ scheme: "custom", mode: "dark" }), { scheme: "lofisons", mode: "dark" });
-  assert.deepEqual(readChoice({ scheme: "picture" }), THEME_CHOICE);
+  assert.deepEqual(readChoice({ scheme: "custom", mode: "dark" }), { scheme: "lofisons", mode: "dark" }, "your own without its colours");
+  assert.deepEqual(readChoice({ scheme: "picture" }), THEME_CHOICE, "the picture's without a picture");
   assert.deepEqual(readChoice({ scheme: "softpaper", mode: "system" }), { scheme: "softpaper", mode: "light" });
   assert.deepEqual(readChoice({ scheme: "nord", mode: "amoled" }), { scheme: "nord", mode: "system" });
+});
+
+const PIC = paletteOf(new Uint8ClampedArray([250, 245, 230, 255, 20, 20, 30, 255, 200, 40, 40, 255, 40, 120, 200, 255]));
+const MINE = { paper: "#1d2021", ink: "#ebdbb2", accent: "#fb4934" };
+
+test("the picture's and your own paint the interface too, kept with their colours", () => {
+  assert.deepEqual(choiceModes("picture"), ["system", "light", "dark"]);
+  assert.deepEqual(choiceModes("custom", { custom: MINE }), ["dark"], "your own is in the light its paper is");
+  assert.deepEqual(choiceModes("custom", { custom: { ...MINE, paper: "#fbf1c7", ink: "#3c3836" } }), ["light"]);
+  const mine = readChoice({ scheme: "custom", mode: "system", custom: MINE });
+  assert.deepEqual(mine, { scheme: "custom", mode: "dark", custom: MINE });
+  assert.equal(paintOf(mine, false).tokens.background, "#1d2021");
+  assert.equal(paintOf(mine, false).dark, true);
+  assert.deepEqual(readChoice({ scheme: "custom", custom: { paper: "red" } }).scheme, "lofisons", "colours that are not #rrggbb");
+  const pic = readChoice({ scheme: "picture", mode: "system", picture: PIC });
+  assert.equal(pic.scheme, "picture");
+  assert.equal(paintOf(pic, true).tokens.background, PIC.dark.paper);
+  assert.equal(paintOf(pic, false).tokens.background, PIC.light.paper);
+  // another scheme chosen, the picture and your colours are kept for coming back
+  assert.deepEqual(readChoice({ scheme: "nord", mode: "dark", custom: MINE }).custom, MINE);
+  const store = memory();
+  saveChoice(pic, store);
+  assert.deepEqual(loadChoice(store), pic);
 });
 
 test("lofisons paints with the theme's own sheet; another scheme with its tokens, in the system's light or a held one", () => {
@@ -236,4 +259,26 @@ test("a store that cannot be touched (a sandboxed frame) gives the default, and 
   } finally {
     delete globalThis.localStorage;
   }
+});
+
+test("a picker lists, under each light, only the schemes printed in it: soft paper never in the dark, soft carbon never in the light", () => {
+  const light = schemesIn("light");
+  const dark = schemesIn("dark");
+  const system = schemesIn("system");
+  assert.ok(light.includes("softpaper") && !light.includes("softcarbon"));
+  assert.ok(dark.includes("softcarbon") && !dark.includes("softpaper"));
+  assert.ok(!system.includes("softpaper") && !system.includes("softcarbon"), "a scheme of one light cannot follow the system");
+  assert.deepEqual(schemesIn("amoled"), ["monochrome"]);
+  assert.equal(light[0], "lofisons");
+  assert.ok(schemesIn("light", { picture: true }).includes("picture") && !light.includes("picture"), "the picture's once there is one");
+  assert.ok(schemesIn("dark", { custom: { paper: "#1d2021", ink: "#ebdbb2", accent: "#fb4934" } }).includes("custom"));
+  assert.ok(!schemesIn("light", { custom: { paper: "#1d2021", ink: "#ebdbb2", accent: "#fb4934" } }).includes("custom"));
+});
+
+test("a light picked that the scheme lacks moves to its pair, or to lofisons", () => {
+  assert.deepEqual(withMode({ scheme: "softpaper", mode: "light" }, "dark"), { scheme: "softcarbon", mode: "dark" });
+  assert.deepEqual(withMode({ scheme: "softcarbon", mode: "dark" }, "light"), { scheme: "softpaper", mode: "light" });
+  assert.deepEqual(withMode({ scheme: "softpaper", mode: "light" }, "system"), { scheme: "lofisons", mode: "system" });
+  assert.deepEqual(withMode({ scheme: "nord", mode: "dark" }, "light"), { scheme: "nord", mode: "light" });
+  assert.deepEqual(withMode({ scheme: "nord", mode: "dark" }, "amoled"), { scheme: "monochrome", mode: "amoled" });
 });

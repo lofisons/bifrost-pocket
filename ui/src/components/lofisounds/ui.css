@@ -3051,6 +3051,12 @@ kbd {
 [data-slot="scheme-bands"] i {
   background: var(--c);
 }
+/* the picture's card before there is a picture: an outline in the interface's ink, waiting for one */
+[data-slot="scheme"][data-blank] {
+  --k: var(--ink, var(--foreground));
+  --p: transparent;
+  border-style: dashed;
+}
 /* the one chosen: the interface's own ink round it, its edge printed again (the scheme is the thing picked) */
 [data-slot="scheme"][aria-checked="true"] {
   border-width: var(--edge-w, 2px);

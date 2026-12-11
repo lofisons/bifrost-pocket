@@ -367,6 +367,47 @@ test("the colours are chosen on the set face, painted at once and kept for the n
   await expect(page.locator("html")).toHaveClass(/\blight\b/);
 });
 
+test("each light lists its own schemes, and a picture's or your own colours paint the app", async ({ page }) => {
+  await page.emulateMedia({ colorScheme: "light" });
+  const ground = () => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+  await tab(page, "set");
+  const picker = page.locator('[data-pocket="scheme"]');
+  // soft paper only under the light, soft carbon only under the dark
+  await picker.getByRole("button", { name: "light", exact: true }).click();
+  await expect(picker.locator('[data-scheme="softpaper"]')).toHaveCount(1);
+  await expect(picker.locator('[data-scheme="softcarbon"]')).toHaveCount(0);
+  await picker.locator('[data-scheme="softpaper"]').click();
+  await picker.getByRole("button", { name: "dark", exact: true }).click();
+  await expect(picker.locator('[data-slot="scheme"][aria-checked="true"]')).toHaveAttribute("data-scheme", "softcarbon");
+  await expect(picker.locator('[data-scheme="softpaper"]')).toHaveCount(0);
+  // your own (printed in the light its paper is): three swatches, the paper given by its hex
+  await picker.getByRole("button", { name: "light", exact: true }).click();
+  await picker.locator('[data-scheme="custom"]').click();
+  await expect(page.locator('[data-pocket="scheme-own"] [data-swatch]')).toHaveCount(3);
+  const before = await ground();
+  await page.locator('[data-pocket="scheme-own"] [data-slot="popover-trigger"]').first().click();
+  const hex = page.getByRole("textbox", { name: "paper · hex" });
+  await hex.fill("#204060");
+  await hex.press("Enter");
+  await expect.poll(ground).toBe("rgb(32, 64, 96)");
+  expect(before).not.toBe("rgb(32, 64, 96)");
+  await page.keyboard.press("Escape");
+  // a picture: asked for, read small, painted
+  const chooser = page.waitForEvent("filechooser");
+  await picker.locator('[data-scheme="picture"]').click();
+  await (await chooser).setFiles("ui/public/icon-512.png");
+  await expect(picker.locator('[data-slot="scheme"][aria-checked="true"]')).toHaveAttribute("data-scheme", "picture");
+  await expect.poll(ground).not.toBe("rgb(32, 64, 96)");
+  await expect(page.locator('[data-pocket="scheme-picture"]')).toBeVisible();
+  // both are kept for the next visit
+  await page.reload();
+  await expect(page.locator('[data-pocket="loops-track-name"]').first()).toBeVisible();
+  const kept = await page.evaluate(() => JSON.parse(localStorage.getItem("lofisons-scheme") ?? "{}"));
+  expect(kept.scheme).toBe("picture");
+  expect(kept.custom.paper).toBe("#204060");
+  expect(kept.picture.light.paper).toMatch(/^#/);
+});
+
 test("sets kept by 0.4.0 in this browser are listed and open after the update, and their rows stay", async ({ browser }) => {
   // a browser that has only ever run 0.4.0: its library holds two sets as
   // .mjolnir text, one of them the set that was open

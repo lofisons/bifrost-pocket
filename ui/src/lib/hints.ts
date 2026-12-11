@@ -282,6 +282,8 @@ export const HINTS: Record<string, Hint> = {
   "setup-help": { en: "how to play: gestures, keys and words · ?", es: "cómo tocar: gestos, teclas y palabras · ?" },
   "lang-en": { en: "words in English", es: "palabras en inglés" },
   "lang-es": { en: "words in Spanish", es: "palabras en español" },
+  "scheme-own": { en: "your own colours: the paper, the ink and an accent", es: "tus colores: el papel, la tinta y un acento" },
+  "scheme-picture": { en: "paint the app in the colours of another picture", es: "pinta la app con los colores de otra imagen" },
   scheme: { en: "the colours on this device: light or dark, and a scheme", es: "los colores en este dispositivo: claro u oscuro, y un esquema" },
   controllers: { en: "MIDI controllers: what is plugged in, what it moves", es: "controladores MIDI: qué está conectado, qué mueve" },
   controller: { en: "a controller and what it has learned", es: "un controlador y lo que ha aprendido" },

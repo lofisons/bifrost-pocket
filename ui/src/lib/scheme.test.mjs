@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { runInNewContext } from "node:vm";
-import { FIRST_PAINT, saveChoice, loadChoice } from "../components/lofisounds/core/schemes.ts";
+import { FIRST_PAINT, saveChoice, loadChoice, paletteOf } from "../components/lofisounds/core/schemes.ts";
 
 const themeJs = readFileSync(new URL("../../public/theme.js", import.meta.url), "utf8");
 
@@ -64,4 +64,31 @@ test("a scheme of one light alone holds it whatever the system says", () => {
   const p = page(true, kept.store);
   runInNewContext(themeJs, p.context);
   assert.ok(p.classes.has("light") && !p.classes.has("dark"));
+});
+
+test("your own colours are kept with the choice and paint the first frame (2.0.6)", () => {
+  const kept = page(false);
+  const custom = { paper: "#102030", ink: "#f0e0d0", accent: "#ff8800" };
+  saveChoice({ scheme: "custom", mode: "system", custom }, kept.localStorage);
+  assert.deepEqual(loadChoice(kept.localStorage).custom, custom);
+  const p = page(false, kept.store);
+  runInNewContext(themeJs, p.context);
+  assert.equal(p.props["--background"], "#102030");
+  assert.ok(p.classes.has("dark"), "a dark paper paints in the dark");
+});
+
+test("a picture's scheme is kept with the choice and paints the first frame in either light (2.0.6)", () => {
+  // a picture of a pale sky over a deep green field
+  const rgba = [];
+  for (let i = 0; i < 48 * 48; i++) rgba.push(...(i < 48 * 24 ? [200, 225, 250, 255] : [20, 70, 30, 255]));
+  const picture = paletteOf(rgba);
+  const kept = page(false);
+  saveChoice({ scheme: "picture", mode: "system", picture }, kept.localStorage);
+  assert.equal(loadChoice(kept.localStorage).scheme, "picture");
+  for (const dark of [false, true]) {
+    const p = page(dark, kept.store);
+    runInNewContext(themeJs, p.context);
+    assert.equal(p.classes.has("dark"), dark);
+    assert.equal(p.props["--background"], picture[dark ? "dark" : "light"].paper);
+  }
 });

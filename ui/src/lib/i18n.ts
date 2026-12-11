@@ -27,6 +27,11 @@ const ES: Record<string, string> = {
   "as the system": "como el sistema",
   "light": "claro",
   "amoled": "amoled",
+  "from a picture": "de una imagen",
+  "your own": "los tuyos",
+  "another picture": "otra imagen",
+  "ink": "tinta",
+  "accent": "acento",
   // effects
   "fx": "fx",
   "master fx": "fx del máster",

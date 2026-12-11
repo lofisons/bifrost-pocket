@@ -301,8 +301,13 @@ export function clearScheme(el: Styled): void {
 /** A mode as a user picks it: the system's light or dark, or one held. */
 export type ChoiceMode = "system" | SchemeMode
 
-/** The interface's scheme as a user chooses it in an app's settings. */
-export type SchemeChoice = { scheme: string; mode: ChoiceMode }
+/**
+ * The interface's scheme as a user chooses it in an app's settings. The
+ * picture's and your own paint the interface as any other does; their
+ * colours travel with the choice (and stay in it while another scheme is
+ * chosen, so going back finds them).
+ */
+export type SchemeChoice = { scheme: string; mode: ChoiceMode; custom?: CustomScheme; picture?: PictureScheme }
 
 /** The default: lofisons' theme, following the system's light or dark. */
 export const THEME_CHOICE: SchemeChoice = { scheme: "lofisons", mode: "system" }
@@ -313,9 +318,12 @@ export const SCHEME_KEY = "lofisons-scheme"
 /**
  * The modes a picker offers for a scheme: the system's first when it has a
  * light and a dark, then those it has; amoled only where it has one of its
- * own (monochrome). Soft paper is light alone, soft carbon dark alone.
+ * own (monochrome). Soft paper is light alone, soft carbon dark alone; the
+ * picture's has both; your own is the one light its paper is.
  */
-export function choiceModes(name: string): ChoiceMode[] {
+export function choiceModes(name: string, o: { custom?: CustomScheme } = {}): ChoiceMode[] {
+  if (name === "picture") return ["system", "light", "dark"]
+  if (name === "custom") return [isDarkPaper((o.custom ?? CUSTOM).paper) ? "dark" : "light"]
   const e = SCHEMES[name] ?? SCHEMES.lofisons
   const modes: ChoiceMode[] = []
   if (e.light && e.dark) modes.push("system")
@@ -325,17 +333,69 @@ export function choiceModes(name: string): ChoiceMode[] {
   return modes
 }
 
+const HEX = /^#[0-9a-f]{6}$/i
+const isDarkPaper = (paper: string) => lum(channels(paper)) < 128
+
+/** Your own colours, when they are three #rrggbb. */
+function soundCustom(v: unknown): CustomScheme | undefined {
+  const c = v as Partial<CustomScheme> | null
+  return c && HEX.test(c.paper ?? "") && HEX.test(c.ink ?? "") && HEX.test(c.accent ?? "") ? { paper: c.paper!, ink: c.ink!, accent: c.accent! } : undefined
+}
+
+/** A picture's palette, when both its lights have a paper, an ink, a register and five bands. */
+function soundPicture(v: unknown): PictureScheme | undefined {
+  const p = v as Partial<PictureScheme> | null
+  const ok = (x: Partial<Scheme> | undefined) =>
+    !!x && HEX.test(x.paper ?? "") && HEX.test(x.ink ?? "") && HEX.test(x.reg ?? "") && Array.isArray(x.bands) && x.bands.length === 5 && x.bands.every((b) => HEX.test(b))
+  return p && ok(p.light) && ok(p.dark) ? (p as PictureScheme) : undefined
+}
+
 /**
- * A choice made sound, from whatever was kept: an unknown scheme is lofisons
- * (the picture's and your own are for a work, not the interface), a mode the
- * scheme lacks is its first.
+ * A choice made sound, from whatever was kept: an unknown scheme is lofisons,
+ * and so is the picture's without a picture or your own without its three
+ * colours; a mode the scheme lacks is its first.
  */
 export function readChoice(v: unknown): SchemeChoice {
   const o = (v && typeof v === "object" ? v : {}) as Partial<SchemeChoice>
-  const scheme = typeof o.scheme === "string" && SCHEMES[o.scheme] ? o.scheme : "lofisons"
-  const modes = choiceModes(scheme)
+  const custom = soundCustom(o.custom)
+  const picture = soundPicture(o.picture)
+  const known = typeof o.scheme === "string" && (SCHEMES[o.scheme] || (o.scheme === "custom" && custom) || (o.scheme === "picture" && picture))
+  const scheme = known ? (o.scheme as string) : "lofisons"
+  const modes = choiceModes(scheme, { custom })
   const mode = modes.includes(o.mode as ChoiceMode) ? (o.mode as ChoiceMode) : modes[0]
-  return { scheme, mode }
+  return { scheme, mode, ...(custom && { custom }), ...(picture && { picture }) }
+}
+
+/** The lights a picker offers above its cards: the system's, light, dark, and amoled (monochrome's alone). */
+export const PICKER_MODES: ChoiceMode[] = ["system", "light", "dark", "amoled"]
+
+/** Schemes printed in one light alone, and the one printed in the other: soft paper and soft carbon. */
+export const SCHEME_PAIRS: Record<string, string> = { softpaper: "softcarbon", softcarbon: "softpaper" }
+
+/**
+ * The schemes a picker lists under a light, in SCHEME_ORDER: only those
+ * printed in it, so soft paper is never offered in the dark nor soft carbon
+ * in the light, and neither under the system's (one light cannot follow it).
+ * The picture's once there is one (`picture: true`); your own in the light
+ * its paper is.
+ */
+export function schemesIn(mode: ChoiceMode, o: { custom?: CustomScheme; picture?: unknown } = {}): string[] {
+  return SCHEME_ORDER.filter((n) => (n !== "picture" || !!o.picture) && choiceModes(n, o).includes(mode))
+}
+
+/**
+ * The choice with another light: the same scheme when it is printed in it,
+ * else its pair (soft paper ↔ soft carbon), else the first scheme of that
+ * light (lofisons; monochrome for amoled). The picture and your colours stay.
+ */
+export function withMode(choice: SchemeChoice, mode: ChoiceMode): SchemeChoice {
+  const c = readChoice(choice)
+  const o = { custom: c.custom, picture: c.picture }
+  const pair = SCHEME_PAIRS[c.scheme]
+  const scheme = choiceModes(c.scheme, o).includes(mode) ? c.scheme
+    : pair && choiceModes(pair).includes(mode) ? pair
+    : schemesIn(mode, o).find((n) => n !== "custom" && n !== "picture") ?? "lofisons"
+  return readChoice({ ...c, scheme, mode })
 }
 
 /** How the interface is painted: light or dark, and the tokens to set (null: the theme's own sheet holds). */
@@ -347,10 +407,10 @@ export type Paint = { dark: boolean; tokens: Record<string, string> | null }
  * exact); any other scheme its interface tokens.
  */
 export function paintOf(choice: SchemeChoice, systemDark: boolean): Paint {
-  const { scheme, mode } = readChoice(choice)
+  const { scheme, mode, custom, picture } = readChoice(choice)
   const m: SchemeMode = mode === "system" ? (systemDark ? "dark" : "light") : mode
   if (scheme === "lofisons") return { dark: m !== "light", tokens: null }
-  const r = resolveScheme(scheme, m)
+  const r = resolveScheme(scheme, m, { custom, picture })
   return { dark: r.dark, tokens: interfaceTokens(r) }
 }
 
